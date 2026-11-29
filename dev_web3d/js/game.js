@@ -76,6 +76,9 @@ const G = (function () {
     shield: CFG.PLAYER.shield, maxShield: CFG.PLAYER.shield,
     stam: CFG.PLAYER.stam, moving: false, animT: 0, sprinting: false,
     weapon: 0, slot: 0, carried: [], cool: 0, reload: 0, recoil: 0,
+    /* 后坐力 / 移动枪口摆动：recoilTarget 是目标偏移，recoilYaw 是当前枪口角度；
+       moveSway 是走路时随移动方向缓动的横向偏移，三者都以弧度保存。 */
+    recoilTarget: 0, recoilYaw: 0, moveSway: 0,
     reloadDur: 1,
     weaponMods: [],
     shieldTimer: 0, stamTimer: 0, dead: false, deadT: 0,
@@ -219,14 +222,14 @@ const G = (function () {
     R.setCamera(cam.eye, cam.focus, cam.fov, 0);
   }
 
-  function screenToGround(mx, my, hy) {
+  function screenToGroundAt(mx, my, hy, eye, focus) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     const ndcx = (mx / w) * 2 - 1 - (CAM.shiftX || 0);
     const ndcy = 1 - (my / h) * 2;
 
-    const fx = CAM.focus[0] - CAM.eye[0];
-    const fy = CAM.focus[1] - CAM.eye[1];
-    const fz = CAM.focus[2] - CAM.eye[2];
+    const fx = focus[0] - eye[0];
+    const fy = focus[1] - eye[1];
+    const fz = focus[2] - eye[2];
     const fl = Math.hypot(fx, fy, fz) || 1;
     const f = [fx / fl, fy / fl, fz / fl];
 
@@ -244,9 +247,27 @@ const G = (function () {
     const dz = f[2] + rz * ndcx * CAM.tanHalf * asp + uz * ndcy * CAM.tanHalf;
     const dl = Math.hypot(dx, dy, dz) || 1;
     if (Math.abs(dy) < 1e-4) return null;
-    const t = (hy - CAM.eye[1]) / (dy / dl);
+    const t = (hy - eye[1]) / (dy / dl);
     if (t <= 0) return null;
-    return { x: CAM.eye[0] + (dx / dl) * t, z: CAM.eye[2] + (dz / dl) * t };
+    return { x: eye[0] + (dx / dl) * t, z: eye[2] + (dz / dl) * t };
+  }
+
+  function screenToGround(mx, my, hy) {
+    return screenToGroundAt(mx, my, hy, CAM.eye, CAM.focus);
+  }
+
+  /* 瞄准用稳定相机：锚定在玩家当前位置，不受跟随镜头滞后影响。
+     这样左右移动 / 反向移动时视野和准星不会自己摆动。 */
+  function screenToGroundAim(mx, my, hy) {
+    const p = Math.min(89.4, CAM.pitch) * Math.PI / 180;
+    const d = CAM.dist;
+    const focus = [player.x, CFG.CAM.HEIGHT_OFF, player.z];
+    const eye = [
+      player.x,
+      focus[1] + Math.sin(p) * d,
+      player.z + Math.cos(p) * d
+    ];
+    return screenToGroundAt(mx, my, hy, eye, focus);
   }
 
   /* 世界坐标 -> 屏幕坐标：触屏模式把命中标记放到枪口前方 */
@@ -309,6 +330,7 @@ const G = (function () {
   function offscreenEnemyMarkers() {
     if (mode !== 'mission' || ended || paused || player.dead) return null;
     if (Inventory.isOpen() || trainingOpen) return null;
+    if (typeof MapScreen !== 'undefined' && MapScreen.isOpen()) return null;
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (w < 40 || h < 40) return { w: w, h: h, list: [] };
 
@@ -345,6 +367,47 @@ const G = (function () {
         dx: dx,
         dy: dy
       });
+    }
+    return { w: w, h: h, list: list };
+  }
+
+  /* 战术地图星标：视野内返回屏幕坐标，视野外返回边缘方向。
+     HUD 会在屏幕边缘画「星形 + 方向三角」。 */
+  function starMarkers() {
+    if (mode !== 'mission' || ended || paused || player.dead) return null;
+    if (Inventory.isOpen() || trainingOpen) return null;
+    if (typeof MapScreen === 'undefined' || MapScreen.isOpen()) return null;
+    const stars = MapScreen.stars();
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!stars.length || w < 40 || h < 40) return { w: w, h: h, list: [] };
+
+    const list = [];
+    const halfW = w * 0.5, halfH = h * 0.5;
+    const fx = CAM.focus[0] - CAM.eye[0];
+    const fz = CAM.focus[2] - CAM.eye[2];
+    const fl = Math.hypot(fx, fz) || 1;
+    const rx = -fz / fl, rz = fx / fl;
+
+    for (let i = 0; i < stars.length; i++) {
+      const st = stars[i];
+      const dist = Math.hypot(st.x - player.x, st.z - player.z);
+      const s = worldToScreen(st.x, 1.15, st.z);
+      if (s && s.x > 14 && s.x < w - 14 && s.y > 14 && s.y < h - 14) {
+        list.push({ edge: false, sx: s.x, sy: s.y, dist: dist, id: i + 1 });
+        continue;
+      }
+      let dx, dy;
+      if (s) {
+        dx = s.x - halfW;
+        dy = s.y - halfH;
+      } else {
+        /* 点在相机后方：用相机地面朝向换算屏幕方向 */
+        const vx = st.x - player.x, vz = st.z - player.z;
+        dx = vx * rx + vz * rz;
+        dy = -(vx * (fx / fl) + vz * (fz / fl));
+      }
+      if (Math.abs(dx) < 1e-4 && Math.abs(dy) < 1e-4) dy = 1;
+      list.push({ edge: true, dx: dx, dy: dy, dist: dist, id: i + 1 });
     }
     return { w: w, h: h, list: list };
   }
@@ -405,6 +468,15 @@ const G = (function () {
         return;
       }
 
+      /* 战术地图：M / ESC 关闭；打开时拦下其它局内快捷键 */
+      if (typeof MapScreen !== 'undefined' && MapScreen.isOpen()) {
+        if (e.code === 'Escape' || e.code === 'KeyM') {
+          e.preventDefault();
+          closeMapScreen();
+        }
+        return;
+      }
+
       if (e.code === 'Escape') {
         if (Inventory.isOpen()) {
           Inventory.close();
@@ -429,6 +501,12 @@ const G = (function () {
         return;
       }
       if (paused) return;
+
+      if (e.code === 'KeyM') {
+        e.preventDefault();
+        openMapScreen();
+        return;
+      }
 
       if (e.code === 'KeyL') {
         e.preventDefault();
@@ -516,7 +594,8 @@ const G = (function () {
         if (mode !== 'hall') HUD.toast('鼠标已锁定 · 移动鼠标瞄准 · L 解除', 'good');
       } else if (mode === 'hall') {
         hallToast('鼠标已解锁 · 点击画面重新锁定 / 右上角返回开始菜单');
-      } else if (!Inventory.isOpen() && !trainingOpen) {
+      } else if (!Inventory.isOpen() && !trainingOpen &&
+                 !(typeof MapScreen !== 'undefined' && MapScreen.isOpen())) {
         /* 解除锁定后系统指针回到窗口中心：同步一下虚拟指针，方便操作 UI。
            打开界面时不解锁重置，避免关闭界面后视角突然回正。 */
         mouse.x = canvas.clientWidth * 0.5;
@@ -538,7 +617,8 @@ const G = (function () {
         }
         return;
       }
-      if (e.button !== 0 || mode !== 'mission' || paused || ended || Inventory.isOpen()) return;
+      if (e.button !== 0 || mode !== 'mission' || paused || ended || Inventory.isOpen() ||
+          (typeof MapScreen !== 'undefined' && MapScreen.isOpen())) return;
       /* 系统指针未锁定：第一次点击用来请求锁定，不误开火 */
       if (!mouse.locked && mouse.autoLockPending) {
         mouse.autoLockPending = false;
@@ -626,6 +706,23 @@ const G = (function () {
     const box = $('pause');
     if (box) box.classList.toggle('hidden', !paused);
     if (paused) Inventory.close();
+    if (paused && typeof MapScreen !== 'undefined') MapScreen.close();
+  }
+
+  /* ---------- 战术地图 ---------- */
+  function openMapScreen() {
+    if (mode !== 'mission' || ended || paused || player.dead) return;
+    if (typeof MapScreen === 'undefined') return;
+    if (Inventory.isOpen()) Inventory.close();
+    cancelGadgetAim();
+    setMouseLock(false);
+    mouse.down = false;
+    MapScreen.open();
+  }
+
+  function closeMapScreen() {
+    if (typeof MapScreen !== 'undefined') MapScreen.close();
+    if (mode === 'mission' && !ended && !paused && !player.dead) armMouseLock();
   }
 
   /* ---------- 武器芯片 ---------- */
@@ -881,15 +978,88 @@ const G = (function () {
     HUD.updateSlots(player);
   }
 
-  /* 枪口位置：和右手持枪的位置对齐，子弹从这里出去 */
-  function muzzle() {
-    const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
-    const rx = -Math.cos(player.yaw), rz = Math.sin(player.yaw);
+  /* ---------- 后坐力 / 移动枪口摆动 ---------- */
+  function recoilMaxAngle() {
+    return Math.atan(CFG.RECOIL.MAX_TOTAL_AT / CFG.RECOIL.DIST);
+  }
+
+  /* 当前枪口相对身体正前方的横向角度偏移（弧度） */
+  function aimOffsetAngle() {
+    const m = recoilMaxAngle();
+    return clamp(player.recoilYaw + player.moveSway, -m, m);
+  }
+
+  /* 实际射击方向：身体朝向 + 身体走路摆动 + 后坐力 / 移动摆动。
+     视野和头部仍然使用稳定的瞄准方向，不会被这里的枪口摆动带偏。 */
+  function shotYaw(bodySway) {
+    return normAngle(player.yaw + (bodySway || 0) + aimOffsetAngle());
+  }
+
+  /* 每一发在已有偏移上再叠一段左右冲量；连射会在上限内累积 */
+  function applyShotRecoil(w, stable) {
+    const R = CFG.RECOIL;
+    const at = (R.MIN_AT + (w.recoil || 0.5) * R.PER_RECOIL) / R.DIST;
+    const jitter = 1 + (Math.random() * 2 - 1) * R.RANDOM;
+    const ang = Math.atan(at) * stable * jitter;
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    const maxA = Math.atan(R.MAX_AT / R.DIST);
+    /* 冲量直接叠到当前枪口，保证每一发的峰值都能到位；
+       recoilTarget 只负责之后的回正曲线。 */
+    player.recoilYaw = clamp(player.recoilYaw + dir * ang, -maxA, maxA);
+    player.recoilTarget = player.recoilYaw;
+  }
+
+  /* 每帧更新：后坐力回正 + 随移动方向缓动的枪口摆动 */
+  function updateRecoil(dt) {
+    const R = CFG.RECOIL;
+    player.recoilTarget *= Math.exp(-R.RECOVER * dt);
+    player.recoilYaw += (player.recoilTarget - player.recoilYaw) *
+      (1 - Math.exp(-R.KICK_IN * dt));
+
+    const walking = player.moving && !player.sprinting && !player.dead;
+    let target = 0;
+    if (walking) {
+      /* 相对瞄准方向的横向移动量：向瞄准右侧移动为 -1、左侧为 +1，
+         前后移动接近 0。枪口向移动反方向轻微滞后，再叠加与走路同频的轻步态。 */
+      const strafe = Math.sin(player.yaw - player.moveYaw);
+      const gait = Math.sin(player.animT * R.MOVE_GAIT_RATE + R.MOVE_GAIT_PHASE) * R.MOVE_GAIT;
+      const amp = Math.atan(R.MOVE_AT / R.DIST);
+      target = clamp((strafe + gait) * amp * player.moveBlend, -amp, amp);
+    }
+    player.moveSway += (target - player.moveSway) *
+      (1 - Math.exp(-R.MOVE_EASE * dt));
+  }
+
+  /* 枪口世界坐标：用与 MODELS.drawGun 相同的刚体变换，
+     绕枪械握把（pose.x/y/z）旋转到枪管最前端。 */
+  function playerMuzzle(pose) {
+    if (!pose || typeof MODELS.gunMuzzle !== 'function') {
+      return { x: player.x, y: 0.8, z: player.z };
+    }
+    const local = MODELS.gunMuzzle(player.weapon);
+    const sc = pose.scale || 1;
+    const yaw = pose.yaw + (pose.yawOffset || 0);
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const pitch = pose.pitch || 0;
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const lx = local.x * sc, ly = local.y * sc, lz = local.z * sc;
     return {
-      x: player.x + fx * 0.80 + rx * 0.18,
-      y: 0.78,
-      z: player.z + fz * 0.80 + rz * 0.18
+      x: pose.x + cy * lx + sy * (sp * ly + cp * lz),
+      y: pose.y + cp * ly - sp * lz,
+      z: pose.z - sy * lx + cy * (sp * ly + cp * lz)
     };
+  }
+
+  /* 贴墙时枪口可能探进墙里：把起点沿枪口→玩家方向收回最近的地板点 */
+  function safeMuzzle(m) {
+    if (World.isFloorAt(m.x, m.z)) return m;
+    for (let k = 1; k <= 10; k++) {
+      const t = k / 10;
+      const x = m.x + (player.x - m.x) * t;
+      const z = m.z + (player.z - m.z) * t;
+      if (World.isFloorAt(x, z)) return { x: x, y: m.y, z: z };
+    }
+    return { x: player.x, y: m.y, z: player.z };
   }
 
   /* 换弹姿势：玩家与敌人共用同一套动画（MODELS.reloadPose）。
@@ -911,11 +1081,12 @@ const G = (function () {
     if (player.dead || player.weapon < 0) return null;
     const sw = sway || { yaw: 0, shift: 0 };
     const mix = Math.max(0, Math.min(1, player.gunCarryMix));
-    const bodyYaw = player.yaw + sw.yaw * mix;
+    /* 枪跟着身体模型一起摆；视野仍用 headWorldYaw，不受影响 */
+    const bodyYaw = player.yaw + sw.yaw;
     const cy = Math.cos(bodyYaw), sy = Math.sin(bodyYaw);
-    const normalX = player.x - cy * 0.20 + sy * 0.32;
-    const normalZ = player.z + sy * 0.20 + cy * 0.32;
-    const normalY = 0.74 - player.recoil * 0.03;
+    const normalX = player.x - cy * 0.20 + sy * 0.32 + cy * sw.shift;
+    const normalZ = player.z + sy * 0.20 + cy * 0.32 - sy * sw.shift;
+    const normalY = 0.74;
     const cp = MODELS.carryPose(0.5);
     /* 枪根在胸前，并跟随身体的左右摆动；留出枪身厚度，避免 W/S 时插进背心 */
     const carryX = player.x + sy * 0.29 + cy * sw.shift;
@@ -924,7 +1095,7 @@ const G = (function () {
     const x = normalX + (carryX - normalX) * mix;
     const z = normalZ + (carryZ - normalZ) * mix;
     let y = normalY + (carryY - normalY) * mix;
-    let yawOffset = cp.yawOffset * mix;
+    let yawOffset = cp.yawOffset * mix + aimOffsetAngle();
     let pitch = cp.pitch * mix;
     let reloading = false, magY = 0, magScale = 1;
     if (player.reload > 0) {
@@ -1344,63 +1515,103 @@ const G = (function () {
     fovPunch = Math.min(3.2, fovPunch + (w.kick || 0.6) * stable * 1.5);
     noise(player.x, player.z, w.id === 'sonic' ? 18 : 12);
 
-    const m = muzzle();
-    flashes.push({ x: m.x, y: m.y, z: m.z, yaw: player.yaw, t: 0.06, s: 0.34 + w.recoil * stable * 0.16, c: w.rgb2 });
-    flashes.push({ x: m.x, y: m.y, z: m.z, yaw: player.yaw, t: 0.1, s: 0.18, c: [1, 0.97, 0.88] });
+    /* 这一发按当前枪口方向射出；开枪后再叠加后坐力，所以首发是准的。
+       枪口位置从实际枪模的枪管前端取，随枪身绕握把旋转。 */
+    const sway = MODELS.bodyStance(player.animT, player.sprinting, player.moving, player.sprintBlend);
+    sway.yaw *= player.moveBlend;
+    sway.shift *= player.moveBlend;
+    const yaw = shotYaw(sway.yaw);
+    const m = safeMuzzle(playerMuzzle(playerGunPose(sway)));
+    flashes.push({ x: m.x, y: m.y, z: m.z, yaw: yaw, t: 0.06, s: 0.34 + w.recoil * stable * 0.16, c: w.rgb2 });
+    flashes.push({ x: m.x, y: m.y, z: m.z, yaw: yaw, t: 0.1, s: 0.18, c: [1, 0.97, 0.88] });
 
     const dmgMul = 1 + mods.dmg;
-    if (w.id === 'sonic') fireCone(w, m, dmgMul);
-    else if (w.id === 'laser') fireLaser(w, m, dmgMul);
-    else fireBullet(w, m, dmgMul);
+    if (w.id === 'sonic') fireCone(w, m, dmgMul, { yaw: yaw });
+    else if (w.id === 'laser') fireLaser(w, m, dmgMul, { yaw: yaw });
+    else fireBullet(w, m, dmgMul, yaw);
+
+    applyShotRecoil(w, stable);
 
     HUD.mag(wi);
     HUD.updateSlots(player);
   }
 
   /* ---------- 声学：瞬时锥形冲击 ---------- */
-  function fireCone(w, m, dmgMul) {
+  function fireCone(w, m, dmgMul, opts) {
+    opts = opts || {};
+    const isPlayer = !opts.faction || opts.faction === 'player';
     const mul = dmgMul || 1;
-    const mods = modsOf(player.slot);
-    const range = w.range * (1 + mods.coneRange);
+    const mods = isPlayer ? modsOf(player.slot) : null;
+    const range = w.range * (1 + (mods ? mods.coneRange : 0));
     const half = (w.halfAngle || 33) * Math.PI / 180;
+    const yaw = (opts.yaw === undefined) ? player.yaw : opts.yaw;
+    const faction = opts.faction || 'player';
+    const srcRef = opts.srcRef;
+    const canHitPlayer = !!opts.canHitPlayer;
     sonicWaves.push({
-      x: m.x, z: m.z, ang: player.yaw, half: half, range: range,
+      x: m.x, z: m.z, ang: yaw, half: half, range: range,
       t: 0, life: 0.72, c: w.rgb2, seed: Math.random() * 10
     });
+
+    if (canHitPlayer && !player.dead) {
+      const dx = player.x - m.x, dz = player.z - m.z;
+      const d = Math.hypot(dx, dz);
+      if (d <= range + player.r) {
+        const a = Math.atan2(dx, dz);
+        if (Math.abs(angDiff(a, yaw)) <= half + Math.atan2(player.r, Math.max(d, 1))) {
+          const t = clamp(d / range, 0, 1);
+          damagePlayer(lerp(w.dmg, w.dmgFar, t) * mul);
+        }
+      }
+    }
+
     for (const e of enemies) {
-      if (e.dead) continue;
+      if (e.dead || e === srcRef || factionOf(e) === faction) continue;
       const dx = e.x - m.x, dz = e.z - m.z;
       const d = Math.hypot(dx, dz);
       if (d > range + e.r) continue;
       const a = Math.atan2(dx, dz);
-      if (Math.abs(angDiff(a, player.yaw)) > half + Math.atan2(e.r, Math.max(d, 1))) continue;
+      if (Math.abs(angDiff(a, yaw)) > half + Math.atan2(e.r, Math.max(d, 1))) continue;
       /* 声学伤害穿墙：不检查 World.los */
       const t = clamp(d / range, 0, 1);
-      damageEnemy(e, lerp(w.dmg, w.dmgFar, t) * mul, a, w.rgb2);
-      HUD.hit();
+      const dmg = lerp(w.dmg, w.dmgFar, t) * mul;
+      if (isPlayer) {
+        damageEnemy(e, dmg, a, w.rgb2);
+        HUD.hit();
+      } else {
+        damageEnemy(e, dmg, a, w.rgb2, true, false, m.x, m.z, srcRef);
+      }
     }
     sparks.push({ x: m.x, y: m.y, z: m.z, t: 0.22, c: w.rgb2, s: 0.42 });
   }
 
   /* ---------- 光学：折线激光，最多弹射 ---------------- */
-  function fireLaser(w, m, dmgMul) {
+  function fireLaser(w, m, dmgMul, opts) {
+    opts = opts || {};
+    const isPlayer = !opts.faction || opts.faction === 'player';
     const mul = dmgMul || 1;
-    const mods = modsOf(player.slot);
-    const maxB = (w.bounce === undefined ? 3 : w.bounce) + mods.bounce;
+    const mods = isPlayer ? modsOf(player.slot) : null;
+    const maxB = (w.bounce === undefined ? 3 : w.bounce) + (mods ? mods.bounce : 0);
     const falloff = w.falloff || 0.85;
-    /* 枪口偶尔会探进墙里（贴墙射击时）：把起点收回到玩家方向的地板格 */
+    const yaw = (opts.yaw === undefined) ? player.yaw : opts.yaw;
+    const faction = opts.faction || 'player';
+    const srcRef = opts.srcRef;
+    const canHitPlayer = !!opts.canHitPlayer;
+    const srcX = srcRef ? srcRef.x : player.x;
+    const srcZ = srcRef ? srcRef.z : player.z;
+    /* 枪口偶尔会探进墙里（贴墙射击时）：把起点收回到射击者方向的地板格 */
     let ox = m.x, oz = m.z;
     if (!World.isFloorAt(ox, oz)) {
-      ox = player.x; oz = player.z;
+      ox = srcX; oz = srcZ;
       for (let k = 1; k <= 10; k++) {
         const t = k / 10;
-        const tx = m.x + (player.x - m.x) * t;
-        const tz = m.z + (player.z - m.z) * t;
+        const tx = m.x + (srcX - m.x) * t;
+        const tz = m.z + (srcZ - m.z) * t;
         if (World.isFloorAt(tx, tz)) { ox = tx; oz = tz; break; }
       }
     }
     const pts = [{ x: ox, z: oz }];
-    let px = ox, pz = oz, a = player.yaw;
+    let px = ox, pz = oz, a = yaw;
     let remain = w.range;
 
     for (let b = 0; b <= maxB; b++) {
@@ -1410,12 +1621,23 @@ const G = (function () {
       const ex = px + dx * d, ez = pz + dz * d;
       pts.push({ x: ex, z: ez });
 
-      /* 光学武器穿透敌人：命中的敌人逐个受伤，但光束继续前进，照常撞墙反射 */
+      /* 光学武器穿透目标：命中的目标逐个受伤，但光束继续前进，照常撞墙反射 */
+      if (canHitPlayer && !player.dead &&
+          segDist(player.x, player.z, px, pz, ex, ez) <= player.r + 0.16) {
+        damagePlayer(w.dmg * Math.pow(falloff, b) * mul);
+        sparks.push({ x: player.x, y: 1.05, z: player.z, t: 0.22, c: w.rgb2, s: 0.32 });
+      }
       for (const e of enemies) {
-        if (e.dead) continue;
+        if (e.dead || e === srcRef || factionOf(e) === faction) continue;
         if (segDist(e.x, e.z, px, pz, ex, ez) > e.r + 0.16) continue;
-        damageEnemy(e, w.dmg * Math.pow(falloff, b) * mul, Math.atan2(e.x - px, e.z - pz), w.rgb2);
-        HUD.hit();
+        const dmg = w.dmg * Math.pow(falloff, b) * mul;
+        if (isPlayer) {
+          damageEnemy(e, dmg, Math.atan2(e.x - px, e.z - pz), w.rgb2);
+          HUD.hit();
+        } else {
+          damageEnemy(e, dmg, Math.atan2(e.x - px, e.z - pz), w.rgb2,
+            true, false, srcX, srcZ, srcRef);
+        }
         sparks.push({ x: e.x, y: 1.05, z: e.z, t: 0.22, c: w.rgb2, s: 0.32 });
         sparks.push({ x: e.x, y: 1.08, z: e.z, t: 0.12, c: [1, 1, 1], s: 0.16 });
       }
@@ -1435,30 +1657,30 @@ const G = (function () {
          3) 万一落在墙角缝隙里，再沿入射方向退回上一格；
          4) 在撞点放一个明显的棱镜闪光，垂直入射时也能看出确实弹了。 */
       let nx = dx, nz = dz;
-      let ox, oz;
+      let ox2, oz2;
       if (hit.axis === 'house') {
         /* 安全屋墙面是旋转矩形，按命中法线做镜面反射 */
         const dn = dx * hit.nx + dz * hit.nz;
         nx = dx - 2 * dn * hit.nx;
         nz = dz - 2 * dn * hit.nz;
-        ox = ex + hit.nx * 0.022;
-        oz = ez + hit.nz * 0.022;
+        ox2 = ex + hit.nx * 0.022;
+        oz2 = ez + hit.nz * 0.022;
       } else {
         if (hit.axis === 'x' || hit.axis === 'both') nx = -nx;
         if (hit.axis === 'z' || hit.axis === 'both') nz = -nz;
-        ox = ex; oz = ez;
-        if (hit.axis === 'x' || hit.axis === 'both') ox = ex - Math.sign(dx) * 0.012;
-        if (hit.axis === 'z' || hit.axis === 'both') oz = ez - Math.sign(dz) * 0.012;
+        ox2 = ex; oz2 = ez;
+        if (hit.axis === 'x' || hit.axis === 'both') ox2 = ex - Math.sign(dx) * 0.012;
+        if (hit.axis === 'z' || hit.axis === 'both') oz2 = ez - Math.sign(dz) * 0.012;
       }
-      if (!World.isFloorAt(ox, oz)) {
+      if (!World.isFloorAt(ox2, oz2)) {
         const back = Math.min(0.06, d);
-        ox = ex - dx * back;
-        oz = ez - dz * back;
+        ox2 = ex - dx * back;
+        oz2 = ez - dz * back;
       }
-      if (!World.isFloorAt(ox, oz)) break;
+      if (!World.isFloorAt(ox2, oz2)) break;
       a = Math.atan2(nx, nz);
-      px = ox;
-      pz = oz;
+      px = ox2;
+      pz = oz2;
       const fyaw = hit.axis === 'house' ? Math.atan2(hit.nx, hit.nz) :
         (hit.axis === 'x' ? 0 : (hit.axis === 'z' ? Math.PI / 2 : Math.atan2(dx, dz)));
       flashes.push({ x: ex, y: 1.05, z: ez, yaw: fyaw, t: 0.3, s: 0.66, c: w.rgb2 });
@@ -1468,14 +1690,15 @@ const G = (function () {
   }
 
   /* ---------- 热学 / 力学 / 电学：实体弹 ---------- */
-  function fireBullet(w, m, dmgMul) {
+  function fireBullet(w, m, dmgMul, yaw) {
     const mul = dmgMul || 1;
     const mods = modsOf(player.slot);
     const speed = w.speed || 46;
+    const a = (yaw === undefined) ? player.yaw : yaw;
     bullets.push({
       kind: w.id, wi: player.weapon, x: m.x, z: m.z, y: 1.0,
-      vx: Math.sin(player.yaw) * speed,
-      vz: Math.cos(player.yaw) * speed,
+      vx: Math.sin(a) * speed,
+      vz: Math.cos(a) * speed,
       dmg: w.dmg * mul, dmgFar: w.dmgFar * mul, range: w.range,
       zMul: mul, zoneR: mods.zoneR, pierce: mods.pierce, chain: mods.chain,
       hitEnemies: [],
@@ -1503,8 +1726,14 @@ const G = (function () {
           c: i % 2 ? [1, 0.48, 0.18] : [1, 0.76, 0.3], s: 0.2 + Math.random() * 0.16
         });
       }
-      /* 敌人子弹命中墙 / 地面不生成玩家阵营的燃烧区，避免误伤和直接伤害。 */
-      if (!b.hostile) spawnZone(b.x, b.z, b.c, b.zMul, b.zoneR);
+      /* 所有热学弹命中墙 / 地面都会留下燃烧区；敌对弹的燃烧区带自己的阵营，
+         不会伤害同阵营 NPC，但会伤害玩家和其他阵营。 */
+      spawnZone(b.x, b.z, b.c, b.zMul, b.zoneR, {
+        hostile: !!b.hostile,
+        faction: b.hostile ? (b.faction || 'scav') : 'player',
+        ignorePlayer: b.hostile ? !!b.ignorePlayer : true,
+        srcRef: b.srcRef
+      });
     } else if (b.kind === 'voltaic') {
       for (let i = 0; i < 3; i++) {
         sparks.push({
@@ -1513,20 +1742,110 @@ const G = (function () {
           c: i === 0 ? [0.95, 0.85, 1] : b.c, s: 0.16 + Math.random() * 0.12
         });
       }
+      /* 无论子弹是否命中目标，都在落点 / 销毁点寻找连锁目标 */
+      const origin = voltaicImpactPoint(b);
+      const travelT = clamp(b.travelled / b.range, 0, 1);
+      voltaicChain(b, origin, {
+        isPlayer: !b.hostile,
+        faction: b.hostile ? (b.faction || 'scav') : 'player',
+        canHitPlayer: b.hostile ? !b.ignorePlayer : false,
+        baseDmg: b.chainBaseDmg === undefined
+          ? lerp(b.dmg, b.dmgFar, travelT)
+          : b.chainBaseDmg,
+        srcRef: b.srcRef,
+        ignore: b.chainIgnore
+      });
     } else {
       sparks.push({ x: b.x, y: 1.02, z: b.z, t: 0.14, c: [1, 1, 1], s: 0.16 });
       sparks.push({ x: b.x + 0.14, y: 0.9, z: b.z - 0.08, t: 0.18, c: b.c, s: 0.18 });
     }
   }
 
-  function spawnZone(x, z, c, dmgMul, zoneMul) {
+  function spawnZone(x, z, c, dmgMul, zoneMul, opts) {
+    opts = opts || {};
     const w = WEAPONS[2];
+    const hostile = !!opts.hostile;
     zones.push({
       x: x, z: z, r: (w.zoneR || 3.1) * (1 + (zoneMul || 0)), life: w.zoneLife || 3.2,
       tick: 0, dps: (w.tickDmg || 3.5) * 4 * (dmgMul || 1), c: c || w.rgb2,
       seed: Math.random() * 10,
-      faction: 'player', hostile: false, ignorePlayer: true
+      faction: opts.faction || (hostile ? 'scav' : 'player'),
+      hostile: hostile,
+      ignorePlayer: opts.ignorePlayer === undefined ? !hostile : !!opts.ignorePlayer,
+      srcRef: opts.srcRef
     });
+  }
+
+  /* 电学弹在落点 / 销毁点寻找连锁目标；从墙面命中时把起点稍微往弹道反方向退，
+     避免起点贴在墙里导致所有视线检测都失败。 */
+  function voltaicImpactPoint(b) {
+    const sp = Math.hypot(b.vx, b.vz) || 1;
+    const ux = b.vx / sp, uz = b.vz / sp;
+    const x = b.x - ux * 0.3, z = b.z - uz * 0.3;
+    if (World.isFloorAt(x, z)) return { x: x, z: z };
+    return { x: b.x, z: b.z };
+  }
+
+  function chainWallBlocked(x0, z0, x1, z1) {
+    if (typeof World.wallSightBlocked === 'function') {
+      return World.wallSightBlocked(x0, z0, x1, z1);
+    }
+    return World.sightBlocked(x0, z0, x1, z1);
+  }
+
+  function voltaicChain(b, first, opts) {
+    opts = opts || {};
+    const w = WEAPONS[b.wi !== undefined ? b.wi : player.weapon];
+    const chainMul = w.chainMul || [0.6, 0.4, 0.25];
+    const maxN = (w.chainMax || 3) + (b.chain || 0);
+    const faction = opts.faction || (b.hostile ? (b.faction || 'scav') : 'player');
+    const canHitPlayer = !!opts.canHitPlayer;
+    const baseDmg = opts.baseDmg === undefined ? b.dmg : opts.baseDmg;
+    const isPlayer = !!opts.isPlayer;
+    const srcRef = opts.srcRef || b.srcRef;
+    const used = [];
+    if (first) used.push(first);
+    if (opts.ignore && used.indexOf(opts.ignore) < 0) used.push(opts.ignore);
+    let src = first;
+    if (!src) return;
+    for (let i = 0; i < maxN; i++) {
+      let best = null, bestPlayer = false, bd = w.chainR || 6;
+      if (canHitPlayer && !player.dead && used.indexOf(player) < 0 &&
+          !chainWallBlocked(src.x, src.z, player.x, player.z)) {
+        const d = Math.hypot(player.x - src.x, player.z - src.z);
+        if (d < bd) { bd = d; best = player; bestPlayer = true; }
+      }
+      for (const o of enemies) {
+        if (o.dead || o === srcRef || used.indexOf(o) >= 0) continue;
+        if (factionOf(o) === faction) continue;
+        /* 电学连锁不可穿墙：每一跳都必须有视线 */
+        if (chainWallBlocked(src.x, src.z, o.x, o.z)) continue;
+        const d = Math.hypot(o.x - src.x, o.z - src.z);
+        if (d < bd) { bd = d; best = o; bestPlayer = false; }
+      }
+      if (!best) break;
+      sparks.push({
+        x: best.x, y: 1.08, z: best.z, t: 0.2,
+        c: i === 0 ? [0.95, 0.85, 1] : b.c, s: 0.24
+      });
+      bolts.push({
+        x0: src.x, z0: src.z, x1: best.x, z1: best.z,
+        t: 0.18, c: b.c, seed: Math.random() * 10
+      });
+      const mul = i < chainMul.length ? chainMul[i]
+        : (chainMul[chainMul.length - 1] || 0.2) * 0.6;
+      const dmg = baseDmg * mul;
+      if (bestPlayer) {
+        damagePlayer(dmg);
+      } else if (isPlayer) {
+        damageEnemy(best, dmg, Math.atan2(best.x - src.x, best.z - src.z), b.c);
+      } else {
+        damageEnemy(best, dmg, Math.atan2(best.x - src.x, best.z - src.z), b.c,
+          true, false, src.x, src.z, srcRef);
+      }
+      used.push(best);
+      src = best;
+    }
   }
 
   function hitBullet(b, e) {
@@ -1545,41 +1864,14 @@ const G = (function () {
     sparks.push({ x: b.x, y: 1.02, z: b.z, t: 0.2, c: b.c, s: 0.3 });
     sparks.push({ x: b.x, y: 1.05, z: b.z, t: 0.12, c: [1, 1, 1], s: 0.16 });
 
-    if (b.kind === 'thermal') {
-      for (let i = 0; i < 3; i++) {
-        sparks.push({
-          x: e.x + (Math.random() - 0.5) * 0.45, y: 0.7 + Math.random() * 0.5,
-          z: e.z + (Math.random() - 0.5) * 0.45, t: 0.18 + Math.random() * 0.1,
-          c: i % 2 ? [1, 0.46, 0.16] : [1, 0.75, 0.28], s: 0.18 + Math.random() * 0.12
-        });
-      }
-      spawnZone(e.x, e.z, b.c, b.zMul, b.zoneR);
-    } else if (b.kind === 'voltaic') {
-      const chainMul = w.chainMul || [0.6, 0.4, 0.25];
-      const maxN = (w.chainMax || 3) + (b.chain || 0);
-      const used = [e];
-      let src = e;
-      for (let i = 0; i < maxN; i++) {
-        let best = null, bd = w.chainR || 6;
-        for (const o of enemies) {
-          if (o.dead || used.indexOf(o) >= 0) continue;
-          const d = Math.hypot(o.x - src.x, o.z - src.z);
-          if (d < bd) { bd = d; best = o; }
-        }
-        if (!best) break;
-        sparks.push({
-          x: best.x, y: 1.08, z: best.z, t: 0.2,
-          c: i === 0 ? [0.95, 0.85, 1] : b.c, s: 0.24
-        });
-        bolts.push({
-          x0: src.x, z0: src.z, x1: best.x, z1: best.z,
-          t: 0.18, c: b.c, seed: Math.random() * 10
-        });
-        const mul = i < chainMul.length ? chainMul[i] : (chainMul[chainMul.length - 1] || 0.2) * 0.6;
-        damageEnemy(best, dmg * mul, Math.atan2(best.x - src.x, best.z - src.z), b.c);
-        used.push(best);
-        src = best;
-      }
+    /* 命中目标后记录直接命中对象，电学连锁用落点重新寻找目标，并排除已经吃弹的目标。
+       热学燃烧区 / 电学连锁都在 bulletImpact 里统一处理。 */
+    b.chainIgnore = e;
+    b.chainBaseDmg = dmg;
+    if (b.dead) {
+      b.x = e.x;
+      b.z = e.z;
+      bulletImpact(b);
     }
   }
 
@@ -3002,22 +3294,41 @@ const G = (function () {
       x: mx, z: mz, y: 1.02,
       vx: Math.sin(a) * speed, vz: Math.cos(a) * speed,
       dmg: w.dmg, dmgFar: w.dmgFar, range: w.range,
-      travelled: 0, r: 0.2, c: w.rgb2, dead: false, srcRef: e
+      zMul: 1, zoneR: 0, pierce: 0, chain: 0, hitEnemies: [],
+      travelled: 0, r: w.id === 'thermal' ? 0.3 : 0.2, c: w.rgb2, dead: false, srcRef: e
     });
     flashes.push({ x: mx, y: 1.04, z: mz, yaw: a, t: 0.06, s: 0.34, c: w.rgb2 });
     flashes.push({ x: mx, y: 1.04, z: mz, yaw: a, t: 0.1, s: 0.16, c: [1.0, 0.95, 0.82] });
   }
 
-  /* 所有持枪 NPC 统一发射实体子弹，不做任何“看到即命中”的直接伤害。
-     laser / sonic / thermal / voltaic 的子弹会带对应颜色和弹体外观。 */
+  /* 所有持枪 NPC 使用与玩家完全相同的五类武器特性：
+     sonic = 扇形冲击、laser = 折线弹射、thermal = 燃烧区、
+     kinetic = 实体弹、voltaic = 电弧连锁。 */
   function fireEnemyWeapon(e, target, tx, tz, d) {
     const w = enemyWeapon(e);
     /* 走位后可能已经绕到墙角后面；先做一次视线校验。 */
     if (World.sightBlocked(e.x, e.z, tx, tz)) return;
-    const mx = e.x + Math.sin(e.yaw) * 0.7;
-    const mz = e.z + Math.cos(e.yaw) * 0.7;
-    flashes.push({ x: mx, y: 1.03, z: mz, yaw: e.yaw, t: 0.06, s: 0.3, c: w.rgb2 });
-    fireEnemyBullet(e, tx, tz, d);
+
+    if (w.id === 'sonic' || w.id === 'laser') {
+      let spread = CFG.GUNNER.spread;
+      if (e.moving) spread += 0.02;
+      if (d > 12) spread += 0.015;
+      const base = Math.atan2(tx - e.x, tz - e.z);
+      const a = base + (Math.random() * 2 - 1) * spread;
+      const fmx = e.x + Math.sin(a) * 0.7;
+      const fmz = e.z + Math.cos(a) * 0.7;
+      flashes.push({ x: fmx, y: 1.03, z: fmz, yaw: a, t: 0.06, s: 0.3, c: w.rgb2 });
+      const opts = {
+        faction: e.faction || 'scav',
+        srcRef: e,
+        canHitPlayer: enemyHostileToPlayer(e),
+        yaw: a
+      };
+      if (w.id === 'sonic') fireCone(w, { x: fmx, y: 1.03, z: fmz }, 1, opts);
+      else fireLaser(w, { x: fmx, y: 1.03, z: fmz }, 1, opts);
+    } else {
+      fireEnemyBullet(e, tx, tz, d);
+    }
     e.ammo = Math.max(0, e.ammo - 1);
   }
 
@@ -3914,7 +4225,8 @@ const G = (function () {
       if (c.pryBurst > 0) c.pryBurst = Math.max(0, c.pryBurst - dt);
       if (c.openDelay > 0) c.openDelay = Math.max(0, c.openDelay - dt);
       /* 撬开后自动进入搜索；若当时不在附近或正在查看其它箱子，等条件满足时再自动打开 */
-      if (c.autoSearch && c.openDelay <= 0 && !Inventory.isOpen() && !trainingOpen) {
+      if (c.autoSearch && c.openDelay <= 0 && !Inventory.isOpen() && !trainingOpen &&
+          !(typeof MapScreen !== 'undefined' && MapScreen.isOpen())) {
         const d = Math.hypot(c.x - player.x, c.z - player.z) - (c.cr || 0);
         if (d <= (CFG.CHEST_INTERACT_R || 1.8) + 0.9) {
           c.autoSearch = false;
@@ -3926,7 +4238,8 @@ const G = (function () {
     updateCorpseContainers(dt);
 
     const invOpen = Inventory.isOpen();
-    const uiLock = invOpen || trainingOpen;
+    const mapOpen = (typeof MapScreen !== 'undefined' && MapScreen.isOpen());
+    const uiLock = invOpen || trainingOpen || mapOpen;
     if (mouse.locked && uiLock) setMouseLock(false);
     if (!TOUCH_MODE) HUD.setCursorVisible(uiLock);
     /* UI 关闭后，下一次点击画面先重新锁定系统指针 */
@@ -3954,7 +4267,7 @@ const G = (function () {
         player.aimActive = true;
       }
     } else if (!uiLock) {
-      const gp = screenToGround(mouse.x, mouse.y, 0.9);
+      const gp = screenToGroundAim(mouse.x, mouse.y, 0.9);
       if (gp) aim = gp;
       const adx = aim.x - player.x, adz = aim.z - player.z;
       if (Math.hypot(adx, adz) > 0.3) aimYaw = Math.atan2(adx, adz);
@@ -4067,6 +4380,7 @@ const G = (function () {
 
     player.cool = Math.max(0, player.cool - dt);
     player.recoil = Math.max(0, player.recoil - dt * 6);
+    updateRecoil(dt);
     if (player.reload > 0) {
       player.reload -= dt;
       if (player.reload <= 0) {
@@ -4177,15 +4491,21 @@ const G = (function () {
           }
           if (hitPlayer) {
             const t = clamp(b.travelled / b.range, 0, 1);
-            damagePlayer(lerp(b.dmg, b.dmgFar, t));
+            const dmg = lerp(b.dmg, b.dmgFar, t);
+            damagePlayer(dmg);
             sparks.push({ x: b.x, y: 1.0, z: b.z, t: 0.2, c: b.c, s: 0.3 });
             b.dead = true;
+            b.chainIgnore = player;
+            b.chainBaseDmg = dmg;
+            b.x = player.x;
+            b.z = player.z;
             bulletImpact(b);
             break;
           }
           if (hitEnemy) {
             const t = clamp(b.travelled / b.range, 0, 1);
-            damageEnemy(hitEnemy, lerp(b.dmg, b.dmgFar, t),
+            const dmg = lerp(b.dmg, b.dmgFar, t);
+            damageEnemy(hitEnemy, dmg,
               Math.atan2(hitEnemy.x - b.x, hitEnemy.z - b.z),
               b.c, true, false,
               b.ox === undefined ? b.x : b.ox,
@@ -4193,6 +4513,10 @@ const G = (function () {
               b.srcRef);
             sparks.push({ x: hitEnemy.x, y: 1.02, z: hitEnemy.z, t: 0.2, c: b.c, s: 0.3 });
             b.dead = true;
+            b.chainIgnore = hitEnemy;
+            b.chainBaseDmg = dmg;
+            b.x = hitEnemy.x;
+            b.z = hitEnemy.z;
             bulletImpact(b);
             break;
           }
@@ -5794,6 +6118,10 @@ const G = (function () {
     player.extractT = 0;
     player.reload = 0;
     player.cool = 0;
+    player.recoil = 0;
+    player.recoilTarget = 0;
+    player.recoilYaw = 0;
+    player.moveSway = 0;
     player.gadgetAim = -1;
 
     CAM.pitch = 74;
@@ -6134,6 +6462,7 @@ const G = (function () {
   /* ---------- 出击 / 结算 / 回大厅 ---------- */
   function beginMission(cfg) {
     if (mode === 'mission') return;
+    if (typeof MapScreen !== 'undefined') MapScreen.reset();
     if (typeof Speech !== 'undefined') Speech.clear();
     hallPaused = false;
     hallDeviceT = null;
@@ -6176,7 +6505,8 @@ const G = (function () {
     const customMap = (mapId && typeof MAPSTORE !== 'undefined') ? MAPSTORE.get(mapId) : null;
     if (isTest) World.genTest(seed);
     else if (customMap) World.loadMap(customMap, seed);
-    else World.gen(seed);
+    else if (QS.get('mapgen') === 'rooms') World.gen(seed);   /* 旧版“挖房间”地图，保留用于对比 */
+    else World.genCity(seed);                                  /* 程序化街区：带房屋 / 内墙 / 门 / 街道 */
     R.buildStatic(function (geo) { World.buildStatic(geo); });
     if (typeof MINIMAP !== 'undefined') MINIMAP.build();
 
@@ -6272,6 +6602,9 @@ const G = (function () {
     player.cool = 0;
     player.reload = 0;
     player.recoil = 0;
+    player.recoilTarget = 0;
+    player.recoilYaw = 0;
+    player.moveSway = 0;
     player.shieldTimer = 0;
     player.stamTimer = 0;
 
@@ -6391,6 +6724,7 @@ const G = (function () {
 
   function finishRun(win, reason) {
     if (ended || mode !== 'mission') return;
+    if (typeof MapScreen !== 'undefined') MapScreen.reset();
     if (typeof Speech !== 'undefined') Speech.clear();
     closeTrainingLoadout();
     setMouseLock(false);
@@ -6612,7 +6946,8 @@ const G = (function () {
         }
         render();
         if (typeof Speech !== 'undefined') {
-          Speech.layout(!paused && !ended && !Inventory.isOpen() && !trainingOpen && !player.dead);
+          Speech.layout(!paused && !ended && !Inventory.isOpen() && !trainingOpen &&
+            !(typeof MapScreen !== 'undefined' && MapScreen.isOpen()) && !player.dead);
         }
       }
       HUD.tick(dt);
@@ -6660,6 +6995,7 @@ const G = (function () {
         if (act === 'reload') startReload();
         else if (act === 'loot') tryLoot();
         else if (act === 'inventory') Inventory.toggle();
+        else if (act === 'map') openMapScreen();
         else if (act === 'pause') setPause(true);
       });
     }
@@ -6843,6 +7179,9 @@ const G = (function () {
     worldToScreen: worldToScreen,
     worldToScreenClamped: worldToScreenClamped,
     offscreenEnemyMarkers: offscreenEnemyMarkers,
+    starMarkers: starMarkers,
+    openMapScreen: openMapScreen,
+    closeMapScreen: closeMapScreen,
     devGo: devGo,
     debug: {
       tick: function (dt) { if (mode === 'mission' && !paused) update(dt); },
@@ -6871,6 +7210,9 @@ const G = (function () {
       get enemies() { return enemies; },
       get bullets() { return bullets; },
       get beams() { return beams; },
+      get zones() { return zones; },
+      get bolts() { return bolts; },
+      get sonicWaves() { return sonicWaves; },
       get knives() { return knives; },
       get grenades() { return grenades; },
       get radFields() { return radFields; },

@@ -35,6 +35,12 @@ const World = (function () {
   let pathOpen = [];
   let mapId = '';
   let mapName = '';
+  let procMap = null;      /* 最近一次程序化街区生成的数据（调试 / 校验用） */
+  /* 程序化城市的道路 / 巷子 / 车道线；自定义地图为空，继续使用原先的地砖外观。 */
+  let roadCells = null;    // key 'cx,cz' -> 1 主路 / 2 巷子
+  let laneMarks = [];      // { x, z, sx, sz }
+  let cityStyle = false;
+  let plazaCells = null;   // key 'cx,cz' -> 1
 
   const CELL = CFG.CELL;
 
@@ -46,6 +52,9 @@ const World = (function () {
     return isFloor(Math.floor(x / CELL), Math.floor(z / CELL));
   }
   function solidAtCell(cx, cz) { return !isFloor(cx, cz); }
+  function isRoad(cx, cz) { return !!(roadCells && roadCells[cx + ',' + cz]); }
+  function roadKind(cx, cz) { return roadCells ? (roadCells[cx + ',' + cz] || 0) : 0; }
+  function isPlaza(cx, cz) { return !!(plazaCells && plazaCells[cx + ',' + cz]); }
 
   function worldToCell(x, z) {
     return { cx: Math.floor(x / CELL), cz: Math.floor(z / CELL) };
@@ -294,6 +303,7 @@ const World = (function () {
         h.corners.push({ x: p.x, z: p.z, yaw: h.yaw });
       }
     }
+    addWallJunctionPosts(h);
     /* 大一点的房子加一个屋顶空调装饰 */
     if (w >= 4 && d >= 3) {
       const p = houseLocal(h, -hw + M * 1.5, hd - M * 1.5);
@@ -382,7 +392,6 @@ const World = (function () {
       corners: [], roofUnits: [],
       samples: []
     };
-
     function inHouse(cx, cz) { return !!cellMap[cx + ',' + cz]; }
 
     const doorSet = {};
@@ -520,19 +529,19 @@ const World = (function () {
               ax += cc.x; az += cc.z; n++;
             }
           }
-          /* 只在真正的凸角放角柱：n = 1。
-             直线墙缝（n = 2）和凹角（n = 3）不放，否则每 2m 一根柱子，
-             会形成大片“龙骨”状的柱列，遮挡室内视线。 */
-          if (n !== 1) { vertexMap[key] = 1; continue; }
-          ax /= n; az /= n;
+          /* 轮廓拐角放角柱：凸角 n = 1，凹角 n = 3。
+             直线墙缝 n = 2 和屋内十字 n = 4 不放，避免每 2m 一根柱子。 */
+          if (n !== 1 && n !== 3) { vertexMap[key] = 1; continue; }
           const wx = vx * CELL, wz = vz * CELL;
-          const dx = ax - wx, dz = az - wz;
+          const dx = ax / n - wx, dz = az / n - wz;
           const dl = Math.hypot(dx, dz) || 1;
           vertexMap[key] = 1;
           h.corners.push({ x: wx + dx / dl * 0.16, z: wz + dz / dl * 0.16, yaw: 0 });
         }
       }
     }
+
+    addWallJunctionPosts(h);
 
     /* 屋内采样点：每格中心 + 四角内缩点 */
     for (let i = 0; i < cells.length; i++) {
@@ -544,7 +553,85 @@ const World = (function () {
         h.samples.push({ x: c.x + offs[k][0], z: c.z + offs[k][1] });
       }
     }
+
+    /* 屋顶空调 / 设备：由地图数据显式指定，程序化城市会随机给部分建筑加 */
+    if (spec && Array.isArray(spec.roofUnits)) {
+      for (let i = 0; i < spec.roofUnits.length; i++) {
+        const u = spec.roofUnits[i];
+        if (!u || !isFinite(u.x) || !isFinite(u.z)) continue;
+        h.roofUnits.push({ x: +u.x, z: +u.z, yaw: isFinite(u.yaw) ? +u.yaw : 0 });
+      }
+    }
     return h;
+  }
+
+  /* 内墙 L 形转角补柱子：只有两道垂直的墙都在这里“结束”时才算拐角，
+     墙体从中间穿过的 T 形 / 十字接缝不补，保持墙面平直。
+     原有外墙凸角、凹角柱由 makeGridHouse / makeHouse 直接生成。 */
+  function addWallJunctionPosts(h) {
+    const lists = [h.modules || [], h.interiorModules || []];
+    const M = h.module || CELL;
+    const segs = [];
+    for (let li = 0; li < lists.length; li++) {
+      const list = lists[li];
+      for (let i = 0; i < list.length; i++) {
+        const m = list[i];
+        if (!m) continue;
+        const c = Math.cos(m.yaw), s = Math.sin(m.yaw);
+        const dx = c * M * 0.5, dz = -s * M * 0.5;
+        segs.push({
+          x0: m.cx - dx, z0: m.cz - dz,
+          x1: m.cx + dx, z1: m.cz + dz,
+          axis: Math.abs(c) >= Math.abs(s) ? 'x' : 'z'
+        });
+      }
+    }
+    if (!segs.length) return;
+    const posts = {};
+    function addPost(x, z) {
+      const k = Math.round(x * 20) + ',' + Math.round(z * 20);
+      if (posts[k]) return;
+      posts[k] = { x: x, z: z };
+    }
+    function nearEnd(s, x, z) {
+      return Math.min(Math.hypot(s.x0 - x, s.z0 - z), Math.hypot(s.x1 - x, s.z1 - z)) < 0.08;
+    }
+    function crossPoint(a, b) {
+      const ax = a.x1 - a.x0, az = a.z1 - a.z0;
+      const bx = b.x1 - b.x0, bz = b.z1 - b.z0;
+      const den = ax * bz - az * bx;
+      if (Math.abs(den) < 1e-6) return null;
+      const t = ((b.x0 - a.x0) * bz - (b.z0 - a.z0) * bx) / den;
+      return { x: a.x0 + ax * t, z: a.z0 + az * t };
+    }
+    for (let i = 0; i < segs.length; i++) {
+      const a = segs[i];
+      for (let j = i + 1; j < segs.length; j++) {
+        const b = segs[j];
+        /* 只处理垂直交汇；同方向的直线墙缝不补柱子 */
+        if (b.axis === a.axis) continue;
+        const p = crossPoint(a, b);
+        if (!p) continue;
+        /* 两道墙都必须在这个点结束（L 形转角）；T 形有一道墙穿过，跳过 */
+        if (!nearEnd(a, p.x, p.z) || !nearEnd(b, p.x, p.z)) continue;
+        /* 十字交叉有 4 段墙在这里结束，不是转角，跳过 */
+        let n = 0;
+        for (let k = 0; k < segs.length; k++) {
+          if (nearEnd(segs[k], p.x, p.z)) n++;
+        }
+        if (n > 2) continue;
+        addPost(p.x, p.z);
+      }
+    }
+    for (const k in posts) {
+      const p = posts[k];
+      let near = false;
+      for (let i = 0; i < h.corners.length; i++) {
+        const c = h.corners[i];
+        if (Math.hypot(c.x - p.x, c.z - p.z) < 0.36) { near = true; break; }
+      }
+      if (!near) h.corners.push({ x: p.x, z: p.z, yaw: h.yaw || 0 });
+    }
   }
 
   /* 射线与带旋转的矩形求交；返回最近命中距离和世界法线 */
@@ -1172,7 +1259,7 @@ const World = (function () {
     for (let i = 0; i < h.corners.length; i++) {
       const p = h.corners[i];
       geo.box({
-        x: p.x, y: 1.40, z: p.z, sx: 0.24, sy: 2.80, sz: 0.24,
+        x: p.x, y: 1.40, z: p.z, sx: 0.32, sy: 2.80, sz: 0.32,
         yaw: h.yaw, color: P.steel, outline: 0.012, shadow: true
       });
     }
@@ -1249,7 +1336,10 @@ const World = (function () {
       drawWallGroup(h.interiorModules);
       for (let i = 0; i < h.corners.length; i++) {
         const p = h.corners[i];
-        geo.mesh(A.corner, { x: p.x, y: 0, z: p.z, yaw: h.yaw });
+        geo.mesh(A.corner, {
+          x: p.x, y: 0, z: p.z, yaw: h.yaw,
+          scaleX: 1.5, scaleZ: 1.5
+        });
       }
     }
   }
@@ -1338,6 +1428,7 @@ const World = (function () {
     rooms = []; props = []; loot = [];
     respawn = null; test = null;
     chests = []; houses = []; houseCellIndex = null; pathWallEdges = null; navWalk = null; pathCornerBlocked = null;
+    roadCells = null; laneMarks = []; cityStyle = false; plazaCells = null;
     pads = []; enemySpawns = []; customMap = false;
     spawnYaw = 0; floorPoints = []; mapId = ''; mapName = '';
 
@@ -1524,6 +1615,911 @@ const World = (function () {
     return api;
   }
 
+  /* ============================================================
+     程序化街区 v2：不规则城市
+     - 外环路 + BSP 不规则街区（宽窄不一的主路 / 支路 / 后巷）
+     - 沿街联排房屋、U / O 形内院建筑、L 形建筑、广场与空地
+     - 生成 roads / lanes / plazas 附加数据，渲染成沥青、人行道、
+       车道线和路缘；仍复用 loadMap() 的房屋 / 门 / 内墙 / 寻路
+     ============================================================ */
+  function genCity(seed) {
+    rngState = (seed || 20261129) >>> 0 || 1;
+    const MW = CFG.MAP_W || 44;
+    const MH = CFG.MAP_H || 44;
+    const margin = 1;
+    const ring = Math.max(2, Math.min(3, Math.floor(Math.min(MW, MH) * 0.05)));
+    const key = function (cx, cz) { return cx + ',' + cz; };
+    const insideMap = function (cx, cz) {
+      return cx > 0 && cz > 0 && cx < MW - 1 && cz < MH - 1;
+    };
+    const clampCell = function (v, a, b) { return v < a ? a : (v > b ? b : v); };
+
+    /* 1. 全图地板：最外 1 格是外墙，其余可通行 */
+    const floorRows = [];
+    for (let z = 0; z < MH; z++) {
+      let row = '';
+      for (let x = 0; x < MW; x++) {
+        row += (x === 0 || z === 0 || x === MW - 1 || z === MH - 1) ? '0' : '1';
+      }
+      floorRows.push(row);
+    }
+
+    const map = {
+      version: 1,
+      id: 'proc_city',
+      name: '程序化街区',
+      cols: MW, rows: MH, cell: CELL,
+      cityStyle: true,
+      floor: floorRows,
+      roads: [], lanes: [], plazas: [],
+      houses: [], props: [], chests: [], loot: [], enemies: [],
+      playerSpawns: [], extractions: []
+    };
+
+    const roadSet = {};
+    const occupied = {};
+    const houseCells = [];
+    const blocks = [];
+    const plazaRects = [];
+    const laneMarks = [];
+
+    /* ---------- 道路 ---------- */
+    function markRoad(x0, z0, x1, z1, kind) {
+      const ax = Math.max(1, Math.min(x0, x1));
+      const bx = Math.min(MW - 2, Math.max(x0, x1));
+      const az = Math.max(1, Math.min(z0, z1));
+      const bz = Math.min(MH - 2, Math.max(z0, z1));
+      for (let z = az; z <= bz; z++) {
+        for (let x = ax; x <= bx; x++) {
+          const k = key(x, z);
+          if (kind === 1 || !roadSet[k]) roadSet[k] = kind;
+        }
+      }
+    }
+    function markBandV(x0, z0, x1, z1, kind) {
+      /* 纵向街道：只沿 z 方向各伸出 1 格，避免整条街被横向加宽 */
+      markRoad(x0, z0 - 1, x1, z1 + 1, kind);
+    }
+    function markBandH(x0, z0, x1, z1, kind) {
+      /* 横向街道：只沿 x 方向各伸出 1 格 */
+      markRoad(x0 - 1, z0, x1 + 1, z1, kind);
+    }    function addLaneMarks(x0, z0, x1, z1, kind) {
+      if (kind !== 1) return;
+      const w = x1 - x0 + 1, d = z1 - z0 + 1;
+      if (w < 3 && d < 3) return;
+      if (d >= w) {
+        const cx = (x0 + x1 + 1) * 0.5 * CELL;
+        for (let z = z0 * CELL + 0.9; z < (z1 + 1) * CELL - 0.5; z += 4.0) {
+          laneMarks.push({ x: cx, z: z + 0.55, sx: 0.10, sz: 1.15 });
+        }
+      } else {
+        const cz = (z0 + z1 + 1) * 0.5 * CELL;
+        for (let x = x0 * CELL + 0.9; x < (x1 + 1) * CELL - 0.5; x += 4.0) {
+          laneMarks.push({ x: x + 0.55, z: cz, sx: 1.15, sz: 0.10 });
+        }
+      }
+    }
+
+    /* 2. 外环路（2 格宽）+ 内部人行道 */
+    const ring0 = 1;
+    const ring1 = ring;
+    const ringA = MW - 1 - ring;
+    const ringB = MW - 2;
+    const ringC = MH - 1 - ring;
+    const ringD = MH - 2;
+    markRoad(ring0, ring0, ringB, ring1, 1);
+    markRoad(ring0, ringC, ringB, ringD, 1);
+    markRoad(ring0, ring0, ring1, ringD, 1);
+    markRoad(ringA, ring0, ringB, ringD, 1);
+
+    /* 3. BSP 不规则街区 */
+    const wx0 = ring0 + ring + 1;
+    const wx1 = MW - 1 - ring - 2;
+    const wz0 = ring0 + ring + 1;
+    const wz1 = MH - 1 - ring - 2;
+
+    function addBand(cut, z0, z1, vertical, sw) {
+      if (vertical) {
+        markBandV(cut, z0, cut + sw - 1, z1, 1);
+        addLaneMarks(cut, z0 - 1, cut + sw - 1, z1 + 1, 1);
+      } else {
+        markBandH(z0, cut, z1, cut + sw - 1, 1);
+        addLaneMarks(z0 - 1, cut, z1 + 1, cut + sw - 1, 1);
+      }
+    }
+
+    function splitBlock(x0, z0, x1, z1, depth) {
+      const w = x1 - x0 + 1, d = z1 - z0 + 1;
+      const maxSize = Math.max(w, d);
+      if (depth > 2 || maxSize < 14) {
+        blocks.push({ x0: x0, z0: z0, x1: x1, z1: z1 });
+        return;
+      }
+
+      let vertical;
+      if (w >= d * 1.3) vertical = true;
+      else if (d >= w * 1.3) vertical = false;
+      else vertical = rnd() < 0.5;
+
+      const minB = 7;
+      const maxSw = maxSize >= 22 ? 4 : 3;
+      let sw = rnd() < 0.22 ? maxSw : (rnd() < 0.55 ? 2 : 3);
+      if (vertical && w < minB * 2 + sw) vertical = false;
+      else if (!vertical && d < minB * 2 + sw) vertical = true;
+      if (vertical && w < minB * 2 + sw) {
+        blocks.push({ x0: x0, z0: z0, x1: x1, z1: z1 });
+        return;
+      }
+      if (!vertical && d < minB * 2 + sw) {
+        blocks.push({ x0: x0, z0: z0, x1: x1, z1: z1 });
+        return;
+      }
+
+      /* 切块位置带抖动：有的街区宽、有的窄，避免等分感 */
+      const t = (rnd() < 0.3) ? (0.24 + rnd() * 0.52) : (0.34 + rnd() * 0.32);
+      if (vertical) {
+        const maxL = w - minB - sw;
+        let L = Math.round(w * t);
+        L = clampCell(L, minB, maxL);
+        addBand(x0 + L, z0, z1, true, sw);
+        splitBlock(x0, z0, x0 + L - 1, z1, depth + 1);
+        splitBlock(x0 + L + sw, z0, x1, z1, depth + 1);
+      } else {
+        const maxL = d - minB - sw;
+        let L = Math.round(d * t);
+        L = clampCell(L, minB, maxL);
+        addBand(z0 + L, x0, x1, false, sw);
+        splitBlock(x0, z0, x1, z0 + L - 1, depth + 1);
+        splitBlock(x0, z0 + L + sw, x1, z1, depth + 1);
+      }
+    }
+
+    if (wx1 - wx0 >= 12 && wz1 - wz0 >= 12) {
+      splitBlock(wx0, wz0, wx1, wz1, 0);
+    } else {
+      blocks.push({ x0: wx0, z0: wz0, x1: wx1, z1: wz1 });
+    }
+
+    /* 4. 部分街区里再切一条死胡同后巷 */
+    function carveAlley(b) {
+      const w = b.x1 - b.x0 + 1, d = b.z1 - b.z0 + 1;
+      if (w < 9 || d < 9 || rnd() > 0.52) return;
+      if (w <= d) {
+        const ax = b.x0 + 2 + Math.floor(rnd() * Math.max(1, w - 4));
+        const len = Math.min(d - 3, 4 + Math.floor(rnd() * 7));
+        const fromTop = rnd() < 0.5;
+        const az = fromTop ? b.z0 : b.z1 - len + 1;
+        markRoad(ax, az, ax, az + len - 1, 2);
+        if (rnd() < 0.35) {
+          const dir = rnd() < 0.5 ? -1 : 1;
+          const ex = clampCell(ax + dir * (2 + Math.floor(rnd() * 2)), b.x0 + 1, b.x1 - 1);
+          markRoad(Math.min(ax, ex), az + len - 1, Math.max(ax, ex), az + len - 1, 2);
+        }
+      } else {
+        const az = b.z0 + 2 + Math.floor(rnd() * Math.max(1, d - 4));
+        const len = Math.min(w - 3, 4 + Math.floor(rnd() * 7));
+        const fromLeft = rnd() < 0.5;
+        const ax = fromLeft ? b.x0 : b.x1 - len + 1;
+        markRoad(ax, az, ax + len - 1, az, 2);
+        if (rnd() < 0.35) {
+          const dir = rnd() < 0.5 ? -1 : 1;
+          const ez = clampCell(az + dir * (2 + Math.floor(rnd() * 2)), b.z0 + 1, b.z1 - 1);
+          markRoad(ax + len - 1, Math.min(az, ez), ax + len - 1, Math.max(az, ez), 2);
+        }
+      }
+    }
+    for (let i = 0; i < blocks.length; i++) carveAlley(blocks[i]);
+
+    /* ---------- 房屋 ---------- */
+    function canPlace(cells) {
+      for (let i = 0; i < cells.length; i++) {
+        const c = cells[i];
+        const k = key(c[0], c[1]);
+        if (!insideMap(c[0], c[1])) return false;
+        if (roadSet[k]) return false;
+        if (occupied[k]) return false;
+      }
+      return true;
+    }
+
+    function addHouseCells(rawCells, opts) {
+      opts = opts || {};
+      const cells = [];
+      const cellSet = {};
+      for (let i = 0; i < rawCells.length; i++) {
+        const c = rawCells[i];
+        if (!c) continue;
+        const cx = c[0] | 0, cz = c[1] | 0;
+        if (!insideMap(cx, cz)) return null;
+        if (roadSet[key(cx, cz)]) return null;
+        if (occupied[key(cx, cz)]) return null;
+        if (cellSet[key(cx, cz)]) continue;
+        cellSet[key(cx, cz)] = 1;
+        cells.push([cx, cz]);
+      }
+      if (cells.length < 6) return null;
+
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (let i = 0; i < cells.length; i++) {
+        const cx = cells[i][0], cz = cells[i][1];
+        if (cx < minX) minX = cx;
+        if (cx > maxX) maxX = cx;
+        if (cz < minZ) minZ = cz;
+        if (cz > maxZ) maxZ = cz;
+      }
+      const bw = maxX - minX + 1, bd = maxZ - minZ + 1;
+
+      const house = {
+        id: 'city_h' + map.houses.length,
+        name: opts.name || ('房屋 ' + (map.houses.length + 1)),
+        cells: cells,
+        doors: [], partitions: [], roofUnits: []
+      };
+
+      /* 部分屋顶加设备箱，城市屋顶不会全空 */
+      if (opts.roof !== false) {
+        const roofN = cells.length >= 90 ? (rnd() < 0.7 ? 2 : 1)
+          : cells.length >= 55 ? (rnd() < 0.8 ? 1 : 0)
+          : (rnd() < 0.45 ? 1 : 0);
+        for (let ri = 0; ri < roofN; ri++) {
+          const c = cells[Math.floor(rnd() * cells.length)];
+          house.roofUnits.push({
+            x: (c[0] + 0.5) * CELL + (rnd() - 0.5) * 0.5,
+            z: (c[1] + 0.5) * CELL + (rnd() - 0.5) * 0.5,
+            yaw: rnd() * Math.PI * 2
+          });
+        }
+      }
+
+      /* 外门：优先开在街道朝向；联排房屋只开临街一侧 */
+      const DIRS4 = [
+        { dir: 'front', dx: 0, dz: 1 },
+        { dir: 'right', dx: 1, dz: 0 },
+        { dir: 'back', dx: 0, dz: -1 },
+        { dir: 'left', dx: -1, dz: 0 }
+      ];
+      const edges = { front: [], right: [], back: [], left: [] };
+      for (let i = 0; i < cells.length; i++) {
+        const cx = cells[i][0], cz = cells[i][1];
+        for (let di = 0; di < DIRS4.length; di++) {
+          const d4 = DIRS4[di];
+          const nx = cx + d4.dx, nz = cz + d4.dz;
+          if (cellSet[key(nx, nz)]) continue;
+          if (!insideMap(nx, nz)) continue;
+          if (occupied[key(nx, nz)]) continue;
+          edges[d4.dir].push(cx + ',' + cz);
+        }
+      }
+      let sides = DIRS4.filter(function (d4) { return edges[d4.dir].length; });
+      if (opts.doorDirs && opts.doorDirs.length) {
+        const pref = sides.filter(function (d4) { return opts.doorDirs.indexOf(d4.dir) >= 0; });
+        if (pref.length) sides = pref;
+      }
+      const doorMax = opts.doorMax || (cells.length >= 60 ? 2 : 1);
+      const usedSides = {};
+      for (let n = 0; n < doorMax; n++) {
+        const free = sides.filter(function (d4) { return !usedSides[d4.dir]; });
+        if (!free.length) break;
+        const side = free[Math.floor(rnd() * free.length)];
+        const list = edges[side.dir];
+        const pick = list[Math.floor(rnd() * list.length)].split(',');
+        house.doors.push({ cx: pick[0] | 0, cz: pick[1] | 0, dir: side.dir });
+        usedSides[side.dir] = 1;
+      }
+      if (!house.doors.length && sides.length) {
+        const side = sides[0];
+        const pick = edges[side.dir][0].split(',');
+        house.doors.push({ cx: pick[0] | 0, cz: pick[1] | 0, dir: side.dir });
+      }
+
+      /* 内墙 / 内门：与旧版一致，用并查集保证每个房间都能走到 */
+      (function addPartitions() {
+        const has = function (x, z) { return !!cellSet[key(x, z)]; };
+        const vCount = bw >= 12 ? 2 : (bw >= 6 ? 1 : 0);
+        const hCount = bd >= 12 ? 2 : (bd >= 6 ? 1 : 0);
+
+        function pickPositions(lo, hi, count) {
+          const cand = [];
+          for (let v = lo; v <= hi; v++) cand.push(v);
+          for (let i = cand.length - 1; i > 0; i--) {
+            const j = Math.floor(rnd() * (i + 1));
+            const t = cand[i]; cand[i] = cand[j]; cand[j] = t;
+          }
+          const out = [];
+          for (let i = 0; i < cand.length && out.length < count; i++) {
+            const v = cand[i];
+            let ok = true;
+            for (let k = 0; k < out.length; k++) {
+              if (Math.abs(out[k] - v) < 3) { ok = false; break; }
+            }
+            if (ok) out.push(v);
+          }
+          return out;
+        }
+
+        pickPositions(minX + 2, maxX - 2, vCount).forEach(function (sx) {
+          const segs = [];
+          for (let z = minZ; z <= maxZ; z++) {
+            if (has(sx, z) && has(sx + 1, z)) segs.push(z);
+          }
+          segs.forEach(function (z) {
+            house.partitions.push({ cx: sx, cz: z, dir: 'right', door: false });
+          });
+        });
+        pickPositions(minZ + 2, maxZ - 2, hCount).forEach(function (sz) {
+          const segs = [];
+          for (let x = minX; x <= maxX; x++) {
+            if (has(x, sz) && has(x, sz + 1)) segs.push(x);
+          }
+          segs.forEach(function (x) {
+            house.partitions.push({ cx: x, cz: sz, dir: 'front', door: false });
+          });
+        });
+      })();
+
+      (function addInteriorDoors() {
+        const idOf = {};
+        cells.forEach(function (c, i) { idOf[key(c[0], c[1])] = i; });
+        const parent = cells.map(function (_, i) { return i; });
+        function find(i) {
+          while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; }
+          return i;
+        }
+        function union(a, b) {
+          const ra = find(a), rb = find(b);
+          if (ra === rb) return false;
+          parent[rb] = ra;
+          return true;
+        }
+        const partAt = {};
+        house.partitions.forEach(function (p) {
+          partAt[p.dir + ':' + p.cx + ',' + p.cz] = p;
+        });
+        function solidEdge(x, z, dir) {
+          const p = partAt[dir + ':' + x + ',' + z];
+          return p && !p.door ? p : null;
+        }
+        cells.forEach(function (c) {
+          const x = c[0], z = c[1];
+          const a = idOf[key(x, z)];
+          if (idOf[key(x + 1, z)] !== undefined && !solidEdge(x, z, 'right')) {
+            union(a, idOf[key(x + 1, z)]);
+          }
+          if (idOf[key(x, z + 1)] !== undefined && !solidEdge(x, z, 'front')) {
+            union(a, idOf[key(x, z + 1)]);
+          }
+        });
+        const walls = house.partitions.filter(function (p) { return !p.door; });
+        for (let i = walls.length - 1; i > 0; i--) {
+          const j = Math.floor(rnd() * (i + 1));
+          const t = walls[i]; walls[i] = walls[j]; walls[j] = t;
+        }
+        for (let i = 0; i < walls.length; i++) {
+          const p = walls[i];
+          const a = idOf[key(p.cx, p.cz)];
+          const b = idOf[key(p.dir === 'right' ? p.cx + 1 : p.cx,
+                              p.dir === 'right' ? p.cz : p.cz + 1)];
+          if (a === undefined || b === undefined) continue;
+          if (find(a) === find(b)) continue;
+          p.door = true;
+          union(a, b);
+        }
+      })();
+
+      for (let i = 0; i < cells.length; i++) {
+        const k = key(cells[i][0], cells[i][1]);
+        occupied[k] = 1;
+        houseCells.push({ cx: cells[i][0], cz: cells[i][1], house: house });
+      }
+      map.houses.push(house);
+      return house;
+    }
+
+    function addRectHouse(x0, z0, w, d, opts) {
+      opts = opts || {};
+      let cells = [];
+      for (let z = z0; z < z0 + d; z++) {
+        for (let x = x0; x < x0 + w; x++) cells.push([x, z]);
+      }
+      if (opts.notch && w >= 4 && d >= 4 && rnd() < 0.7) {
+        const cw = Math.max(1, Math.round(w * 0.28));
+        const cd = Math.max(1, Math.round(d * 0.28));
+        const sx = rnd() < 0.5 ? x0 : x0 + w - cw;
+        const sz = rnd() < 0.5 ? z0 : z0 + d - cd;
+        const drop = {};
+        for (let z = sz; z < sz + cd; z++) {
+          for (let x = sx; x < sx + cw; x++) drop[key(x, z)] = 1;
+        }
+        cells = cells.filter(function (c) { return !drop[key(c[0], c[1])]; });
+      }
+      if (!canPlace(cells)) return null;
+      return addHouseCells(cells, opts);
+    }
+
+    function ringShape(x0, z0, w, d, t, openSide, narrowGap) {
+      if (w < t * 2 + 3 || d < t * 2 + 3) return null;
+      const ix0 = x0 + t, ix1 = x0 + w - 1 - t;
+      const iz0 = z0 + t, iz1 = z0 + d - 1 - t;
+      const cells = [];
+      for (let z = z0; z < z0 + d; z++) {
+        for (let x = x0; x < x0 + w; x++) {
+          const inCourt = (x >= ix0 && x <= ix1 && z >= iz0 && z <= iz1);
+          if (inCourt) continue;
+          cells.push([x, z]);
+        }
+      }
+      const drop = {};
+      if (openSide === 'back' || openSide === 'front') {
+        const zz = openSide === 'back' ? z0 : z0 + d - 1;
+        const zEnd = openSide === 'back' ? z0 + t - 1 : z0 + d - t;
+        if (narrowGap) {
+          const gx = ix0 + ((ix1 - ix0) >> 1);
+          for (let z = Math.min(zz, zEnd); z <= Math.max(zz, zEnd); z++) drop[key(gx, z)] = 1;
+        } else {
+          for (let z = Math.min(zz, zEnd); z <= Math.max(zz, zEnd); z++) {
+            for (let x = ix0; x <= ix1; x++) drop[key(x, z)] = 1;
+          }
+        }
+      } else {
+        const xx = openSide === 'left' ? x0 : x0 + w - 1;
+        const xEnd = openSide === 'left' ? x0 + t - 1 : x0 + w - t;
+        if (narrowGap) {
+          const gz = iz0 + ((iz1 - iz0) >> 1);
+          for (let x = Math.min(xx, xEnd); x <= Math.max(xx, xEnd); x++) drop[key(x, gz)] = 1;
+        } else {
+          for (let x = Math.min(xx, xEnd); x <= Math.max(xx, xEnd); x++) {
+            for (let z = iz0; z <= iz1; z++) drop[key(x, z)] = 1;
+          }
+        }
+      }
+      const kept = cells.filter(function (c) { return !drop[key(c[0], c[1])]; });
+      return kept.length >= 12 ? kept : null;
+    }
+
+    /* 街区内部切成不规则地块：地块之间留 1 格巷道，巷道连到外街。
+       地块大小、形状、退界都随机，避免一整排一模一样的房子。 */
+    function splitLots(x0, z0, x1, z1, depth, out) {
+      const w = x1 - x0 + 1, d = z1 - z0 + 1;
+      if (depth >= 3 || Math.max(w, d) < 9 || Math.min(w, d) < 5 || (Math.max(w, d) <= 10 && rnd() < 0.18)) {
+        out.push({ x0: x0, z0: z0, x1: x1, z1: z1 });
+        return;
+      }
+      let vertical;
+      if (w > d * 1.2) vertical = true;
+      else if (d > w * 1.2) vertical = false;
+      else vertical = rnd() < 0.5;
+
+      const minLot = 4;
+      const gap = 1;
+      if (vertical) {
+        if (w < minLot * 2 + gap) {
+          out.push({ x0: x0, z0: z0, x1: x1, z1: z1 });
+          return;
+        }
+        const maxL = w - minLot - gap;
+        let L = Math.round(w * (0.32 + rnd() * 0.38));
+        L = clampCell(L, minLot, maxL);
+        markRoad(x0 + L, z0, x0 + L + gap - 1, z1, 2);
+        splitLots(x0, z0, x0 + L - 1, z1, depth + 1, out);
+        splitLots(x0 + L + gap, z0, x1, z1, depth + 1, out);
+      } else {
+        if (d < minLot * 2 + gap) {
+          out.push({ x0: x0, z0: z0, x1: x1, z1: z1 });
+          return;
+        }
+        const maxL = d - minLot - gap;
+        let L = Math.round(d * (0.32 + rnd() * 0.38));
+        L = clampCell(L, minLot, maxL);
+        markRoad(x0, z0 + L, x1, z0 + L + gap - 1, 2);
+        splitLots(x0, z0, x1, z0 + L - 1, depth + 1, out);
+        splitLots(x0, z0 + L + gap, x1, z1, depth + 1, out);
+      }
+    }
+
+    /* ---------- 5. 每个街区放建筑 ---------- */
+    for (let bi = 0; bi < blocks.length; bi++) {
+      const b = blocks[bi];
+      const bw = b.x1 - b.x0 + 1, bd = b.z1 - b.z0 + 1;
+
+      /* 偶尔整块做广场 / 停车场 */
+      if (bw >= 8 && bd >= 8 && rnd() < 0.02) {
+        plazaRects.push({ x0: b.x0, z0: b.z0, x1: b.x1, z1: b.z1 });
+        if (rnd() < 0.55) {
+          const kw = 2 + Math.floor(rnd() * 2);
+          const kd = 2 + Math.floor(rnd() * 2);
+          const kx = (rnd() < 0.5 ? b.x0 + 1 : b.x1 - kw - 1);
+          const kz = (rnd() < 0.5 ? b.z0 + 1 : b.z1 - kd - 1);
+          addRectHouse(kx, kz, kw, kd, {
+            doorDirs: ['front', 'back', 'left', 'right'],
+            doorMax: 1,
+            name: '广场商铺'
+          });
+        }
+        continue;
+      }
+
+      const inset = (bw >= 7 && bd >= 7 && rnd() < 0.45) ? 1 : 0;
+      const x0 = b.x0 + inset, z0 = b.z0 + inset;
+      const x1 = b.x1 - inset, z1 = b.z1 - inset;
+      if (x1 - x0 + 1 < 3 || z1 - z0 + 1 < 3) continue;
+
+      const lots = [];
+      splitLots(x0, z0, x1, z1, 0, lots);
+
+      for (let li = 0; li < lots.length; li++) {
+        const lot = lots[li];
+        const lw = lot.x1 - lot.x0 + 1, ld = lot.z1 - lot.z0 + 1;
+        const area = lw * ld;
+        if (lw < 3 || ld < 3 || area < 6) {
+          if (lw >= 2 && ld >= 2) plazaRects.push(lot);
+          continue;
+        }
+
+        /* 空地块：小广场 / 内院 / 停车场 */
+        if (rnd() < 0.06) {
+          plazaRects.push(lot);
+          continue;
+        }
+
+        /* 部分地块退 1 格，形成不整齐的临街界面 */
+        let bx0 = lot.x0, bz0 = lot.z0, bx1 = lot.x1, bz1 = lot.z1;
+        if (lw >= 6 && ld >= 6 && rnd() < 0.22) {
+          const side = Math.floor(rnd() * 4);
+          if (side === 0) bx0 += 1;
+          else if (side === 1) bx1 -= 1;
+          else if (side === 2) bz0 += 1;
+          else bz1 -= 1;
+        }
+        const w2 = bx1 - bx0 + 1, d2 = bz1 - bz0 + 1;
+        if (w2 < 3 || d2 < 3) {
+          plazaRects.push(lot);
+          continue;
+        }
+
+        let placed = false;
+
+        /* 大地块：U / O 形内院建筑 */
+        if (w2 >= 7 && d2 >= 7 && w2 * d2 >= 40 && rnd() < 0.28) {
+          const t = 2 + (rnd() < 0.5 ? 1 : 0);
+          const side = ['front', 'back', 'left', 'right'][Math.floor(rnd() * 4)];
+          const cells = ringShape(bx0, bz0, w2, d2, t, side, rnd() < 0.55);
+          if (cells) {
+            placed = !!addHouseCells(cells, {
+              doorDirs: ['front', 'back', 'left', 'right'],
+              doorMax: 2,
+              name: '内院建筑'
+            });
+          }
+        }
+
+        /* L 形 / 缺角 / 普通矩形楼 */
+        if (!placed) {
+          const notch = (w2 >= 5 && d2 >= 5 && rnd() < 0.62);
+          const h = addRectHouse(bx0, bz0, w2, d2, {
+            notch: notch,
+            doorDirs: ['front', 'back', 'left', 'right'],
+            doorMax: (w2 * d2 >= 40 ? 2 : 1),
+            name: (w2 * d2 >= 40) ? '公寓' : (rnd() < 0.5 ? '住宅' : '商铺')
+          });
+          placed = !!h;
+        }
+
+        if (!placed && w2 >= 4 && d2 >= 4) {
+          /* 地块被巷道 / 已有房屋切得太碎时，退而求其次塞一栋小楼 */
+          const sw = Math.min(w2, 4 + Math.floor(rnd() * 2));
+          const sd = Math.min(d2, 4 + Math.floor(rnd() * 2));
+          for (let ta = 0; ta < 6 && !placed; ta++) {
+            const sx = bx0 + Math.floor(rnd() * Math.max(1, w2 - sw + 1));
+            const sz = bz0 + Math.floor(rnd() * Math.max(1, d2 - sd + 1));
+            const h = addRectHouse(sx, sz, sw, sd, {
+              notch: sw >= 5 && sd >= 5 && rnd() < 0.4,
+              doorDirs: ['front', 'back', 'left', 'right'],
+              doorMax: 1,
+              name: '小楼'
+            });
+            if (h) placed = true;
+          }
+        }
+
+        if (!placed) plazaRects.push(lot);
+      }
+    }
+    /* ---------- 6. 出生点：城市内部、镜头后方仍有空间、正前方有街景 ---------- */
+    let spawnCx = clampCell(Math.round(MW * 0.22), ring0 + 1, MW - ring - 2);
+    let spawnCz = ring0;
+    let spawnScore = -1;
+    const spawnMaxZ = Math.max(6, Math.floor(MH * 0.44));
+    for (let cz = 5; cz <= spawnMaxZ; cz++) {
+      for (let cx = 4; cx <= MW - 5; cx++) {
+        if (occupied[key(cx, cz)]) continue;
+        if (roadSet[key(cx, cz)] !== 1) continue;
+        let open = true;
+        for (let dz = -1; dz <= 1 && open; dz++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const x = cx + dx, z = cz + dz;
+            if (!insideMap(x, z) || occupied[key(x, z)]) { open = false; break; }
+          }
+        }
+        if (!open) continue;
+        let ahead = 0;
+        for (let k = 1; k <= 10; k++) {
+          const z = cz + k;
+          if (!insideMap(cx, z) || occupied[key(cx, z)]) break;
+          ahead++;
+        }
+        const score = ahead * 10 - cz * 0.15;
+        if (score > spawnScore) {
+          spawnScore = score;
+          spawnCx = cx;
+          spawnCz = cz;
+        }
+      }
+    }
+    const spawnW = cellCenter(spawnCx, spawnCz);
+    map.playerSpawns.push({ x: spawnW.x, z: spawnW.z, yaw: 0 });
+
+    /* 开放区域连通性：只走非房屋格，排除被建筑完全围死的天井 */
+    const reach = {};
+    (function flood() {
+      const q = [[spawnCx, spawnCz]];
+      reach[key(spawnCx, spawnCz)] = 1;
+      for (let qi = 0; qi < q.length; qi++) {
+        const cx = q[qi][0], cz = q[qi][1];
+        const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        for (let di = 0; di < dirs.length; di++) {
+          const nx = cx + dirs[di][0], nz = cz + dirs[di][1];
+          if (!insideMap(nx, nz)) continue;
+          if (occupied[key(nx, nz)]) continue;
+          if (reach[key(nx, nz)]) continue;
+          reach[key(nx, nz)] = 1;
+          q.push([nx, nz]);
+        }
+      }
+    })();
+
+    const streetCells = [];
+    for (const k in reach) {
+      const xz = k.split(',');
+      streetCells.push({ cx: xz[0] | 0, cz: xz[1] | 0 });
+    }
+
+    function worldOf(c) {
+      const p = cellCenter(c.cx, c.cz);
+      return { x: p.x, z: p.z };
+    }
+    function dist2(a, b) {
+      const dx = a.x - b.x, dz = a.z - b.z;
+      return dx * dx + dz * dz;
+    }
+    function open3x3(cx, cz) {
+      for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const x = cx + dx, z = cz + dz;
+          if (!insideMap(x, z) || occupied[key(x, z)]) return false;
+        }
+      }
+      return true;
+    }
+    function openNeighborCount(cx, cz) {
+      let n = 0;
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (let i = 0; i < dirs.length; i++) {
+        const x = cx + dirs[i][0], z = cz + dirs[i][1];
+        if (insideMap(x, z) && !occupied[key(x, z)]) n++;
+      }
+      return n;
+    }
+
+    /* ---------- 7. 撤离点 ---------- */
+    let extractCell = null, extractD = -1;
+    for (let i = 0; i < streetCells.length; i++) {
+      const c = streetCells[i];
+      if (c.cx < 3 || c.cz < 3 || c.cx > MW - 4 || c.cz > MH - 4) continue;
+      if (!open3x3(c.cx, c.cz)) continue;
+      const p = worldOf(c);
+      const d = dist2(p, spawnW);
+      if (d > extractD) { extractD = d; extractCell = c; }
+    }
+    if (!extractCell && streetCells.length) extractCell = streetCells[streetCells.length - 1];
+    const extractW = extractCell ? worldOf(extractCell) : { x: MW * CELL * 0.5, z: MH * CELL * 0.5 };
+    map.extractions.push({
+      x: extractW.x, z: extractW.z,
+      r: CFG.EXTRACT_R, hold: CFG.EXTRACT_HOLD
+    });
+
+    /* ---------- 8. 物资 / 箱子 / 障碍 ---------- */
+    const doorGuard = {};
+    (function buildDoorGuard() {
+      const dv = { front: [0, 1], right: [1, 0], back: [0, -1], left: [-1, 0] };
+      function guard(cx, cz, dir) {
+        const d = dv[dir];
+        if (!d) return;
+        doorGuard[key(cx, cz)] = 1;
+        doorGuard[key(cx + d[0], cz + d[1])] = 1;
+      }
+      map.houses.forEach(function (h) {
+        (h.doors || []).forEach(function (d) { guard(d.cx, d.cz, d.dir); });
+        (h.partitions || []).forEach(function (p) { if (p.door) guard(p.cx, p.cz, p.dir); });
+      });
+    })();
+
+    const plazaSet = {};
+    for (let i = 0; i < plazaRects.length; i++) {
+      const r = plazaRects[i];
+      for (let z = r.z0; z <= r.z1; z++) {
+        for (let x = r.x0; x <= r.x1; x++) plazaSet[key(x, z)] = 1;
+      }
+    }
+
+    const interior = houseCells;
+    function tooCloseToPoints(x, z, minD) {
+      if (dist2({ x: x, z: z }, spawnW) < 5 * 5) return true;
+      if (dist2({ x: x, z: z }, extractW) < (CFG.EXTRACT_R + 2) * (CFG.EXTRACT_R + 2)) return true;
+      for (let i = 0; i < map.loot.length; i++) {
+        if (dist2({ x: x, z: z }, map.loot[i]) < minD * minD) return true;
+      }
+      for (let i = 0; i < map.chests.length; i++) {
+        if (dist2({ x: x, z: z }, map.chests[i]) < minD * minD) return true;
+      }
+      for (let i = 0; i < map.props.length; i++) {
+        if (dist2({ x: x, z: z }, map.props[i]) < minD * minD) return true;
+      }
+      return false;
+    }
+    function luckAt(x, z) {
+      const d = Math.sqrt(dist2({ x: x, z: z }, spawnW));
+      return Math.max(0, Math.min(1, d / (MW * CELL * 0.55)));
+    }
+
+    const lootTarget = CFG.LOOT_COUNT || 26;
+    let guard = 0;
+    while (map.loot.length < lootTarget && guard++ < 3000) {
+      const useInterior = interior.length && rnd() < 0.66;
+      let c;
+      if (useInterior) {
+        c = interior[Math.floor(rnd() * interior.length)];
+      } else {
+        const plazaCells = streetCells.filter(function (sc) { return plazaSet[key(sc.cx, sc.cz)]; });
+        const pool = (plazaCells.length && rnd() < 0.3) ? plazaCells : streetCells;
+        if (!pool.length) break;
+        c = pool[Math.floor(rnd() * pool.length)];
+      }
+      const p = worldOf(c);
+      if (tooCloseToPoints(p.x, p.z, 1.5)) continue;
+      map.loot.push({
+        x: p.x, z: p.z,
+        kind: rnd() < 0.7 ? 'case' : 'canister',
+        luck: luckAt(p.x, p.z)
+      });
+    }
+
+    function addChest(type, spacing) {
+      let tries = 0;
+      while (tries++ < 600) {
+        const useInterior = interior.length && rnd() < 0.78;
+        const c = useInterior
+          ? interior[Math.floor(rnd() * interior.length)]
+          : streetCells[Math.floor(rnd() * streetCells.length)];
+        if (!c) return;
+        if (doorGuard[key(c.cx, c.cz)]) continue;
+        if (!useInterior && roadSet[key(c.cx, c.cz)] === 2) continue;
+        if (!useInterior && openNeighborCount(c.cx, c.cz) < 3) continue;
+        const p = worldOf(c);
+        if (tooCloseToPoints(p.x, p.z, spacing)) continue;
+        map.chests.push({
+          x: p.x, z: p.z, type: type,
+          yaw: rnd() * Math.PI * 2, luck: luckAt(p.x, p.z)
+        });
+        return;
+      }
+    }
+    for (let i = 0; i < 4; i++) addChest('supply', 3.2);
+    for (let i = 0; i < (CFG.WEAPON_CHEST_COUNT || 2); i++) addChest('weapon', 3.6);
+
+    /* 街边 / 广场杂物：不放在后巷里，避免堵死 1 格宽通道 */
+    const propCount = 18 + Math.floor(rnd() * 10);
+    let pguard = 0;
+    while (map.props.length < propCount && pguard++ < 1200) {
+      const usePlaza = rnd() < 0.25;
+      let pool = streetCells;
+      if (usePlaza) {
+        const pc = streetCells.filter(function (sc) { return plazaSet[key(sc.cx, sc.cz)]; });
+        if (pc.length) pool = pc;
+      }
+      if (!pool.length) break;
+      const c = pool[Math.floor(rnd() * pool.length)];
+      if (!c) break;
+      if (roadSet[key(c.cx, c.cz)] === 2) continue;
+      if (openNeighborCount(c.cx, c.cz) < 3) continue;
+      if (doorGuard[key(c.cx, c.cz)]) continue;
+      const p = worldOf(c);
+      if (tooCloseToPoints(p.x, p.z, 2.0)) continue;
+      map.props.push({
+        x: p.x + (rnd() - 0.5) * 0.6,
+        z: p.z + (rnd() - 0.5) * 0.6,
+        kind: rnd() < 0.6 ? 'crate' : 'barrel',
+        rot: rnd() * 6.28,
+        h: rnd() < 0.5 ? 1.1 : 0.8,
+        cr: rnd() < 0.6 ? 0.72 : 0.45
+      });
+    }
+
+    /* ---------- 9. 敌人刷新点 ---------- */
+    const undeadTypes = ['zombie', 'zombie', 'zombie', 'gaunt', 'spitter'];
+    function pushGroup(list, minFromSpawn, countMin, countMax, radius, type, faction) {
+      if (!list.length) return false;
+      for (let tries = 0; tries < 100; tries++) {
+        const c = list[Math.floor(rnd() * list.length)];
+        const p = worldOf(c);
+        if (dist2(p, spawnW) < minFromSpawn * minFromSpawn) continue;
+        map.enemies.push({
+          x: p.x, z: p.z, type: type,
+          count: countMin + Math.floor(rnd() * (countMax - countMin + 1)),
+          radius: radius, faction: faction || ''
+        });
+        return true;
+      }
+      return false;
+    }
+
+    const housePicks = map.houses.slice();
+    for (let i = housePicks.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      const t = housePicks[i]; housePicks[i] = housePicks[j]; housePicks[j] = t;
+    }
+    let undeadTotal = 0;
+    for (let i = 0; i < housePicks.length && undeadTotal < 26; i++) {
+      const list = housePicks[i].cells.map(function (c) { return { cx: c[0], cz: c[1] }; });
+      const t = undeadTypes[Math.floor(rnd() * undeadTypes.length)];
+      const n = 3 + Math.floor(rnd() * 3);
+      if (pushGroup(list, 14, n, n, 0.9, t, 'undead')) undeadTotal += n;
+    }
+    while (undeadTotal < 20 && streetCells.length) {
+      if (!pushGroup(streetCells, 22, 3, 3, 2.2, 'zombie', 'undead')) break;
+      undeadTotal += 3;
+    }
+
+    for (let i = 0; i < 3; i++) {
+      let placed = false;
+      if (rnd() < 0.7 && housePicks.length) {
+        const list = housePicks[Math.floor(rnd() * housePicks.length)].cells.map(function (c) {
+          return { cx: c[0], cz: c[1] };
+        });
+        placed = pushGroup(list, 16, 3, 3, 0.9, 'scav', 'scav');
+      }
+      if (!placed) pushGroup(streetCells, 16, 3, 3, 2.2, 'scav', 'scav');
+    }
+
+    const squadPt = (function () {
+      for (let tries = 0; tries < 160; tries++) {
+        const c = streetCells[Math.floor(rnd() * streetCells.length)];
+        if (!c) break;
+        if (!open3x3(c.cx, c.cz)) continue;
+        const p = worldOf(c);
+        if (dist2(p, spawnW) < 26 * 26) continue;
+        return p;
+      }
+      return null;
+    })();
+    if (squadPt) {
+      map.enemies.push({
+        x: squadPt.x, z: squadPt.z, type: 'squad',
+        count: 1, radius: CFG.SQUAD.spawnRadius, faction: ''
+      });
+    }
+
+    /* ---------- 10. 导出道路 / 车道 / 广场数据 ---------- */
+    for (const k in roadSet) {
+      const xz = k.split(',');
+      map.roads.push({ cx: xz[0] | 0, cz: xz[1] | 0, kind: roadSet[k] });
+    }
+    map.lanes = laneMarks;
+    map.plazas = plazaRects;
+
+    /* 交给自定义地图加载管线，复用完整房屋 / 街道逻辑 */
+    procMap = map;
+    return loadMap(map, seed);
+  }
   /* ---------- 测试场 ----------
      48×48m 开放场地：
      - 东侧走廊：两墙之间放光学测试靶
@@ -1538,6 +2534,7 @@ const World = (function () {
     floor = new Uint8Array(W * H);
     rooms = [{ x: 1, z: 1, w: W - 2, h: H - 2, cx: W >> 1, cz: H >> 1 }];
     props = []; loot = []; respawn = null; test = null; chests = []; houses = []; houseCellIndex = null; pathWallEdges = null; navWalk = null; pathCornerBlocked = null;
+    roadCells = null; laneMarks = []; cityStyle = false; plazaCells = null;
     pads = []; enemySpawns = []; customMap = false;
     spawnYaw = 0; floorPoints = []; mapId = ''; mapName = '';
 
@@ -1681,6 +2678,7 @@ const World = (function () {
     H = Math.max(8, map.rows | 0);
     floor = new Uint8Array(W * H);
     rooms = []; props = []; loot = []; chests = []; houses = []; houseCellIndex = null; pathWallEdges = null; navWalk = null; pathCornerBlocked = null;
+    roadCells = null; laneMarks = []; cityStyle = false; plazaCells = null;
     pads = []; enemySpawns = []; respawn = null; test = null;
     customMap = true;
     spawnYaw = 0;
@@ -1694,6 +2692,42 @@ const World = (function () {
         if (row.charAt(cx) === '1') {
           floor[idx(cx, cz)] = 1;
           floorPoints.push(cellCenter(cx, cz));
+        }
+      }
+    }
+
+    /* 程序化城市的道路 / 巷子 / 车道线；自定义地图没有这些字段时保持原样 */
+    cityStyle = !!map.cityStyle;
+    if (Array.isArray(map.roads) && map.roads.length) {
+      roadCells = {};
+      for (let i = 0; i < map.roads.length; i++) {
+        const r = map.roads[i];
+        if (!r) continue;
+        const cx = Array.isArray(r) ? (r[0] | 0) : (r.cx | 0);
+        const cz = Array.isArray(r) ? (r[1] | 0) : (r.cz | 0);
+        const kind = Array.isArray(r) ? 1 : (r.kind || 1);
+        if (inside(cx, cz)) roadCells[cx + ',' + cz] = kind;
+      }
+    }
+    if (Array.isArray(map.lanes)) {
+      for (let i = 0; i < map.lanes.length; i++) {
+        const m = map.lanes[i];
+        if (m && isFinite(m.x) && isFinite(m.z) && isFinite(m.sx) && isFinite(m.sz)) {
+          laneMarks.push({ x: +m.x, z: +m.z, sx: +m.sx, sz: +m.sz });
+        }
+      }
+    }
+    if (Array.isArray(map.plazas) && map.plazas.length) {
+      plazaCells = {};
+      for (let i = 0; i < map.plazas.length; i++) {
+        const r = map.plazas[i];
+        if (!r) continue;
+        const x0 = clampNum(r.x0, 0, W - 1, 0) | 0;
+        const z0 = clampNum(r.z0, 0, H - 1, 0) | 0;
+        const x1 = clampNum(r.x1, x0, W - 1, x0) | 0;
+        const z1 = clampNum(r.z1, z0, H - 1, z0) | 0;
+        for (let cz = z0; cz <= z1; cz++) {
+          for (let cx = x0; cx <= x1; cx++) plazaCells[cx + ',' + cz] = 1;
         }
       }
     }
@@ -1808,11 +2842,12 @@ const World = (function () {
     /* 勾缝底面 */
     geo.plane({
       x: W * CELL * 0.5, y: 0, z: H * CELL * 0.5,
-      sx: W * CELL + 8, sz: H * CELL + 8, color: P.grout
+      sx: W * CELL + 8, sz: H * CELL + 8,
+      color: cityStyle ? [0.085, 0.09, 0.095] : P.grout
     });
 
     /* 地砖：每格一块，亮度轻微抖动。
-       房屋格由模块化地板覆盖，跳过底层地砖，避免从地板缝隙里透出 2m 网格。 */
+       程序化城市改用沥青路面 + 人行道；房屋格由模块化地板覆盖，跳过底层地砖。 */
     for (let cz = 0; cz < H; cz++) {
       for (let cx = 0; cx < W; cx++) {
         if (!isFloor(cx, cz)) continue;
@@ -1820,11 +2855,61 @@ const World = (function () {
         if (inAnyHouse(c.x, c.z, 0)) continue;
         const h = ((cx * 73856093) ^ (cz * 19349663)) >>> 0;
         const v = 0.965 + ((h % 100) / 100) * 0.07;
+        let col;
+        if (cityStyle) {
+          const kind = roadKind(cx, cz);
+          if (kind) {
+            const base = kind === 2 ? [0.175, 0.175, 0.185] : [0.135, 0.145, 0.16];
+            col = [base[0] * v, base[1] * v, base[2] * v];
+          } else if (isPlaza(cx, cz)) {
+            col = [0.335 * v, 0.310 * v, 0.270 * v];
+          } else {
+            col = [0.300 * v, 0.296 * v, 0.285 * v];
+          }
+        } else {
+          col = [P.floor[0] * v, P.floor[1] * v, P.floor[2] * v];
+        }
         geo.plane({
           x: c.x, y: 0.02, z: c.z,
           sx: CELL - 0.06, sz: CELL - 0.06,
-          color: [P.floor[0] * v, P.floor[1] * v, P.floor[2] * v]
+          color: col
         });
+      }
+    }
+
+    /* 车道虚线 */
+    if (cityStyle && laneMarks.length) {
+      for (let i = 0; i < laneMarks.length; i++) {
+        const m = laneMarks[i];
+        geo.plane({
+          x: m.x, y: 0.032, z: m.z,
+          sx: m.sx, sz: m.sz,
+          color: [0.58, 0.55, 0.44]
+        });
+      }
+    }
+
+    /* 路缘：道路与 sidewalk / 空地交界处画一条浅色细边 */
+    if (cityStyle && roadCells) {
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (let cz = 0; cz < H; cz++) {
+        for (let cx = 0; cx < W; cx++) {
+          if (!isRoad(cx, cz)) continue;
+          for (let di = 0; di < dirs.length; di++) {
+            const nx = cx + dirs[di][0], nz = cz + dirs[di][1];
+            if (!isFloor(nx, nz) || isRoad(nx, nz)) continue;
+            const nc = cellCenter(nx, nz);
+            if (inAnyHouse(nc.x, nc.z, 0.01)) continue;
+            const c = cellCenter(cx, cz);
+            if (dirs[di][0] !== 0) {
+              const bx = (cx + (dirs[di][0] > 0 ? 1 : 0)) * CELL;
+              geo.plane({ x: bx, y: 0.05, z: c.z, sx: 0.12, sz: CELL, color: [0.50, 0.49, 0.45] });
+            } else {
+              const bz = (cz + (dirs[di][1] > 0 ? 1 : 0)) * CELL;
+              geo.plane({ x: c.x, y: 0.05, z: bz, sx: CELL, sz: 0.12, color: [0.50, 0.49, 0.45] });
+            }
+          }
+        }
       }
     }
 
@@ -1861,9 +2946,12 @@ const World = (function () {
       }
     }
 
-    /* 撤离台 / 测试场刷新点 */
+    /* 撤离台 / 测试场刷新点：自定义地图可以有多个撤离点，全部都要出模型 */
     const padC = [0.94, 0.69, 0.30];
-    drawPad(geo, pad, padC, false);
+    const renderPads = (pads && pads.length) ? pads : [pad];
+    for (let pi = 0; pi < renderPads.length; pi++) {
+      drawPad(geo, renderPads[pi], padC, false);
+    }
     if (respawn) drawPad(geo, respawn, [0.43, 0.85, 0.94], true);
     if (test && test.loadout) drawLoadoutPad(geo, test.loadout);
 
@@ -2356,12 +3444,16 @@ const World = (function () {
 
   const api = {
     gen: gen,
+    genCity: genCity,
     genTest: genTest,
     loadMap: loadMap,
     buildStatic: buildStatic,
     isFloor: isFloor,
     isFloorAt: isFloorAt,
     solidAtCell: solidAtCell,
+    isRoad: isRoad,
+    roadKind: roadKind,
+    isPlaza: isPlaza,
     worldToCell: worldToCell,
     cellCenter: cellCenter,
     blocked: blocked,
@@ -2373,6 +3465,7 @@ const World = (function () {
     rayWallHit: rayWallHit,
     los: los,
     sightBlocked: sightBlocked,
+    wallSightBlocked: wallSightBlocked,
     findPath: findPath,
     randomFloorPoint: randomFloorPoint,
     updateHouses: updateHouses,
@@ -2402,7 +3495,10 @@ const World = (function () {
     get enemySpawns() { return enemySpawns; },
     get customMap() { return customMap; },
     get mapId() { return mapId; },
-    get mapName() { return mapName; }
+    get mapName() { return mapName; },
+    get procMap() { return procMap; },
+    get cityStyle() { return cityStyle; },
+    get laneMarks() { return laneMarks; }
   };
   return api;
 })();

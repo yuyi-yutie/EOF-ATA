@@ -57,6 +57,165 @@ const MAPSTORE = (function () {
     });
   }
 
+  /* 只扩大、不裁剪地图：left / right / top / bottom 为各方向新增格数。
+     新增格用 fill（'1' 地板 / '0' 空地）填充；已有房屋、门、内墙、
+     物资、刷新点、出生点、撤离点全部随地图平移。 */
+  function expand(map, opts) {
+    opts = opts || {};
+    const left = clamp((opts.left | 0) || 0, 0, 96);
+    const right = clamp((opts.right | 0) || 0, 0, 96);
+    const top = clamp((opts.top | 0) || 0, 0, 96);
+    const bottom = clamp((opts.bottom | 0) || 0, 0, 96);
+    if (!left && !right && !top && !bottom) return map;
+    const cols = map.cols + left + right;
+    const rows = map.rows + top + bottom;
+    if (cols > 96 || rows > 96) return null;
+    const fill = (opts.fill === 0 || opts.fill === '0') ? '0' : '1';
+
+    const floor = [];
+    for (let z = 0; z < rows; z++) {
+      const sz = z - top;
+      let out = '';
+      for (let x = 0; x < cols; x++) {
+        const sx = x - left;
+        if (sz >= 0 && sz < map.rows && sx >= 0 && sx < map.cols) {
+          const row = map.floor[sz] || '';
+          out += row.charAt(sx) === '0' ? '0' : '1';
+        } else {
+          out += fill;
+        }
+      }
+      floor.push(out);
+    }
+
+    const dCx = left, dCz = top;
+    map.houses.forEach(function (h) {
+      h.cells = (h.cells || []).map(function (c) {
+        return Array.isArray(c) ? [c[0] + dCx, c[1] + dCz] : { cx: c.cx + dCx, cz: c.cz + dCz };
+      });
+      (h.doors || []).forEach(function (d) { d.cx += dCx; d.cz += dCz; });
+      (h.partitions || []).forEach(function (p) { p.cx += dCx; p.cz += dCz; });
+      delete h._bounds;
+    });
+
+    const dx = left * CELL, dz = top * CELL;
+    [map.props, map.chests, map.loot, map.enemies, map.playerSpawns, map.extractions]
+      .forEach(function (list) {
+        (list || []).forEach(function (p) { p.x += dx; p.z += dz; });
+      });
+
+    map.cols = cols;
+    map.rows = rows;
+    map.floor = floor;
+    map.updatedAt = Date.now();
+    return map;
+  }
+
+  /* 缩小地图：从四边裁掉指定格数。opts.dryRun 时只返回将被移除的内容统计。
+     返回 { cols, rows, removed } 或 { error, cols, rows }。 */
+  function shrink(map, opts) {
+    opts = opts || {};
+    const left = clamp((opts.left | 0) || 0, 0, 96);
+    const right = clamp((opts.right | 0) || 0, 0, 96);
+    const top = clamp((opts.top | 0) || 0, 0, 96);
+    const bottom = clamp((opts.bottom | 0) || 0, 0, 96);
+    const cols = map.cols - left - right;
+    const rows = map.rows - top - bottom;
+    if (cols < 16 || rows < 16) return { error: 'min-size', cols: cols, rows: rows };
+    const stats = {
+      houseCells: 0, houses: 0, doors: 0, partitions: 0,
+      props: 0, chests: 0, loot: 0, enemies: 0, spawns: 0, extractions: 0
+    };
+    const dx = left * CELL, dz = top * CELL;
+
+    /* 房屋：保留仍在新范围内的格子；门 / 内墙跟着格子裁剪 */
+    const keptHouses = [];
+    map.houses.forEach(function (h) {
+      const cells = [];
+      (h.cells || []).forEach(function (c) {
+        const cx = (Array.isArray(c) ? c[0] : c.cx) - left;
+        const cz = (Array.isArray(c) ? c[1] : c.cz) - top;
+        if (cx < 0 || cz < 0 || cx >= cols || cz >= rows) {
+          stats.houseCells++;
+          return;
+        }
+        cells.push([cx, cz]);
+      });
+      if (!cells.length) { stats.houses++; return; }
+      const nh = Object.assign({}, h, { cells: cells });
+      delete nh._bounds;
+      nh.doors = (h.doors || []).filter(function (d) {
+        const cx = d.cx - left, cz = d.cz - top;
+        if (cx < 0 || cz < 0 || cx >= cols || cz >= rows) { stats.doors++; return false; }
+        const ok = houseHasCell(nh, cx, cz);
+        if (!ok) stats.doors++;
+        return ok;
+      }).map(function (d) {
+        return Object.assign({}, d, { cx: d.cx - left, cz: d.cz - top });
+      });
+      nh.partitions = (h.partitions || []).filter(function (p) {
+        const cx = p.cx - left, cz = p.cz - top;
+        if (cx < 0 || cz < 0 || cx >= cols || cz >= rows) { stats.partitions++; return false; }
+        const n = DIRS[p.dir];
+        const ok = n && houseHasCell(nh, cx, cz) && houseHasCell(nh, cx + n.dx, cz + n.dz);
+        if (!ok) { stats.partitions++; return false; }
+        return true;
+      }).map(function (p) {
+        return Object.assign({}, p, { cx: p.cx - left, cz: p.cz - top });
+      });
+      keptHouses.push(nh);
+    });
+
+    /* 点位类：保留中心格仍在新范围内的对象 */
+    function cropPoints(list, key) {
+      const out = [];
+      (list || []).forEach(function (p) {
+        const cx = Math.floor(p.x / CELL), cz = Math.floor(p.z / CELL);
+        if (cx < left || cz < top || cx >= left + cols || cz >= top + rows) {
+          stats[key]++;
+          return;
+        }
+        out.push(p);
+      });
+      return out;
+    }
+    const keptProps = cropPoints(map.props, 'props');
+    const keptChests = cropPoints(map.chests, 'chests');
+    const keptLoot = cropPoints(map.loot, 'loot');
+    const keptEnemies = cropPoints(map.enemies, 'enemies');
+    const keptSpawns = cropPoints(map.playerSpawns, 'spawns');
+    const keptExtractions = cropPoints(map.extractions, 'extractions');
+
+    if (opts.dryRun) return { cols: cols, rows: rows, removed: stats };
+
+    const floor = [];
+    for (let z = 0; z < rows; z++) {
+      const src = map.floor[top + z] || '';
+      let out = '';
+      for (let x = 0; x < cols; x++) out += src.charAt(left + x) === '0' ? '0' : '1';
+      floor.push(out);
+    }
+    keptProps.forEach(function (p) { p.x -= dx; p.z -= dz; });
+    keptChests.forEach(function (p) { p.x -= dx; p.z -= dz; });
+    keptLoot.forEach(function (p) { p.x -= dx; p.z -= dz; });
+    keptEnemies.forEach(function (p) { p.x -= dx; p.z -= dz; });
+    keptSpawns.forEach(function (p) { p.x -= dx; p.z -= dz; });
+    keptExtractions.forEach(function (p) { p.x -= dx; p.z -= dz; });
+
+    map.cols = cols;
+    map.rows = rows;
+    map.floor = floor;
+    map.houses = keptHouses;
+    map.props = keptProps;
+    map.chests = keptChests;
+    map.loot = keptLoot;
+    map.enemies = keptEnemies;
+    map.playerSpawns = keptSpawns;
+    map.extractions = keptExtractions;
+    map.updatedAt = Date.now();
+    return { cols: cols, rows: rows, removed: stats };
+  }
+
   /* ---------- 网格坐标 ---------- */
   function inBounds(map, cx, cz) {
     return cx >= 0 && cz >= 0 && cx < map.cols && cz < map.rows;
@@ -515,6 +674,8 @@ const MAPSTORE = (function () {
     OPPOSITE: OPPOSITE,
     blank: blank,
     normalize: normalize,
+    expand: expand,
+    shrink: shrink,
     validate: validate,
     list: list,
     get: get,

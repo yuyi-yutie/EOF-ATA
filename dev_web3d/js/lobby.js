@@ -209,7 +209,7 @@ const Lobby = (function () {
     el.mapPick.innerHTML = '';
     const random = UI.el('option');
     random.value = 'random';
-    random.textContent = '程序化随机设施';
+    random.textContent = '程序化随机街区';
     el.mapPick.appendChild(random);
     maps.forEach(function (m) {
       const o = UI.el('option');
@@ -231,7 +231,7 @@ const Lobby = (function () {
     const isRandom = !customId || customId === 'random';
     const map = (!isRandom && typeof MAPSTORE !== 'undefined') ? MAPSTORE.get(customId) : null;
     if (el.teleBriefType) {
-      el.teleBriefType.textContent = map ? (map.name + ' · 自定义') : '程序化随机设施';
+      el.teleBriefType.textContent = map ? (map.name + ' · 自定义') : '程序化随机街区';
     }
     drawBriefMap(map, isRandom);
     if (!el.teleBriefFacts) return;
@@ -240,7 +240,7 @@ const Lobby = (function () {
     const loot = map ? ((map.chests ? map.chests.length : 0) + (map.loot ? map.loot.length : 0)) : 0;
     const extracts = map && map.extractions ? map.extractions.length : 0;
     const rows = [
-      ['类型', map ? '自定义地图' : '随机设施'],
+      ['类型', map ? '自定义地图' : '随机街区'],
       ['尺寸', map ? (map.cols + ' × ' + map.rows + ' 格') : '44 × 44 格'],
       ['房屋', map ? houses + ' 栋' : '自动生成'],
       ['敌人刷新', map ? enemies + ' 组' : '动态'],
@@ -252,7 +252,7 @@ const Lobby = (function () {
     }).join('');
   }
 
-  /* 行动简报地图：按容器尺寸绘制，随机设施用房间式平面图 */
+  /* 行动简报地图：按容器尺寸绘制，随机街区用街区式平面图 */
   let briefSeed = 0;
 
   function briefRng(seed) {
@@ -268,34 +268,50 @@ const Lobby = (function () {
   function briefPlan(cols, rows, seed) {
     const cells = new Uint8Array(cols * rows);
     const rnd = briefRng(seed);
-    function fill(x, z, w, h) {
-      for (let zz = z; zz < z + h; zz++) {
-        for (let xx = x; xx < x + w; xx++) {
-          if (xx >= 0 && zz >= 0 && xx < cols && zz < rows) cells[zz * cols + xx] = 1;
-        }
-      }
+    const margin = 2;
+    /* 先铺满可通行区域，再把 BSP 街区挖成空地：得到不规则街道网络 */
+    for (let z = margin; z < rows - margin; z++) {
+      for (let x = margin; x < cols - margin; x++) cells[z * cols + x] = 1;
     }
-    function split(x, z, w, h, depth) {
-      const minW = 9;
-      if (depth <= 0 || (w < minW * 2 && h < minW * 2)) {
-        if (w >= 5 && h >= 5) fill(x + 1, z + 1, w - 2, h - 2);
+    const leaves = [];
+    function split(x0, z0, x1, z1, depth) {
+      const w = x1 - x0 + 1, d = z1 - z0 + 1;
+      if (depth >= 4 || Math.max(w, d) < 7 || Math.min(w, d) < 4 || rnd() < 0.05) {
+        leaves.push({ x0: x0, z0: z0, x1: x1, z1: z1 });
         return;
       }
-      if (w >= h) {
-        const cut = minW + Math.floor(rnd() * Math.max(1, w - minW * 2));
-        split(x, z, cut, h, depth - 1);
-        split(x + cut + 2, z, w - cut - 2, h, depth - 1);
-        const dz = z + 2 + Math.floor(rnd() * Math.max(1, h - 4));
-        fill(x + cut, dz, 2, 2);
+      let vertical;
+      if (w > d * 1.2) vertical = true;
+      else if (d > w * 1.2) vertical = false;
+      else vertical = rnd() < 0.5;
+      const gap = rnd() < 0.55 ? 2 : 1;
+      const minB = 4;
+      if (vertical) {
+        if (w < minB * 2 + gap) {
+          leaves.push({ x0: x0, z0: z0, x1: x1, z1: z1 });
+          return;
+        }
+        let L = Math.round(w * (0.3 + rnd() * 0.4));
+        L = Math.max(minB, Math.min(w - minB - gap, L));
+        split(x0, z0, x0 + L - 1, z1, depth + 1);
+        split(x0 + L + gap, z0, x1, z1, depth + 1);
       } else {
-        const cut = minW + Math.floor(rnd() * Math.max(1, h - minW * 2));
-        split(x, z, w, cut, depth - 1);
-        split(x, z + cut + 2, w, h - cut - 2, depth - 1);
-        const dx = x + 2 + Math.floor(rnd() * Math.max(1, w - 4));
-        fill(dx, z + cut, 2, 2);
+        if (d < minB * 2 + gap) {
+          leaves.push({ x0: x0, z0: z0, x1: x1, z1: z1 });
+          return;
+        }
+        let L = Math.round(d * (0.3 + rnd() * 0.4));
+        L = Math.max(minB, Math.min(d - minB - gap, L));
+        split(x0, z0, x1, z0 + L - 1, depth + 1);
+        split(x0, z0 + L + gap, x1, z1, depth + 1);
       }
     }
-    split(2, 2, cols - 4, rows - 4, 4);
+    split(margin, margin, cols - margin - 1, rows - margin - 1, 0);
+    leaves.forEach(function (b) {
+      for (let z = b.z0; z <= b.z1; z++) {
+        for (let x = b.x0; x <= b.x1; x++) cells[z * cols + x] = 0;
+      }
+    });
     return cells;
   }
 
@@ -508,12 +524,12 @@ const Lobby = (function () {
   function updateMapHint() {
     if (!el.mapHint || !el.mapPick) return;
     if (el.mapPick.value === 'random') {
-      el.mapHint.textContent = '程序化随机设施 · 每局重新生成';
+      el.mapHint.textContent = '程序化随机街区 · 每局重新生成（房屋 + 街道）';
       return;
     }
     const m = (typeof MAPSTORE !== 'undefined') ? MAPSTORE.get(el.mapPick.value) : null;
     if (!m) {
-      el.mapHint.textContent = '地图不存在，将回退到随机设施';
+      el.mapHint.textContent = '地图不存在，将回退到随机街区';
       return;
     }
     const v = MAPSTORE.validate(m);
@@ -714,7 +730,7 @@ const Lobby = (function () {
       const gd = gset[i] ? GADGET_BY_ID[gset[i]] : null;
       if (gd) gadgets.push(gd.name);
     }
-    let mapName = '随机设施';
+    let mapName = '随机街区';
     const picked = el.mapPick ? el.mapPick.value : 'random';
     if (picked && picked !== 'random' && typeof MAPSTORE !== 'undefined') {
       const m = MAPSTORE.get(picked);

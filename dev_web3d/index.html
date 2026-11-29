@@ -30,7 +30,7 @@
     if (standalone) document.documentElement.classList.add('standalone');
   })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=20261128a34" />
+<link rel="stylesheet" href="css/app.css?v=20261129b9" />
 </head>
 <body>
 <div id="app">
@@ -44,6 +44,7 @@
   <div id="hud" class="hidden">
     <div class="dmg-layer" id="dmgLayer"></div>
     <div class="edge-layer" id="edgeLayer"></div>
+    <div class="star-layer" id="starLayer"></div>
     <div class="speech-layer hidden" id="speechLayer"></div>
     <div class="hud-tl">
       <div class="vbar shd"><i id="shdFill"></i><span class="lab">SHD</span><span class="num" id="shdNum">60</span></div>
@@ -107,13 +108,14 @@
         <button type="button" class="touch-btn" data-touch-act="reload">换弹</button>
         <button type="button" class="touch-btn" data-touch-act="loot">拾取</button>
         <button type="button" class="touch-btn" data-touch-act="inventory">背包</button>
+        <button type="button" class="touch-btn" data-touch-act="map">地图</button>
         <button type="button" class="touch-btn" data-touch-act="pause">暂停</button>
       </div>
     </div>
 
     <div class="hint">
       <b>WASD</b> 移动 · <b>SHIFT</b> 奔跑 · <b>左键</b> 射击 · <b>R</b> 换弹 · <b>1/2</b> 换枪
-      · <b>Q/E</b> 长按道具瞄准 · <b>L</b> 锁定鼠标 · <b>F</b> 搜索/拾取 · <b>TAB</b> 背包 · <b>P</b> 暂停
+      · <b>Q/E</b> 长按道具瞄准 · <b>L</b> 锁定鼠标 · <b>F</b> 搜索/拾取 · <b>TAB</b> 背包 · <b>M</b> 地图 · <b>P</b> 暂停
     </div>
   </div>
 
@@ -494,6 +496,41 @@
     </div>
   </div>
 
+  <!-- ================= 战术地图 ================= -->
+  <div id="mapScreen" class="overlay hidden mapscreen">
+    <div class="mapscreen-panel">
+      <div class="mapscreen-head">
+        <span class="mapscreen-title">战术地图 / MAP</span>
+        <span class="mapscreen-cap"><em id="mapStarCount">0</em> / 16 个标记</span>
+        <button class="x-btn" id="mapClearStars">清空标记</button>
+        <button class="x-btn" id="mapCloseX">M / ESC</button>
+      </div>
+      <div class="mapscreen-body">
+        <div class="mapscreen-canvas-wrap">
+          <canvas id="mapCanvas"></canvas>
+          <div class="mapscreen-hint">左键空地标星 · 左键星标 / 右键删除 · M / ESC 关闭 · 世界仍在运行</div>
+        </div>
+        <div class="mapscreen-side">
+          <div class="mapscreen-sec">
+            <div class="mapscreen-sec-head">标记 / MARKERS</div>
+            <div class="mapscreen-stars" id="mapStarList"></div>
+          </div>
+          <div class="mapscreen-sec">
+            <div class="mapscreen-sec-head">图例 / LEGEND</div>
+            <div class="mapscreen-legend">
+              <span><i class="lg lg-player"></i>玩家</span>
+              <span><i class="lg lg-house"></i>房屋 / 墙</span>
+              <span><i class="lg lg-exit"></i>撤离点</span>
+              <span><i class="lg lg-star">★</i>星标</span>
+              <span><i class="lg lg-road"></i>街道</span>
+              <span><i class="lg lg-plaza"></i>广场 / 人行道</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= 暂停 ================= -->
   <div id="pause" class="screen hidden">
     <div class="mini-panel">
@@ -632,7 +669,7 @@
 
 <script>
   window.__errs = [];
-  window.__build = '20261128a34';
+  window.__build = '20261129b9';
   console.info('EOFATA build ' + window.__build);
   document.title = 'EOFATA 3D — End of Future : ATA · ' + window.__build;
   window.addEventListener('error', function (e) {
@@ -645,7 +682,7 @@
   (function () {
     var files = [
       'config', 'items', 'grid', 'store', 'mapstore', 'animdata', 'charmodels', 'models', 'weaponview', 'weapondrag',
-      'world', 'hangar', 'hall', 'gl', 'asset', 'ui', 'mobile', 'minimap', 'hud',
+      'world', 'hangar', 'hall', 'gl', 'asset', 'ui', 'mobile', 'minimap', 'hud', 'mapscreen',
       'itemtip', 'inventory', 'stash', 'shop', 'chipshop', 'contracts',
       'startmenu', 'armory', 'lobby', 'dialogue', 'speech', 'aidebug', 'touch', 'game', 'selftest'
     ];

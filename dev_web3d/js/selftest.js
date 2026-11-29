@@ -894,6 +894,14 @@
           const c = World.chests[ci];
           if (Math.hypot(c.x - l.x, c.z - l.z) < CFG.INTERACT_R + 1.2) return false;
         }
+        /* 城市地图门更密：拾取测试要避开门口，否则 F 会优先开关门 */
+        for (let hi = 0; hi < World.houses.length; hi++) {
+          const doors = World.houses[hi].doors || [];
+          for (let di = 0; di < doors.length; di++) {
+            const d = doors[di];
+            if (Math.hypot(d.x - l.x, d.z - l.z) < CFG.HOUSE.DOOR_INTERACT_R + 0.6) return false;
+          }
+        }
         return true;
       })[0];
       check('found loot node', !!node);

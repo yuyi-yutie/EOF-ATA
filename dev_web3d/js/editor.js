@@ -1368,6 +1368,7 @@ const Editor = (function () {
       metaRow('露天物资点', map.loot.length + ' 个') +
       metaRow('敌人刷新点', map.enemies.length + ' 个') +
       metaRow('撤离点', map.extractions.length + ' 个') +
+      '<div class="ed-btn-row"><button type="button" class="ed-btn small" id="edResizeMap">调整地图尺寸…</button></div>' +
       '<div class="ed-section-title">工具设置</div>' +
       '<div class="ed-field"><label>地板 / 墙体笔刷 <b>' + brush + '×' + brush + '</b></label>' +
         '<select data-mapopt="brush">' +
@@ -1405,6 +1406,8 @@ const Editor = (function () {
     if (redoBtn) redoBtn.addEventListener('click', redo);
     const helpBtn = $('edHelp');
     if (helpBtn) helpBtn.addEventListener('click', openHelp);
+    const resizeBtn = $('edResizeMap');
+    if (resizeBtn) resizeBtn.addEventListener('click', openResizeDialog);
 
     if (!obj) return;
     root.querySelectorAll('[data-prop]').forEach(function (input) {
@@ -1805,6 +1808,175 @@ const Editor = (function () {
     }, 30);
   }
 
+  function openResizeDialog() {
+    if (!map) return;
+    const remainW = 96 - map.cols;
+    const remainH = 96 - map.rows;
+    const shrinkMaxW = Math.max(0, map.cols - 16);
+    const shrinkMaxH = Math.max(0, map.rows - 16);
+    const defR = Math.min(8, remainW);
+    const defB = Math.min(8, remainH);
+    openModal('调整地图尺寸', '' +
+      '<div class="ed-field"><label>操作</label>' +
+        '<select id="edResizeMode">' +
+          '<option value="grow" selected>扩大地图面积</option>' +
+          '<option value="shrink">缩小地图面积</option>' +
+        '</select></div>' +
+      '<div class="ed-note">扩大：在边缘新增空间，已有内容整体保留。缩小：从边缘裁掉空间，伸进被裁区域的房屋 / 物体 / 刷新点会被移除，应用前会提示数量。</div>' +
+      '<div class="ed-row2">' +
+        '<div class="ed-field"><label id="edGrowRightLabel">右侧新增格数</label><input type="number" id="edGrowRight" value="' + defR + '" min="0" max="' + remainW + '" step="2" /></div>' +
+        '<div class="ed-field"><label id="edGrowBottomLabel">下方新增格数</label><input type="number" id="edGrowBottom" value="' + defB + '" min="0" max="' + remainH + '" step="2" /></div>' +
+      '</div>' +
+      '<div class="ed-row2">' +
+        '<div class="ed-field"><label id="edGrowLeftLabel">左侧新增格数</label><input type="number" id="edGrowLeft" value="0" min="0" max="' + remainW + '" step="2" /></div>' +
+        '<div class="ed-field"><label id="edGrowTopLabel">上方新增格数</label><input type="number" id="edGrowTop" value="0" min="0" max="' + remainH + '" step="2" /></div>' +
+      '</div>' +
+      '<div class="ed-field" id="edGrowFillField"><label>新区域初始状态</label>' +
+        '<select id="edGrowFill">' +
+          '<option value="1" selected>可通行地板</option>' +
+          '<option value="0">不可通行空地 / 墙</option>' +
+        '</select></div>' +
+      '<div class="ed-note" id="edGrowPreview"></div>' +
+      '<div class="ed-note">尺寸范围 16 × 16 到 96 × 96 格（32 × 32 到 192 × 192 m）。2m 一格，新增 / 裁掉 10 格就是 20m。</div>',
+      [
+        { text: '取消', cls: '' },
+        { text: '扩大地图', cls: 'primary', run: function () { applyResize(); } }
+      ]);
+    let mode = 'grow';
+    const modeSel = $('edResizeMode');
+    const primaryBtn = el.modalFoot.querySelector('.ed-btn.primary');
+    const inputs = ['edGrowLeft', 'edGrowRight', 'edGrowTop', 'edGrowBottom'].map($);
+
+    function removalTotal(r) {
+      return r.houses + r.houseCells + r.doors + r.partitions + r.props + r.chests +
+        r.loot + r.enemies + r.spawns + r.extractions;
+    }
+    function removalText(r) {
+      const parts = [];
+      if (r.houses) parts.push(r.houses + ' 栋整房');
+      if (r.houseCells) parts.push(r.houseCells + ' 个房屋格');
+      if (r.doors) parts.push(r.doors + ' 扇门');
+      if (r.partitions) parts.push(r.partitions + ' 段内墙');
+      if (r.props) parts.push(r.props + ' 个障碍物');
+      if (r.chests) parts.push(r.chests + ' 个箱子');
+      if (r.loot) parts.push(r.loot + ' 个露天物资点');
+      if (r.enemies) parts.push(r.enemies + ' 个敌人刷新点');
+      if (r.spawns) parts.push(r.spawns + ' 个玩家出生点');
+      if (r.extractions) parts.push(r.extractions + ' 个撤离点');
+      return parts.join('、');
+    }
+
+    function applyResize() {
+      const left = readGrow('edGrowLeft');
+      const right = readGrow('edGrowRight');
+      const top = readGrow('edGrowTop');
+      const bottom = readGrow('edGrowBottom');
+      if (mode === 'grow') {
+        if (!left && !right && !top && !bottom) {
+          toast('没有新增空间', 'warn');
+          return;
+        }
+        if (map.cols + left + right > 96 || map.rows + top + bottom > 96) {
+          toast('超过地图上限：最多 96 × 96 格', 'warn');
+          return;
+        }
+        pushHistory();
+        const fill = ($('edGrowFill') || {}).value === '0' ? '0' : '1';
+        const out = MAPSTORE.expand(map, { left: left, right: right, top: top, bottom: bottom, fill: fill });
+        if (!out) {
+          toast('扩展失败：超过 96 × 96 格', 'warn');
+          return;
+        }
+        afterResize('地图已扩大到 ' + map.cols + ' × ' + map.rows + ' 格');
+        return;
+      }
+      if (!left && !right && !top && !bottom) {
+        toast('没有裁掉任何空间', 'warn');
+        return;
+      }
+      const probe = MAPSTORE.shrink(map, { left: left, right: right, top: top, bottom: bottom, dryRun: true });
+      if (probe.error) {
+        toast('缩小后不能小于 16 × 16 格', 'warn');
+        return;
+      }
+      const total = removalTotal(probe.removed);
+      if (total > 0) {
+        if (!confirm('缩小地图会从边缘移除：' + removalText(probe.removed) + '。\n\n继续？')) return;
+      }
+      pushHistory();
+      const out = MAPSTORE.shrink(map, { left: left, right: right, top: top, bottom: bottom });
+      if (!out || out.error) {
+        toast('缩小失败：不能小于 16 × 16 格', 'warn');
+        return;
+      }
+      afterResize('地图已缩小到 ' + map.cols + ' × ' + map.rows + ' 格');
+    }
+
+    function afterResize(message) {
+      invalidateOwners();
+      selection = null;
+      activeHouse = null;
+      needsFit = true;
+      el.name.value = map.name;
+      renderInspector();
+      markDirty();
+      closeModal();
+      toast(message, 'good');
+    }
+
+    function updatePreview() {
+      const l = readGrow('edGrowLeft'), r = readGrow('edGrowRight');
+      const t = readGrow('edGrowTop'), b = readGrow('edGrowBottom');
+      const node = $('edGrowPreview');
+      if (!node) return;
+      if (mode === 'grow') {
+        const nw = map.cols + l + r, nh = map.rows + t + b;
+        node.textContent = '扩展后：' + nw + ' × ' + nh + ' 格（' + (nw * CELL) + ' × ' + (nh * CELL) + ' m）' +
+          ((nw > 96 || nh > 96) ? ' · 超过上限，无法应用' : '');
+      } else {
+        const res = MAPSTORE.shrink(map, { left: l, right: r, top: t, bottom: b, dryRun: true });
+        if (res.error) {
+          node.textContent = '缩小后为 ' + res.cols + ' × ' + res.rows + ' 格 · 低于最小尺寸 16 × 16，无法应用';
+        } else {
+          const total = removalTotal(res.removed);
+          node.textContent = '缩小后：' + res.cols + ' × ' + res.rows + ' 格（' + (res.cols * CELL) + ' × ' + (res.rows * CELL) + ' m）' +
+            (total ? ' · 将移除 ' + total + ' 项边缘内容' : ' · 不会移除任何内容');
+        }
+      }
+    }
+
+    function applyMode() {
+      mode = modeSel.value === 'shrink' ? 'shrink' : 'grow';
+      const grow = mode === 'grow';
+      $('edGrowLeftLabel').textContent = (grow ? '左侧新增格数' : '左侧裁掉格数');
+      $('edGrowRightLabel').textContent = (grow ? '右侧新增格数' : '右侧裁掉格数');
+      $('edGrowTopLabel').textContent = (grow ? '上方新增格数' : '上方裁掉格数');
+      $('edGrowBottomLabel').textContent = (grow ? '下方新增格数' : '下方裁掉格数');
+      $('edGrowFillField').style.display = grow ? '' : 'none';
+      if (primaryBtn) primaryBtn.textContent = grow ? '扩大地图' : '缩小地图';
+      const maxW = grow ? remainW : shrinkMaxW;
+      const maxH = grow ? remainH : shrinkMaxH;
+      ['edGrowLeft', 'edGrowRight'].forEach(function (id) {
+        const n = $(id);
+        if (n) n.max = maxW;
+      });
+      ['edGrowTop', 'edGrowBottom'].forEach(function (id) {
+        const n = $(id);
+        if (n) n.max = maxH;
+      });
+      updatePreview();
+    }
+
+    modeSel.addEventListener('change', applyMode);
+    inputs.forEach(function (inp) { if (inp) inp.addEventListener('input', updatePreview); });
+    applyMode();
+  }
+
+  function readGrow(id) {
+    const n = $(id);
+    return n ? clamp(parseInt(n.value, 10) || 0, 0, 96) : 0;
+  }
+
   function openLibrary() {
     const maps = MAPSTORE.list();
     let body = '';
@@ -1862,6 +2034,7 @@ const Editor = (function () {
       '</div>' +
       '<div class="ed-note">房屋外墙自动生成；画成 L / T / 凹形都可以。内墙只能放在同一栋房屋的两个相邻格之间。' +
       '门工具点外墙放外门，点内墙切换内门。' +
+      '顶部「尺寸」可以扩大或缩小地图面积，支持向左 / 右 / 上 / 下调整空间；扩大时已有内容整体保留，缩小时会先提示将被裁掉的边缘内容。' +
       '每张地图至少需要 1 个玩家出生点和 1 个撤离点才能出击。</div>',
       [{ text: '知道了', cls: 'primary' }]);
   }
@@ -2037,6 +2210,7 @@ const Editor = (function () {
       markDirty();
     });
     $('edNew').addEventListener('click', openNewDialog);
+    $('edResize').addEventListener('click', openResizeDialog);
     $('edLib').addEventListener('click', openLibrary);
     $('edSideToggle').addEventListener('click', function () {
       $('edApp').classList.toggle('side-open');

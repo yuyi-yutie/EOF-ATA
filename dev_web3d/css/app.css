@@ -157,6 +157,58 @@ html.touch-ui .dmgnum.big { font-size: 15px; }
   will-change: transform;
 }
 
+/* 战术地图星标：在 3D 视野内显示在地面点上方；屏幕外时显示星形 + 方向三角 */
+.star-layer {
+  position: absolute; inset: 0; overflow: hidden;
+  pointer-events: none; z-index: 1;
+}
+.star-mark {
+  position: absolute; left: 0; top: 0; display: none;
+  will-change: transform;
+}
+.star-mark .sm-star {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 18px; line-height: 1;
+  color: #ffd166;
+  text-shadow:
+    0 0 8px rgba(255, 196, 74, .82),
+    0 0 2px rgba(0, 0, 0, .95),
+    0 1px 2px rgba(0, 0, 0, .9);
+  -webkit-user-select: none; user-select: none;
+}
+.star-mark .sm-id {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(7px, -13px);
+  font: 9px/1 var(--mono);
+  color: #ffe9b0;
+  text-shadow: 0 1px 2px #000, 0 0 4px rgba(0, 0, 0, .9);
+}
+.star-mark .sm-dist {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, 9px);
+  font: 8px/1 var(--mono);
+  color: rgba(255, 228, 166, .86);
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #000;
+}
+.star-mark .sm-arrow {
+  display: none;
+  position: absolute; left: 50%; top: 50%;
+  width: 0; height: 0;
+  margin-left: -4px; margin-top: -3px;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 7px solid #ffd166;
+  transform-origin: 50% 50%;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .9));
+  will-change: transform;
+}
+.star-mark.edge .sm-arrow { display: block; }
+.star-mark.edge .sm-dist { display: none; }
+.star-mark.edge .sm-star { font-size: 14px; }
+.star-mark.edge .sm-id { transform: translate(6px, -10px); font-size: 8px; }
+
 /* ================= 局内语言气泡 ================= */
 .speech-layer {
   position: absolute; inset: 0; overflow: hidden;
@@ -910,6 +962,109 @@ html.touch-ui .dmgnum.big { font-size: 15px; }
   position: fixed; inset: 0; z-index: 35;
   display: flex; align-items: center; justify-content: center;
   background: rgba(4, 6, 8, .62); backdrop-filter: blur(3px);
+}
+
+/* ================= 战术地图 ================= */
+.mapscreen-panel {
+  width: min(96vw, 1180px); height: min(92vh, 880px);
+  display: flex; flex-direction: column;
+  background: linear-gradient(180deg, rgba(10, 14, 17, .985), rgba(5, 8, 10, .995));
+  border: 1px solid var(--line2);
+  clip-path: polygon(0 20px, 20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
+  box-shadow: 0 40px 100px rgba(0, 0, 0, .82);
+  pointer-events: auto;
+}
+.mapscreen-head {
+  display: flex; align-items: center; gap: 14px;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(90deg, rgba(240, 176, 76, .08), transparent 62%);
+}
+.mapscreen-title { font-family: var(--mono); font-size: 12px; letter-spacing: .3em; color: var(--amber); }
+.mapscreen-cap { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+.mapscreen-cap em { color: #ffd166; font-style: normal; }
+.mapscreen-head .x-btn:first-of-type { margin-left: auto; }
+.mapscreen-body {
+  flex: 1; min-height: 0;
+  display: flex; gap: 14px; padding: 14px;
+}
+.mapscreen-canvas-wrap {
+  position: relative; flex: 1; min-width: 0; min-height: 0;
+  border: 1px solid var(--line);
+  background: #05090b;
+  overflow: hidden;
+}
+#mapCanvas {
+  display: block; width: 100%; height: 100%;
+  touch-action: none;
+}
+.mapscreen-hint {
+  position: absolute; left: 12px; bottom: 10px;
+  font: 9px/1.4 var(--mono); letter-spacing: .04em;
+  color: rgba(190, 210, 218, .64);
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
+}
+.mapscreen-side {
+  width: 250px; flex: 0 0 250px;
+  display: flex; flex-direction: column; gap: 12px;
+  min-height: 0;
+}
+.mapscreen-sec {
+  border: 1px solid var(--line);
+  background: rgba(10, 15, 18, .72);
+  padding: 10px;
+  min-height: 0;
+}
+.mapscreen-sec-head {
+  font-family: var(--mono); font-size: 9px; letter-spacing: .18em;
+  color: var(--dim); margin-bottom: 8px;
+}
+.mapscreen-stars {
+  max-height: 260px; overflow-y: auto;
+  scrollbar-width: thin; scrollbar-color: #2c3038 transparent;
+}
+.mapscreen-stars::-webkit-scrollbar { width: 4px; }
+.mapscreen-stars::-webkit-scrollbar-thumb { background: #2c3038; }
+.map-star-row {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 4px; border-bottom: 1px solid rgba(255, 255, 255, .055);
+  font-family: var(--mono);
+}
+.map-star-row:last-child { border-bottom: 0; }
+.map-star-row .msr-star { color: #ffd166; font-size: 12px; text-shadow: 0 0 6px rgba(255, 196, 74, .55); }
+.map-star-row b { color: #ffe9b0; font-size: 10px; font-weight: 600; }
+.map-star-row span { color: var(--dim2); font-size: 9px; }
+.map-star-row em { margin-left: auto; color: #cfd6dd; font-size: 9px; font-style: normal; }
+.map-star-row .msr-del {
+  width: 18px; height: 18px; padding: 0; margin-left: 2px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: transparent; color: #9aa4ad;
+  font: 12px/16px var(--mono); cursor: pointer;
+}
+.map-star-row .msr-del:hover { color: #ff8a76; border-color: rgba(255, 120, 96, .55); }
+.mapscreen-empty { font-family: var(--mono); font-size: 9px; color: var(--dim2); padding: 6px 4px; }
+.mapscreen-legend {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px;
+  font-family: var(--mono); font-size: 9px; color: var(--dim);
+}
+.mapscreen-legend span { display: flex; align-items: center; gap: 6px; }
+.lg { display: inline-block; width: 9px; height: 9px; flex: none; }
+.lg-player { background: #6fd8ef; clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%); }
+.lg-house { background: #4e5a63; }
+.lg-exit { border: 1px solid #f0b04c; border-radius: 50%; }
+.lg-star { color: #ffd166; width: auto; height: auto; font-size: 12px; line-height: 1; }
+.lg-road { background: #171a1e; border: 1px solid #3d4148; }
+.lg-plaza { background: #3c352c; }
+body.map-open #gameCursor { display: none !important; }
+body.map-open #mapScreen, body.map-open #mapScreen * { cursor: default !important; }
+body.map-open #mapCanvas { cursor: crosshair !important; }
+body.map-open #mapScreen button { cursor: pointer !important; }
+@media (max-width: 820px) {
+  .mapscreen-body { flex-direction: column; }
+  .mapscreen-side { width: 100%; flex: 0 0 auto; flex-direction: row; }
+  .mapscreen-side .mapscreen-sec { flex: 1; }
+  .mapscreen-stars { max-height: 96px; }
 }
 .inv-panel {
   width: min(96vw, 1000px); max-height: 94vh;

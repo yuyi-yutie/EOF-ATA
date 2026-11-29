@@ -501,6 +501,20 @@ const MODELS = (function () {
 
   const GUNS = [sonic(), laser(), thermal(), kinetic(), voltaic()];
 
+  /* 枪口本地坐标：取最靠前的枪管零件前端中心。
+     后坐力让枪身绕握把旋转，枪口火光和子弹起点都从这里出发。 */
+  function gunMuzzle(idx) {
+    const parts = GUNS[idx];
+    if (!parts || !parts.length) return { x: 0, y: 0.04, z: 0.60 };
+    let best = parts[0], bestZ = -Infinity;
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
+      const front = p.z + (p.sz || 0) * 0.5;
+      if (front > bestZ) { bestZ = front; best = p; }
+    }
+    return { x: best.x, y: best.y, z: bestZ };
+  }
+
   /* ---------------- 绘制 ----------------
      o: { x,y,z, yaw, moving, animT, scale, deadT, lunge }
      - 腿绕髋关节前后摆（不是平移）
@@ -781,6 +795,7 @@ const MODELS = (function () {
   return {
     UNITS: UNITS,
     GUNS: GUNS,
+    gunMuzzle: gunMuzzle,
     drawUnit: drawUnit,
     drawGun: drawGun,
     drawGunMag: drawGunMag,

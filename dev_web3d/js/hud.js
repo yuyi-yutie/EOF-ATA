@@ -11,6 +11,7 @@ const HUD = (function () {
   let minimapT = 0;
   let dmgPool = [], dmgCursor = 0;
   let edgePool = [], edgePortraits = {};
+  let starPool = [];
 
   function $(id) { return document.getElementById(id); }
 
@@ -32,6 +33,7 @@ const HUD = (function () {
       respawnWrap: $('respawnWrap'), respawnFill: $('respawnFill'),
       dmgLayer: $('dmgLayer'),
       edgeLayer: $('edgeLayer'),
+      starLayer: $('starLayer'),
       dmg: $('dmgFlash'),
       end: $('endScreen'), endTag: $('endTag'), endTitle: $('endTitle'),
       endBody: $('endBody'), endNote: $('endNote'), endContracts: $('endContracts'),
@@ -209,6 +211,75 @@ const HUD = (function () {
   }
 
   function pct(v, m) { return Math.max(0, Math.min(1, v / m)) * 100; }
+
+  /* 战术地图星标：视野内贴在 3D 画面上；视野外在屏幕边缘画星形 + 方向三角 */
+  function starNode(i) {
+    while (starPool.length <= i) {
+      const node = document.createElement('div');
+      node.className = 'star-mark';
+      const arrow = document.createElement('i');
+      arrow.className = 'sm-arrow';
+      const star = document.createElement('b');
+      star.className = 'sm-star';
+      star.textContent = '★';
+      const id = document.createElement('em');
+      id.className = 'sm-id';
+      const dist = document.createElement('span');
+      dist.className = 'sm-dist';
+      node.appendChild(arrow);
+      node.appendChild(star);
+      node.appendChild(id);
+      node.appendChild(dist);
+      if (el.starLayer) el.starLayer.appendChild(node);
+      starPool.push({ node: node, arrow: arrow, id: id, dist: dist, edge: null, size: 0 });
+    }
+    return starPool[i];
+  }
+
+  function updateStarMarkers() {
+    if (!el.starLayer) return;
+    const data = (typeof G !== 'undefined' && G.starMarkers) ? G.starMarkers() : null;
+    const list = data && data.list ? data.list : [];
+    for (let i = 0; i < list.length; i++) {
+      const m = list[i];
+      const n = starNode(i);
+      const edge = !!m.edge;
+      const size = edge ? 22 : 26;
+      n.node.style.display = 'block';
+      n.node.classList.toggle('edge', edge);
+      if (n.size !== size) {
+        n.size = size;
+        n.node.style.width = size + 'px';
+        n.node.style.height = size + 'px';
+      }
+      n.id.textContent = String(m.id);
+      n.dist.textContent = Math.round(m.dist) + ' m';
+
+      if (edge) {
+        const r = size * 0.5;
+        const pad = r + 18;
+        const hw = Math.max(1, data.w * 0.5 - pad);
+        const hh = Math.max(1, data.h * 0.5 - pad);
+        const ax = Math.abs(m.dx), ay = Math.abs(m.dy);
+        let k = Math.min(ax > 1e-4 ? hw / ax : 1e9, ay > 1e-4 ? hh / ay : 1e9);
+        if (!isFinite(k) || k <= 0) k = 1;
+        const x = data.w * 0.5 + m.dx * k;
+        const y = data.h * 0.5 + m.dy * k;
+        n.node.style.transform = 'translate(-50%,-50%) translate(' +
+          x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+        const ang = Math.atan2(m.dy, m.dx) * 180 / Math.PI + 90;
+        n.arrow.style.transform = 'rotate(' + ang.toFixed(1) + 'deg) translateY(' +
+          (-(r + 6)).toFixed(1) + 'px)';
+      } else {
+        n.node.style.transform = 'translate(-50%,-50%) translate(' +
+          m.sx.toFixed(1) + 'px,' + m.sy.toFixed(1) + 'px)';
+        n.arrow.style.transform = '';
+      }
+    }
+    for (let i = list.length; i < starPool.length; i++) {
+      starPool[i].node.style.display = 'none';
+    }
+  }
 
   function vitals() {
     const p = G.state.player;
@@ -528,6 +599,7 @@ const HUD = (function () {
     }
     updateDamageNumbers(dt);
     updateEdgeMarkers();
+    updateStarMarkers();
     el.camInfo.textContent = Math.round(G.state.cam.pitch) + '° · ' + fps + 'fps';
     el.data.textContent = p.infiniteData ? '∞' : UI.fmt(p.data);
     updateSlots(p);

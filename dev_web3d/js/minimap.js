@@ -78,7 +78,18 @@ const MINIMAP = (function () {
       for (let cx = 0; cx < W; cx++) {
         if (!World.isFloor(cx, cz)) continue;
         const h = ((cx * 73856093) ^ (cz * 19349663)) >>> 0;
-        g.fillStyle = (h % 7 === 0) ? COL.floorAlt : COL.floor;
+        if (World.cityStyle) {
+          if (World.isRoad && World.isRoad(cx, cz)) {
+            g.fillStyle = (World.roadKind && World.roadKind(cx, cz) === 2)
+              ? '#1d1f22' : '#15181c';
+          } else if (World.isPlaza && World.isPlaza(cx, cz)) {
+            g.fillStyle = '#39322a';
+          } else {
+            g.fillStyle = (h % 7 === 0) ? '#302f2d' : '#2a2a29';
+          }
+        } else {
+          g.fillStyle = (h % 7 === 0) ? COL.floorAlt : COL.floor;
+        }
         g.fillRect(cx * TEX_CELL, cz * TEX_CELL, TEX_CELL, TEX_CELL);
       }
     }
@@ -125,6 +136,21 @@ const MINIMAP = (function () {
     ctx.lineTo(x + r, y);
     ctx.lineTo(x, y + r);
     ctx.lineTo(x - r, y);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function star(x, y, r, color) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI * 0.5 + i * Math.PI / 5;
+      const rr = i % 2 === 0 ? r : r * 0.44;
+      const px = x + Math.cos(a) * rr;
+      const py = y + Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
     ctx.closePath();
     ctx.fillStyle = color;
     ctx.fill();
@@ -248,6 +274,38 @@ const MINIMAP = (function () {
         ctx.closePath();
         ctx.fill();
         ctx.restore();
+      }
+    }
+
+    /* 战术地图星标：小地图范围内画星，超出范围贴边指向 */
+    if (typeof MapScreen !== 'undefined') {
+      const stars = MapScreen.stars();
+      for (let si = 0; si < stars.length; si++) {
+        const st = stars[si];
+        const q = w2s(st.x, st.z);
+        const dx = q.x - cx, dy = q.y - cy;
+        const d = Math.hypot(dx, dy);
+        if (d <= R - 6) {
+          star(q.x, q.y, 4.4, '#ffd166');
+          ctx.strokeStyle = 'rgba(8, 10, 8, .9)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        } else {
+          const k = (R - 7) / (d || 1);
+          const ex = cx + dx * k, ey = cy + dy * k;
+          star(ex, ey, 3.4, '#ffd166');
+          ctx.save();
+          ctx.translate(ex, ey);
+          ctx.rotate(Math.atan2(dy, dx) + Math.PI / 2);
+          ctx.fillStyle = 'rgba(255, 209, 102, .9)';
+          ctx.beginPath();
+          ctx.moveTo(0, -7);
+          ctx.lineTo(3.2, -3.2);
+          ctx.lineTo(-3.2, -3.2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
       }
     }
 
