@@ -30,7 +30,7 @@
     if (standalone) document.documentElement.classList.add('standalone');
   })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=20261129b9" />
+<link rel="stylesheet" href="css/app.css?v=20261129b17" />
 </head>
 <body>
 <div id="app">
@@ -176,7 +176,10 @@
       <div class="lobby-center">
         <div class="launch-zone">
           <div class="lobby-warn" id="lobbyWarn"></div>
-          <button id="lobbyStart" class="launch-btn dis">出击</button>
+          <div class="launch-row">
+            <button id="lobbyStart" class="launch-btn dis">出击</button>
+            <button id="lobbyTraining" class="training-btn" title="不计消耗 · 初始空手 · 场内数据无限">训练场</button>
+          </div>
           <div class="launch-hint"><b>ENTER</b> 进入设施 · 撤离才带走战利品</div>
         </div>
       </div>
@@ -212,8 +215,6 @@
         </div>
 
         <div class="lobby-msg" id="lobbyMainMsg"></div>
-        <button class="btn test-entry" id="testMapBtn">进入测试场 · 训练配装</button>
-        <div class="test-hint">初始空手 / 配装台选武器与道具 / 1 秒刷新敌人</div>
       </div>
 
       <!-- ---------- 军械库 ---------- -->
@@ -669,7 +670,7 @@
 
 <script>
   window.__errs = [];
-  window.__build = '20261129b9';
+  window.__build = '20261129b17';
   console.info('EOFATA build ' + window.__build);
   document.title = 'EOFATA 3D — End of Future : ATA · ' + window.__build;
   window.addEventListener('error', function (e) {
@@ -681,7 +682,7 @@
   /* 开发页：每次加载给脚本一个唯一查询串，避免 file:// / 静态服务缓存旧 JS。 */
   (function () {
     var files = [
-      'config', 'items', 'grid', 'store', 'mapstore', 'animdata', 'charmodels', 'models', 'weaponview', 'weapondrag',
+      'config', 'items', 'grid', 'store', 'mapstore', 'animdata', 'charmodels', 'weaponmodels', 'models', 'weaponview', 'weapondrag',
       'world', 'hangar', 'hall', 'gl', 'asset', 'ui', 'mobile', 'minimap', 'hud', 'mapscreen',
       'itemtip', 'inventory', 'stash', 'shop', 'chipshop', 'contracts',
       'startmenu', 'armory', 'lobby', 'dialogue', 'speech', 'aidebug', 'touch', 'game', 'selftest'

@@ -147,9 +147,10 @@ const Lobby = (function () {
   function bindStatic() {
     el.start.addEventListener('click', launch);
     if (el.gotoStash) el.gotoStash.addEventListener('click', function () { setTab('stash'); });
-    const testBtn = UI.$('testMapBtn');
-    if (testBtn) testBtn.addEventListener('click', function () {
-      if (G.mode !== 'lobby') return;
+    const trainingBtn = UI.$('lobbyTraining');
+    if (trainingBtn) trainingBtn.addEventListener('click', function () {
+      if (G.mode !== 'hall' && G.mode !== 'lobby') return;
+      if (G.mode === 'hall' && deviceKind !== 'teleporter') return;
       if (typeof MOBILE !== 'undefined') MOBILE.enterGame();
       G.beginTestMap();
     });

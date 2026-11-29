@@ -1050,23 +1050,26 @@ const G = (function () {
     };
   }
 
-  /* 贴墙时枪口可能探进墙里：把起点沿枪口→玩家方向收回最近的地板点 */
+  /* 贴墙时枪口可能探进墙里 / 绕过墙角：把起点沿枪口→玩家方向收回
+     最近一个既在地板上、又能从玩家直视到的点。长枪管尤其需要。 */
   function safeMuzzle(m) {
-    if (World.isFloorAt(m.x, m.z)) return m;
+    if (World.isFloorAt(m.x, m.z) && World.los(player.x, player.z, m.x, m.z)) return m;
     for (let k = 1; k <= 10; k++) {
       const t = k / 10;
       const x = m.x + (player.x - m.x) * t;
       const z = m.z + (player.z - m.z) * t;
-      if (World.isFloorAt(x, z)) return { x: x, y: m.y, z: z };
+      if (World.isFloorAt(x, z) && World.los(player.x, player.z, x, z)) {
+        return { x: x, y: m.y, z: z };
+      }
     }
     return { x: player.x, y: m.y, z: player.z };
   }
 
   /* 换弹姿势：玩家与敌人共用同一套动画（MODELS.reloadPose）。
      统一在这里叠加，保证 NPC 和玩家看到的是同一段换弹动作。 */
-  function applyReloadPose(remain, dur, pose) {
+  function applyReloadPose(remain, dur, pose, clip) {
     const phase = 1 - remain / (dur || 1);
-    const rp = MODELS.reloadPose(phase);
+    const rp = MODELS.reloadPose(phase, clip);
     pose.y += rp.y;
     pose.yawOffset += rp.yaw;
     pose.pitch += rp.pitch;
@@ -1100,8 +1103,10 @@ const G = (function () {
     let reloading = false, magY = 0, magScale = 1;
     if (player.reload > 0) {
       reloading = true;
+      const wdef = WEAPONS[player.weapon];
       const rp = applyReloadPose(player.reload, player.reloadDur || 1,
-        { y: y, yawOffset: yawOffset, pitch: pitch, magY: 0, magScale: 1 });
+        { y: y, yawOffset: yawOffset, pitch: pitch, magY: 0, magScale: 1 },
+        wdef && wdef.reloadClip);
       y = rp.y; yawOffset = rp.yawOffset; pitch = rp.pitch;
       magY = rp.magY; magScale = rp.magScale;
     }
@@ -1139,8 +1144,10 @@ const G = (function () {
     if (e.gunner && e.reloadT > 0) {
       reloading = true;
       /* 与玩家完全同一段换弹动画 */
+      const ewp = WEAPONS[e.weaponId];
       const rp = applyReloadPose(e.reloadT, e.reloadDur || CFG.GUNNER.reload || 1,
-        { y: y, yawOffset: yawOffset, pitch: pitch, magY: 0, magScale: 1 });
+        { y: y, yawOffset: yawOffset, pitch: pitch, magY: 0, magScale: 1 },
+        ewp && ewp.reloadClip);
       y = rp.y; yawOffset = rp.yawOffset; pitch = rp.pitch;
       magY = rp.magY; magScale = rp.magScale;
     }
@@ -1511,8 +1518,12 @@ const G = (function () {
     const stable = Math.max(0.25, 1 - mods.recoil);
     player.cool = w.rate * Math.max(0.35, 1 - mods.rate);
     player.recoil = 1;
-    shake = Math.min(2.2, shake + (w.kick || 0.6) * stable * 0.85);
-    fovPunch = Math.min(3.2, fovPunch + (w.kick || 0.6) * stable * 1.5);
+    /* 全自动持续开火时降低镜头抖动累积，单发武器保持原来的打击感 */
+    const autoShake = w.auto ? 0.55 : 1;
+    const shakeCap = w.auto ? 1.5 : 2.2;
+    const punchCap = w.auto ? 2.2 : 3.2;
+    shake = Math.min(shakeCap, shake + (w.kick || 0.6) * stable * 0.85 * autoShake);
+    fovPunch = Math.min(punchCap, fovPunch + (w.kick || 0.6) * stable * 1.5 * autoShake);
     noise(player.x, player.z, w.id === 'sonic' ? 18 : 12);
 
     /* 这一发按当前枪口方向射出；开枪后再叠加后坐力，所以首发是准的。

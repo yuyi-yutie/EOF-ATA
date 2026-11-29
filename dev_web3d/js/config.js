@@ -45,14 +45,14 @@ const CFG = {
   /* 后坐力 / 移动枪口摆动
      所有强度统一用「10m 处落点横向偏移（米）」描述，再换算成枪口角度，
      方便按实际命中偏差调手感。后坐力绕枪械握把旋转，不做整体左右平移。
-     当前幅度：单发约 0.52–1.30m；移动摆动约 0.85m。 */
+     当前幅度：单发约 1.16–2.90m；移动摆动约 0.85m。 */
   RECOIL: {
     DIST: 10,            // 换算参考距离
-    MIN_AT: 0.50,        // 后坐力最小的武器单发偏移
-    PER_RECOIL: 0.50,    // 武器 recoil 每 +1 增加的偏移
+    MIN_AT: 1.12,        // 后坐力最小的武器单发偏移
+    PER_RECOIL: 1.12,    // 武器 recoil 每 +1 增加的偏移
     RANDOM: 0.20,        // 单发幅度随机浮动 ±20%
-    MAX_AT: 1.45,        // 连射累积上限
-    MAX_TOTAL_AT: 1.85,  // 后坐力 + 移动摆动合计上限
+    MAX_AT: 2.90,        // 连射累积上限
+    MAX_TOTAL_AT: 3.70,  // 后坐力 + 移动摆动合计上限
     RECOVER: 6.0,        // 后坐力目标回正速度（1/s）
     KICK_IN: 55,         // 枪口追上后坐力目标的速度（1/s）
     MOVE_AT: 0.85,       // 横向移动时枪口滞后上限
@@ -199,7 +199,7 @@ const CFG = {
 };
 
 /* ------------------------------------------------------------
-   五把武器：数值沿用 2D 原型
+   六把武器：数值沿用 2D 原型 + Blender 重机枪
    ------------------------------------------------------------ */
 const WEAPONS = [
   { id: 'sonic', auto: false, name: '共振霰弹', tag: '声学', color: '#ffb648', accent: '#F0B04C',
@@ -226,7 +226,13 @@ const WEAPONS = [
     mag: 8, maxSpare: 2, rate: 0.45, reload: 2.0, dmg: 22, dmgFar: 14, cost: 60,
     range: 34, speed: 42, chainR: 6.0, chainMax: 3, chainMul: [0.6, 0.4, 0.25], recoil: 0.5, kick: 0.75, noise: 540,
     craft: 2000, value: 800, tierId: 'epic', elements: { voltaic: 90 },
-    desc: '命中后向附近敌人放电' }
+    desc: '命中后向附近敌人放电' },
+  { id: 'lmg', auto: true, name: '压制重机枪', tag: '力学', color: '#e8e8e8', accent: '#DDE3EA',
+    mag: 60, maxSpare: 2, rate: 0.11, reload: 3.6, dmg: 16, dmgFar: 12, cost: 35,
+    range: 65, speed: 58, recoil: 0.5, kick: 0.7, noise: 620,
+    reloadClip: 'reload_lmg',
+    craft: 2200, value: 880, tierId: 'epic', elements: { kinetic: 110 },
+    desc: '高射速重机枪，下挂弹箱供弹，持续压制但换弹缓慢' }
 ];
 
 /* ------------------------------------------------------------

@@ -627,6 +627,25 @@ html.touch-ui .dmgnum.big { font-size: 15px; }
   color: rgba(232, 226, 214, .5); text-shadow: 0 1px 4px rgba(0,0,0,.9);
 }
 .launch-hint b { color: var(--amber); }
+.launch-row {
+  display: flex; align-items: stretch; gap: 8px;
+}
+.launch-row .launch-btn { flex: 1 1 auto; width: auto; }
+.training-btn {
+  flex: 0 0 118px; width: auto; padding: 0 10px; cursor: pointer;
+  font-family: var(--mono); font-size: 11px; letter-spacing: .12em;
+  color: #cfd8df; background: rgba(111, 216, 239, .055);
+  border: 1px dashed rgba(111, 216, 239, .42);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+  transition: color .15s, border-color .15s, background .15s;
+}
+.training-btn:hover {
+  color: #e9fdff; border-color: var(--ice); background: rgba(111, 216, 239, .12);
+}
+@media (max-width: 720px) {
+  .launch-row { flex-wrap: wrap; }
+  .launch-row .training-btn { flex: 1 1 100%; min-height: 34px; }
+}
 
 .load-list { display: flex; flex-direction: column; gap: 6px; }
 .load-row {
@@ -672,15 +691,6 @@ html.touch-ui .dmgnum.big { font-size: 15px; }
 }
 .stash-line b { color: #e9e2d5; }
 .stash-line i { font-style: normal; color: var(--dim); }
-.test-entry {
-  width: 100%; margin-top: 6px;
-  color: var(--ice); border-color: rgba(111, 216, 239, .5);
-}
-.test-entry:hover { border-color: var(--ice); color: #d9fbff; background: rgba(111, 216, 239, .08); }
-.test-hint {
-  margin-top: 5px; text-align: center;
-  font-family: var(--mono); font-size: 9px; letter-spacing: .04em; color: var(--dim2);
-}
 .map-sec { padding: 8px 10px; }
 .map-row { display: flex; gap: 6px; align-items: stretch; }
 .map-row select {
@@ -2915,9 +2925,7 @@ body.menu-open #gl { cursor: default; }
 /* 传送台：只保留角色、配装、地图与出击 */
 #lobby.device-teleporter #lobbyGadgetSec,
 #lobby.device-teleporter #lobbyStash,
-#lobby.device-teleporter #gotoStash,
-#lobby.device-teleporter #testMapBtn,
-#lobby.device-teleporter .test-hint { display: none !important; }
+#lobby.device-teleporter #gotoStash { display: none !important; }
 #lobby.device-teleporter .lobby-left { gap: 8px; }
 
 /* 躯体打印机：补给站页只保留永久强化 */

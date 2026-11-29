@@ -500,6 +500,12 @@ const MODELS = (function () {
   }
 
   const GUNS = [sonic(), laser(), thermal(), kinetic(), voltaic()];
+  /* 额外武器：Blender 导出的零件表（index 5 = 力学重机枪） */
+  const GUN_MAGS = [null, null, null, null, null];
+  if (typeof WEAPON_MODELS !== 'undefined' && WEAPON_MODELS.lmg && WEAPON_MODELS.lmg.parts) {
+    GUNS.push(WEAPON_MODELS.lmg.parts);
+    GUN_MAGS.push(WEAPON_MODELS.lmg.mag || null);
+  }
 
   /* 枪口本地坐标：取最靠前的枪管零件前端中心。
      后坐力让枪身绕握把旋转，枪口火光和子弹起点都从这里出发。 */
@@ -647,6 +653,8 @@ const MODELS = (function () {
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i];
+      /* 换弹时隐藏静态弹箱，改由 drawGunMag 绘制会掉落 / 插入的弹箱 */
+      if (p.mag && o.reloading) continue;
       const lx = p.x * sc, ly = p.y * sc, lz = p.z * sc;
       /* 整把枪用同一个 Ry(yaw) * Rx(pitch) 刚体变换：
          每个零件的中心和朝向一起转，任何奔跑方向都不会散架。 */
@@ -665,7 +673,7 @@ const MODELS = (function () {
     }
   }
 
-  /* 换弹时从枪身上掉下 / 重新装上的弹夹 */
+  /* 换弹时从枪身上掉下 / 重新装上的弹夹 / 弹箱 */
   function drawGunMag(geo, idx, o) {
     const sc = o.scale || 1;
     const msc = (o.magScale === undefined ? 1 : o.magScale) * sc;
@@ -674,23 +682,34 @@ const MODELS = (function () {
     const cy = Math.cos(yaw), sy = Math.sin(yaw);
     const pitch = o.pitch || 0;
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const ly0 = -0.17 * sc;
-    const lz0 = 0.02 * sc;
+    const m = GUN_MAGS[idx];
+    const mx = m ? m.x : 0;
+    const my = m ? m.y : -0.17;
+    const mz = m ? m.z : 0.02;
+    const bw = m ? m.sx : 0.075;
+    const bh = m ? m.sy : 0.18;
+    const bd = m ? m.sz : 0.065;
+    const bodyColor = m ? m.color : [0.18, 0.20, 0.23];
+    const baseColor = m ? m.base : [0.58, 0.62, 0.67];
+    const baseH = m ? (m.baseH || 0.028) : 0.028;
+    const lx0 = mx * sc, ly0 = my * sc, lz0 = mz * sc;
     /* 弹夹在枪身上的位置跟随枪的旋转；掉落量直接加在世界 Y 上 */
-    const wx = o.x + sy * (sp * ly0 + cp * lz0);
+    const wx = o.x + cy * lx0 + sy * (sp * ly0 + cp * lz0);
     const wy = Math.max(0.06, o.y + cp * ly0 - sp * lz0 + (o.magY || 0));
-    const wz = o.z + cy * (sp * ly0 + cp * lz0);
+    const wz = o.z - sy * lx0 + cy * (sp * ly0 + cp * lz0);
     geo.box({
       x: wx, y: wy, z: wz,
-      sx: 0.075 * msc, sy: 0.18 * msc, sz: 0.065 * msc,
+      sx: bw * msc, sy: bh * msc, sz: bd * msc,
       yaw: yaw, rotX: pitch,
-      color: [0.18, 0.20, 0.23], outline: 0.012
+      color: bodyColor, outline: 0.012
     });
     geo.box({
-      x: wx, y: wy - 0.095 * msc, z: wz,
-      sx: 0.09 * msc, sy: 0.028 * msc, sz: 0.075 * msc,
+      x: wx, y: m ? (wy - bh * 0.5 * msc - 0.005 * msc) : (wy - 0.095 * msc), z: wz,
+      sx: (m ? bw * 1.08 : 0.09) * msc,
+      sy: baseH * msc,
+      sz: (m ? bd * 1.05 : 0.075) * msc,
       yaw: yaw, rotX: pitch,
-      color: [0.58, 0.62, 0.67], outline: 0.01
+      color: baseColor, outline: 0.01
     });
   }
 
@@ -780,15 +799,16 @@ const MODELS = (function () {
     };
   }
 
-  function reloadPose(u) {
+  function reloadPose(u, clip) {
+    const c = (clip && AD && AD.clips && AD.clips[clip]) ? clip : 'reload';
     return {
-      yaw: animValue('reload', 'gunYaw', u, 0),
-      y: animValue('reload', 'gunY', u, 0),
-      x: animValue('reload', 'gunX', u, 0),
-      z: animValue('reload', 'gunZ', u, 0),
-      pitch: animValue('reload', 'gunPitch', u, 0),
-      magY: animValue('reload', 'magY', u, 0),
-      magScale: animValue('reload', 'magScale', u, 1)
+      yaw: animValue(c, 'gunYaw', u, 0),
+      y: animValue(c, 'gunY', u, 0),
+      x: animValue(c, 'gunX', u, 0),
+      z: animValue(c, 'gunZ', u, 0),
+      pitch: animValue(c, 'gunPitch', u, 0),
+      magY: animValue(c, 'magY', u, 0),
+      magScale: animValue(c, 'magScale', u, 1)
     };
   }
 
