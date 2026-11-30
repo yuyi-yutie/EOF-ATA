@@ -49,7 +49,7 @@ const Lobby = (function () {
     printer: { title: '躯体打印机', kicker: '// BODY PRINTER', tab: 'shop', cls: 'device-printer' },
     storage: { title: '仓库', kicker: '// STORAGE', tab: 'stash' },
     fabricator: { title: '制造台', kicker: '// FABRICATOR', tab: 'craft' },
-    comms: { title: '联络台', kicker: '// COMMS', tab: 'contracts' },
+    comms: { title: '联络台', kicker: '// COMMS', tab: 'commsTasks' },
     teleporter: { title: '传送台', kicker: '// TELEPORTER', tab: 'home', cls: 'device-teleporter' }
   };
 
@@ -558,6 +558,12 @@ const Lobby = (function () {
     if (name === 'shop') Shop.refresh();
     if (name === 'contracts') Contracts.refresh();
     if (name === 'archive') renderArchive();
+    if (name === 'commsTasks' || name === 'commsDicai' || name === 'commsLunzi') {
+      if (typeof Comms !== 'undefined') {
+        Comms.refresh();
+        if (Comms.showPage) Comms.showPage(name);
+      }
+    }
     if (name === 'armory' && typeof Armory !== 'undefined') Armory.refresh();
     refreshDeviceSubtabs();
     refresh();
@@ -619,10 +625,13 @@ const Lobby = (function () {
   function openDevice(kind) {
     const def = DEVICES[kind];
     if (!def) return;
+    /* 每次重新打开联络台：清空上一轮聊天，不再恢复记录 */
+    if (kind === 'comms' && typeof Comms !== 'undefined' && Comms.resetChats) Comms.resetChats();
     deviceKind = kind;
     el.root.classList.remove('hidden');
     el.root.classList.add('device-mode');
     el.root.classList.remove('device-teleporter', 'device-printer');
+    el.root.classList.toggle('device-comms', kind === 'comms');
     if (def.cls) el.root.classList.add(def.cls);
     if (el.deviceBar) el.deviceBar.classList.remove('hidden');
     if (el.deviceTitle) el.deviceTitle.textContent = def.title;
@@ -630,8 +639,8 @@ const Lobby = (function () {
     if (el.deviceSubtabs) {
       el.deviceSubtabs.innerHTML = '';
       if (kind === 'comms') {
-        [['contracts', '合约'], ['archive', '档案']].forEach(function (pair) {
-          const b = UI.el('button', 'device-subtab', pair[1]);
+        [['commsTasks', '任务列表'], ['commsDicai', '地才'], ['commsLunzi', '轮子']].forEach(function (pair) {
+          const b = UI.el('button', 'device-subtab comms-tab', pair[1]);
           b.type = 'button';
           b.dataset.deviceTab = pair[0];
           b.addEventListener('click', function () { setTab(pair[0]); });
@@ -648,16 +657,17 @@ const Lobby = (function () {
     if (kind === 'printer' && typeof Shop !== 'undefined') Shop.refresh();
     if (kind === 'storage' && typeof Stash !== 'undefined') Stash.refresh();
     if (kind === 'fabricator' && typeof ChipShop !== 'undefined') ChipShop.refresh();
-    if (kind === 'comms' && typeof Contracts !== 'undefined') Contracts.refresh();
+    if (kind === 'comms' && typeof Comms !== 'undefined') Comms.refresh();
     if (kind === 'armory' && typeof Armory !== 'undefined') Armory.refresh();
     refreshDeviceSubtabs();
   }
 
   function closeDevice() {
+    if (deviceKind === 'comms' && typeof Comms !== 'undefined' && Comms.resetChats) Comms.resetChats();
     deviceKind = '';
     if (!el.root) return;
     el.root.classList.add('hidden');
-    el.root.classList.remove('device-mode', 'device-teleporter', 'device-printer', 'pane-mode');
+    el.root.classList.remove('device-mode', 'device-teleporter', 'device-printer', 'device-comms', 'pane-mode');
     if (el.deviceBar) el.deviceBar.classList.add('hidden');
     if (el.deviceSubtabs) el.deviceSubtabs.innerHTML = '';
   }

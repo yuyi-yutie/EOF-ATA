@@ -33,6 +33,8 @@ const G = (function () {
   let trainingGadgets = [];     // 训练场当前选择的道具 id
   let hallT = 0;
   let hallNear = null;
+  let hallAtaNear = false;
+  let hallTalking = false;
   let hallFlashId = '';
   let hallFlashT = 0;
   let hallToastT = 0;
@@ -423,6 +425,13 @@ const G = (function () {
       }
 
       if (mode === 'hall') {
+        if (typeof Dialogue !== 'undefined' && Dialogue.isTalking()) {
+          if (e.code === 'Escape' || e.code === 'KeyF') {
+            e.preventDefault();
+            endHallAtaTalk();
+          }
+          return;
+        }
         if (hallPaused) {
           if (e.code === 'Escape') { e.preventDefault(); closeHallPause(); }
           return;
@@ -593,7 +602,9 @@ const G = (function () {
         mouse.autoLockPending = false;
         if (mode !== 'hall') HUD.toast('鼠标已锁定 · 移动鼠标瞄准 · L 解除', 'good');
       } else if (mode === 'hall') {
-        hallToast('鼠标已解锁 · 点击画面重新锁定 / 右上角返回开始菜单');
+        if (!(typeof Dialogue !== 'undefined' && Dialogue.isTalking())) {
+          hallToast('鼠标已解锁 · 点击画面重新锁定 / 右上角返回开始菜单');
+        }
       } else if (!Inventory.isOpen() && !trainingOpen &&
                  !(typeof MapScreen !== 'undefined' && MapScreen.isOpen())) {
         /* 解除锁定后系统指针回到窗口中心：同步一下虚拟指针，方便操作 UI。
@@ -611,6 +622,7 @@ const G = (function () {
     canvas.addEventListener('mousedown', function (e) {
       if (TOUCH_MODE) return;
       if (mode === 'hall') {
+        if (typeof Dialogue !== 'undefined' && Dialogue.isTalking()) return;
         if (e.button === 0 && !mouse.locked) {
           mouse.autoLockPending = true;
           setMouseLock(true);
@@ -5590,12 +5602,14 @@ const G = (function () {
     }
     if (typeof Dialogue !== 'undefined') Dialogue.hide();
     hallNear = null;
+    hallAtaNear = false;
+    hallTalking = false;
     hallFlashId = '';
     hallFlashT = 0;
     hallToastT = 0;
   }
 
-  function hallPromptFor(d) {
+  function hallPromptFor(d, verb) {
     const prompt = $('hallPrompt');
     if (!prompt) return;
     if (!d) {
@@ -5603,7 +5617,9 @@ const G = (function () {
       prompt.innerHTML = '';
       return;
     }
-    prompt.innerHTML = '<b>F</b> 与 <span class="hp-name">「' + d.name + '」</span> 互动';
+    const key = TOUCH_MODE ? '<b>点击</b>' : '<b>F</b>';
+    prompt.innerHTML = key + ' 与 <span class="hp-name">「' + d.name + '」</span> ' +
+      (verb || d.verb || '互动');
     prompt.classList.remove('hidden');
   }
 
@@ -5680,6 +5696,7 @@ const G = (function () {
 
   function beginHallDevice(id) {
     if (mode !== 'hall' || hallPaused || hallDeviceT) return;
+    if (typeof Dialogue !== 'undefined' && Dialogue.isTalking()) endHallAtaTalk();
     let d = null;
     for (let i = 0; i < Hall.devices.length; i++) {
       if (Hall.devices[i].id === id) { d = Hall.devices[i]; break; }
@@ -5717,11 +5734,63 @@ const G = (function () {
 
   function interactHall() {
     if (mode !== 'hall' || hallPaused || hallDeviceT) return;
+    if (typeof Dialogue !== 'undefined' && Dialogue.isTalking()) return;
     if (!hallNear) {
+      if (Hall.inCenter(player.x, player.z, CFG.PLAYER.r * 0.5)) {
+        beginHallAtaTalk();
+        return;
+      }
       hallToast('附近没有可互动的设备');
       return;
     }
     beginHallDevice(hallNear.id);
+  }
+
+  /* ---------- 大厅中央 ATA：玩家主动对话 ---------- */
+  const HALL_ATA_PROMPT = { name: 'ATA', verb: '对话' };
+
+  function beginHallAtaTalk() {
+    if (mode !== 'hall' || hallPaused || hallDeviceT || hallTalking) return;
+    if (typeof Dialogue === 'undefined' || !Dialogue.startTalk) return;
+    if (!Hall.inCenter(player.x, player.z, CFG.PLAYER.r * 0.5)) return;
+    if (!Dialogue.startTalk()) return;
+
+    hallTalking = true;
+    hallAtaNear = true;
+    hallNear = null;
+    hallPromptFor(null);
+    player.moving = false;
+    player.sprinting = false;
+    /* 对话需要点击选项：解除指针锁定，改用游戏内光标 */
+    setMouseLock(false);
+    HUD.setCursorVisible(true);
+    mouse.x = (canvas ? canvas.clientWidth : window.innerWidth) * 0.5;
+    mouse.y = (canvas ? canvas.clientHeight : window.innerHeight) * 0.5;
+    HUD.aimAt(mouse.x, mouse.y);
+  }
+
+  function endHallAtaTalk() {
+    if (!hallTalking) return;
+    hallTalking = false;
+    if (typeof Dialogue !== 'undefined') Dialogue.closeTalk();
+    hallPromptFor(hallAtaNear ? HALL_ATA_PROMPT : null);
+    HUD.setCursorVisible(false);
+    if (!TOUCH_MODE) {
+      mouse.autoLockPending = true;
+      setMouseLock(true);
+    }
+  }
+
+  function finishHallAtaTalkIfDone() {
+    if (!hallTalking) return;
+    if (typeof Dialogue !== 'undefined' && Dialogue.isTalking()) return;
+    hallTalking = false;
+    hallPromptFor(hallAtaNear ? HALL_ATA_PROMPT : null);
+    HUD.setCursorVisible(false);
+    if (!TOUCH_MODE) {
+      mouse.autoLockPending = true;
+      setMouseLock(true);
+    }
   }
 
   function closeDevicePanel() {
@@ -6048,6 +6117,14 @@ const G = (function () {
     Dialogue.place(s.x, s.y);
   }
 
+  /* 玩家对话气泡：锚在玩家头顶，选项气泡同样跟随 */
+  function positionPlayerDialogue() {
+    if (typeof Dialogue === 'undefined' || !Dialogue.isPlayerVisible()) return;
+    const h = MODELS.height(player.charKey) + 0.34;
+    const s = worldToScreenClamped(player.x, h, player.z);
+    Dialogue.placePlayer(s.x, s.y);
+  }
+
   function enterHall() {
     if (mode === 'hall') return;
     if (typeof Speech !== 'undefined') Speech.clear();
@@ -6086,6 +6163,8 @@ const G = (function () {
 
     hallT = 0;
     hallNear = null;
+    hallAtaNear = false;
+    hallTalking = false;
     hallMuteDialogueId = '';
     hallAtaPulse = 0;
     hallFlashId = '';
@@ -6164,7 +6243,8 @@ const G = (function () {
     if (typeof Dialogue !== 'undefined') Dialogue.update(dt);
     const talk = (typeof Dialogue !== 'undefined') ? Dialogue.pulse() : 0;
     hallAtaPulse += (talk - hallAtaPulse) * (1 - Math.exp(-9 * dt));
-    if (hallPaused || hallDeviceT) {
+    finishHallAtaTalkIfDone();
+    if (hallPaused || hallDeviceT || hallTalking) {
       player.moving = false;
       player.sprinting = false;
       player.moveBlend += (0 - player.moveBlend) * (1 - Math.exp(-8 * dt));
@@ -6206,16 +6286,22 @@ const G = (function () {
     const near = Hall.nearest(player.x, player.z);
     const nearId = near ? near.id : '';
     const oldId = hallNear ? hallNear.id : '';
-    if (nearId !== oldId) {
+    const ataNear = !near && Hall.inCenter(player.x, player.z, CFG.PLAYER.r * 0.5);
+    if (nearId !== oldId || ataNear !== hallAtaNear) {
       hallNear = near;
-      hallPromptFor(hallNear);
+      hallAtaNear = ataNear;
       if (near) {
+        hallPromptFor(near);
         if (near.id !== hallMuteDialogueId && typeof Dialogue !== 'undefined') {
           Dialogue.say(near.id, { device: true });
         }
         hallMuteDialogueId = '';
-      } else if (typeof Dialogue !== 'undefined') {
-        Dialogue.hideDevice();
+      } else if (ataNear) {
+        hallPromptFor(HALL_ATA_PROMPT);
+        if (typeof Dialogue !== 'undefined') Dialogue.hideDevice();
+      } else {
+        hallPromptFor(null);
+        if (typeof Dialogue !== 'undefined') Dialogue.hideDevice();
       }
     }
 
@@ -6323,6 +6409,7 @@ const G = (function () {
     drawHallAta();
     R.setFloorOverlay(hallAtaCanvas, 0, 0, HALL_ATA_SPAN, 0.13 + hallAtaPulse * 0.045);
     positionAtaDialogue();
+    positionPlayerDialogue();
     Hall.drawDynamic(geo, hallT,
       hallNear ? hallNear.id : '',
       hallFlashId,
@@ -6980,6 +7067,14 @@ const G = (function () {
     $('againBtn').addEventListener('click', toLobby);
     const hallExit = $('hallExit');
     if (hallExit) hallExit.addEventListener('click', function () { toStartMenu(); });
+    /* 触屏没有 F：提示条本身可点按，PC 解锁鼠标时也顺手可用 */
+    const hallPrompt = $('hallPrompt');
+    if (hallPrompt) {
+      hallPrompt.addEventListener('click', function () {
+        if (hallPrompt.classList.contains('hidden')) return;
+        interactHall();
+      });
+    }
     const hallResume = $('hallResumeBtn');
     if (hallResume) hallResume.addEventListener('click', closeHallPause);
     const hallStartMenu = $('hallStartMenuBtn');
@@ -7047,6 +7142,7 @@ const G = (function () {
       Contracts.init();
       Armory.init();
       Lobby.init();
+      if (typeof Comms !== 'undefined') Comms.init();
       if (typeof Dialogue !== 'undefined') Dialogue.init();
       if (typeof Speech !== 'undefined') Speech.init();
       if (typeof AIDebug !== 'undefined') {

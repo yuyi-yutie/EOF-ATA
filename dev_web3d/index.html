@@ -389,11 +389,51 @@
         </div>
       </div>
 
+      <!-- ---------- 联络台：任务列表 ---------- -->
+      <div class="tab-pane" id="paneCommsTasks">
+        <div class="comms-board">
+          <div class="comms-board-main">
+            <div class="comms-board-head">
+              <span>任务列表</span>
+              <em id="commsDailyDate">今日委托 · —</em>
+            </div>
+            <div class="sec-head">已接取 <em id="commsAcceptedCount">0</em></div>
+            <div class="comms-task-list" id="commsAcceptedList"></div>
+            <div class="sec-head">可接取任务 <em id="commsAvailableCount">0</em></div>
+            <div class="comms-task-list" id="commsAvailableList"></div>
+          </div>
+          <div class="comms-board-side">
+            <div class="panel-sec">
+              <div class="sec-head">任务说明</div>
+              <div class="rule-list">
+                <div><b>每日委托</b>每个自然日刷新 3 条，未接取会过期</div>
+                <div><b>固定任务</b>地才和轮子的任务线不会刷新</div>
+                <div><b>接取</b>当前为占位状态，先记录在任务板</div>
+              </div>
+            </div>
+            <div class="panel-sec">
+              <div class="sec-head">每日委托 <em id="commsDailyStamp">—</em></div>
+              <div class="cts-row"><span>今日刷新</span><b>3 条</b></div>
+              <div class="cts-row"><span>已接取</span><b id="commsDailyAccepted">0 / 3</b></div>
+            </div>
+            <button class="comms-archive-link" type="button" id="commsArchiveBtn">查阅行动档案 →</button>
+            <div class="pane-tip">档案入口已移到任务板侧边；按 ESC 返回大厅。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ---------- 联络台：联系人页面（由 comms.js 渲染） ---------- -->
+      <div class="tab-pane comms-contact-pane" id="paneCommsDicai"></div>
+      <div class="tab-pane comms-contact-pane" id="paneCommsLunzi"></div>
+
       <!-- ---------- 档案 ---------- -->
       <div class="tab-pane" id="paneArchive">
         <div class="pane-head">
           <div class="pane-title">档案<span>// ARCHIVE</span></div>
-          <div class="pane-meta"><span>出击记录与永久成长</span></div>
+          <div class="pane-meta">
+            <span>出击记录与永久成长</span>
+            <button class="comms-archive-back" type="button" id="commsArchiveBack">← 返回任务列表</button>
+          </div>
         </div>
         <div class="archive-body">
           <div class="archive-left">
@@ -634,6 +674,18 @@
       </div>
       <i class="ata-dialogue-tail" aria-hidden="true"></i>
     </div>
+    <div class="ata-dialogue player-dialogue" id="playerDialogue" role="status" aria-live="polite">
+      <div class="ata-dialogue-box">
+        <div class="ata-dialogue-head">
+          <span class="ata-dialogue-mark" aria-hidden="true">你</span>
+          <span class="ata-dialogue-speaker">YOU</span>
+          <span class="ata-dialogue-tag" id="playerDialogueTag">// 你</span>
+        </div>
+        <div class="ata-dialogue-text" id="playerDialogueText"></div>
+        <div class="pd-options hidden" id="playerDialogueOptions"></div>
+      </div>
+      <i class="ata-dialogue-tail" aria-hidden="true"></i>
+    </div>
   </div>
 
   <!-- ================= 大厅设置 ================= -->
@@ -684,7 +736,7 @@
     var files = [
       'config', 'items', 'grid', 'store', 'mapstore', 'animdata', 'charmodels', 'weaponmodels', 'models', 'weaponview', 'weapondrag',
       'world', 'hangar', 'hall', 'gl', 'asset', 'ui', 'mobile', 'minimap', 'hud', 'mapscreen',
-      'itemtip', 'inventory', 'stash', 'shop', 'chipshop', 'contracts',
+      'itemtip', 'inventory', 'stash', 'shop', 'chipshop', 'contracts', 'comms',
       'startmenu', 'armory', 'lobby', 'dialogue', 'speech', 'aidebug', 'touch', 'game', 'selftest'
     ];
     var v = window.__build + '.' + Date.now();

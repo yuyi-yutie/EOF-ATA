@@ -21,6 +21,7 @@ const Store = (function () {
       stash: [],
       augments: { armor: 0, vitality: 0, pack: 0, loader: 0 },
       contracts: [],
+      comms: { dailyKey: '', dailyAccepted: {}, npcAccepted: {} },
       stats: {
         runs: 0, extracts: 0, deaths: 0,
         kills: 0, looted: 0, dismantled: 0,
@@ -230,6 +231,23 @@ const Store = (function () {
       }
     }
 
+    /* 联络台：每日任务接取状态 / NPC 固定任务 */
+    const cm = raw.comms && typeof raw.comms === 'object' ? raw.comms : null;
+    data.comms = { dailyKey: '', dailyAccepted: {}, npcAccepted: {} };
+    if (cm) {
+      data.comms.dailyKey = typeof cm.dailyKey === 'string' ? cm.dailyKey.slice(0, 24) : '';
+      if (cm.dailyAccepted && typeof cm.dailyAccepted === 'object') {
+        for (const k in cm.dailyAccepted) {
+          if (cm.dailyAccepted[k]) data.comms.dailyAccepted[String(k).slice(0, 64)] = true;
+        }
+      }
+      if (cm.npcAccepted && typeof cm.npcAccepted === 'object') {
+        for (const k in cm.npcAccepted) {
+          if (cm.npcAccepted[k]) data.comms.npcAccepted[String(k).slice(0, 64)] = true;
+        }
+      }
+    }
+
     data.history = [];
     if (Array.isArray(raw.history)) {
       for (let i = 0; i < raw.history.length && i < 12; i++) {
@@ -312,6 +330,7 @@ const Store = (function () {
         pack: data.augments.pack, loader: data.augments.loader
       },
       contracts: data.contracts,
+      comms: data.comms,
       stats: data.stats,
       history: data.history,
       char: data.char,

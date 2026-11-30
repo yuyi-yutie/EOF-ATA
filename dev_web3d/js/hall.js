@@ -574,6 +574,12 @@ const Hall = (function () {
     return best;
   }
 
+  /* 玩家是否站在中央圆形屏幕（ATA）上 */
+  function inCenter(x, z, margin) {
+    const r = Math.max(0, CENTER_R - (margin || 0));
+    return x * x + z * z <= r * r;
+  }
+
   function deviceName(id) {
     for (let i = 0; i < deviceList.length; i++) {
       if (deviceList[i].id === id) return deviceList[i].name;
@@ -589,6 +595,7 @@ const Hall = (function () {
     drawDynamic: drawDynamic,
     moveCircle: moveCircle,
     nearest: nearest,
+    inCenter: inCenter,
     deviceName: deviceName,
     get devices() { return deviceList; }
   };
