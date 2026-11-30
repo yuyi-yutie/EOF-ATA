@@ -30,7 +30,8 @@
     if (standalone) document.documentElement.classList.add('standalone');
   })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=20261129b17" />
+<link rel="stylesheet" href="css/app.css?v=20261130a1" />
+<link rel="stylesheet" href="css/tech.css?v=20261130a3" />
 </head>
 <body>
 <div id="app">
@@ -217,39 +218,8 @@
         <div class="lobby-msg" id="lobbyMainMsg"></div>
       </div>
 
-      <!-- ---------- 军械库 ---------- -->
-      <div class="tab-pane" id="paneArmory">
-        <div class="pane-head">
-          <div class="pane-title">军械库<span>// ARMORY</span></div>
-          <div class="pane-meta">
-            <span>数据 <b id="armoryBank">0</b> NB</span>
-            <span>仓库武器 <b id="armoryWeaponCount">0</b></span>
-            <span>仓库芯片 <b id="armoryChipCount">0</b></span>
-          </div>
-        </div>
-        <div class="armory-body">
-          <div class="armory-col">
-            <div class="sec-head">配装槽 <em>点击卸下 / 装备</em></div>
-            <div class="armory-slots" id="armorySlots"></div>
-            <div class="sec-head">仓库武器 <em>3×1 · 点击装备到配装槽</em></div>
-            <div class="armory-list" id="armoryWeapons"></div>
-          </div>
-          <div class="armory-col">
-            <div class="sec-head">已装芯片 <em>每把最多 3 个</em></div>
-            <div class="armory-installed" id="armoryInstalled"></div>
-            <div class="sec-head">仓库芯片 <em>点击装入武器</em></div>
-            <div class="armory-list" id="armoryChips"></div>
-          </div>
-          <div class="armory-col">
-            <div class="sec-head">战术道具 <em>Q / E 两个槽位</em></div>
-            <div class="armory-gadgets" id="armoryGadgets"></div>
-            <div class="armory-note">
-              武器与芯片从仓库装备；卸下会放回仓库。战术道具不占仓库格，每局最多携带两个。
-            </div>
-          </div>
-        </div>
-        <div class="pane-msg" id="armoryMsg"></div>
-      </div>
+      <!-- ---------- 军械库：熟练度 / 五系科技树 ---------- -->
+      <div class="tab-pane armory-tech-pane" id="paneArmory"></div>
 
       <!-- ---------- 仓库 ---------- -->
       <div class="tab-pane" id="paneStash">
@@ -274,6 +244,10 @@
                 <button class="lr-all" id="carryAll">全部</button>
               </div>
               <div class="lobby-msg" id="lobbyMsg"></div>
+            </div>
+            <div class="stash-gadget panel-sec">
+              <div class="sec-head">战术道具 <em>Q / E · 点击槽位更换</em></div>
+              <div class="gadget-line" id="stashGadgets"></div>
             </div>
             <div class="stash-grid" id="stashGrid">
               <div class="stash-items" id="stashItems"></div>
@@ -331,34 +305,8 @@
         <div class="pane-msg" id="craftMsg"></div>
       </div>
 
-      <!-- ---------- 补给站 ---------- -->
-      <div class="tab-pane" id="paneShop">
-        <div class="pane-head">
-          <div class="pane-title">躯体打印机<span>// BODY PRINTER</span></div>
-          <div class="pane-meta"><span>数据 <b id="shopBank">0</b> NB</span></div>
-        </div>
-        <div class="shop-body">
-          <div class="shop-col">
-            <div class="sec-head">战术道具 <em>默认全部解锁</em></div>
-            <div class="shop-list" id="shopSupplies"></div>
-            <div class="pane-tip">在军械库选择携带哪两种；局内无法更换。</div>
-            <div class="shop-note">
-              <div class="sec-head">使用方式</div>
-              <div class="rule-list">
-                <div><b>Q / E</b>长按瞄准，松手使用</div>
-                <div><b>数据消耗</b>使用瞬间扣除本局数据</div>
-                <div><b>冷却</b>使用成功后进入该道具冷却</div>
-              </div>
-            </div>
-          </div>
-          <div class="shop-col">
-            <div class="sec-head">永久强化 <em>全部角色生效</em></div>
-            <div class="shop-list" id="shopAugments"></div>
-            <div class="pane-tip">强化永久保留，每级效果叠加。</div>
-          </div>
-        </div>
-        <div class="pane-msg" id="shopMsg"></div>
-      </div>
+      <!-- ---------- 躯体打印机：躯体科技树 ---------- -->
+      <div class="tab-pane printer-tech-pane" id="paneShop"></div>
 
       <!-- ---------- 合约 ---------- -->
       <div class="tab-pane" id="paneContracts">
@@ -472,7 +420,7 @@
               <div class="sec-head" style="margin-top:10px">存档</div>
               <button class="btn danger" id="archiveWipe">清空存档</button>
             </div>
-            <div class="pane-tip">清空后账户、仓库、强化、合约全部回到新档状态。</div>
+            <div class="pane-tip">清空后账户、仓库、熟练度、科技树、强化、合约全部回到新档状态。</div>
           </div>
         </div>
       </div>
@@ -722,7 +670,7 @@
 
 <script>
   window.__errs = [];
-  window.__build = '20261129b17';
+  window.__build = '20261130a3';
   console.info('EOFATA build ' + window.__build);
   document.title = 'EOFATA 3D — End of Future : ATA · ' + window.__build;
   window.addEventListener('error', function (e) {
@@ -734,9 +682,9 @@
   /* 开发页：每次加载给脚本一个唯一查询串，避免 file:// / 静态服务缓存旧 JS。 */
   (function () {
     var files = [
-      'config', 'items', 'grid', 'store', 'mapstore', 'animdata', 'charmodels', 'weaponmodels', 'models', 'weaponview', 'weapondrag',
+      'config', 'items', 'techcatalog', 'mastery', 'grid', 'store', 'mapstore', 'animdata', 'charmodels', 'weaponmodels', 'models', 'weaponview', 'weapondrag',
       'world', 'hangar', 'hall', 'gl', 'asset', 'ui', 'mobile', 'minimap', 'hud', 'mapscreen',
-      'itemtip', 'inventory', 'stash', 'shop', 'chipshop', 'contracts', 'comms',
+      'itemtip', 'inventory', 'stash', 'techtree', 'shop', 'chipshop', 'contracts', 'comms',
       'startmenu', 'armory', 'lobby', 'dialogue', 'speech', 'aidebug', 'touch', 'game', 'selftest'
     ];
     var v = window.__build + '.' + Date.now();

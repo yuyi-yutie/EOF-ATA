@@ -286,7 +286,7 @@ const HUD = (function () {
     if (!el.hpFill) return;
     el.hpFill.style.width = pct(p.hp, p.maxHp) + '%';
     el.shdFill.style.width = pct(p.shield, p.maxShield) + '%';
-    el.staFill.style.width = pct(p.stam, CFG.PLAYER.stam) + '%';
+    el.staFill.style.width = pct(p.stam, p.maxStam || CFG.PLAYER.stam) + '%';
     el.hpNum.textContent = Math.ceil(p.hp);
     el.shdNum.textContent = Math.ceil(p.shield);
   }
@@ -330,6 +330,7 @@ const HUD = (function () {
         '<span class="s-tag">' + w.tag + '</span></div>' +
         '<div class="s-name">' + w.name + '</div>' +
         '<div class="s-ammo"><b data-mag>0</b> / <span data-spare>0</span> 夹</div>' +
+        '<div class="s-ms" data-ms-slot></div>' +
         '<div class="s-chips"><i></i><i></i><i></i></div>';
       d.addEventListener('click', function () { G.switchSlot(s); });
       el.slots.appendChild(d);
@@ -353,6 +354,15 @@ const HUD = (function () {
       const sp = node.querySelector('[data-spare]');
       if (m) m.textContent = p.mags[s] !== undefined ? p.mags[s] : 0;
       if (sp) sp.textContent = p.spares[s] !== undefined ? p.spares[s] : 0;
+      const ms = node.querySelector('[data-ms-slot]');
+      if (ms && typeof Progression !== 'undefined') {
+        const info = Progression.weaponInfo(p.carried[s].weaponId);
+        const sig = info ? (info.level + ':' + Math.round((info.maxed ? 100 : info.pct * 100))) : '';
+        if (ms.dataset.msSig !== sig) {
+          ms.dataset.msSig = sig;
+          ms.innerHTML = Progression.badgeHtml(p.carried[s].weaponId, { mini: true });
+        }
+      }
       const chips = p.carried[s].chips || [];
       const dots = node.querySelectorAll('.s-chips i');
       for (let k = 0; k < dots.length; k++) {
@@ -417,7 +427,8 @@ const HUD = (function () {
           : (poor ? '数据不足' : (aiming ? '瞄准中' : '就绪'));
       }
       const bar = node.querySelector('.g-cdbar');
-      if (bar) bar.style.width = cd > 0 ? (cd / g.cooldown * 100).toFixed(1) + '%' : '0%';
+      const cdMax = (p.gadgetCdMax && p.gadgetCdMax[slot]) || g.cooldown;
+      if (bar) bar.style.width = cd > 0 ? (cd / Math.max(0.1, cdMax) * 100).toFixed(1) + '%' : '0%';
     }
   }
 

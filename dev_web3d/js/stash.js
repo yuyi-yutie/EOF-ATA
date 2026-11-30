@@ -321,6 +321,7 @@ const Stash = (function () {
           : (chip ? '<span class="chip-ico"></span>' : '')) +
         '<span class="sz">' + d.w + '×' + d.h + '</span>' +
         '<span class="nm">' + UI.esc(it.name) + '</span>' +
+        (weapon && typeof Progression !== 'undefined' ? Progression.badgeHtml(it.weaponId, { mini: true }) : '') +
         elementDots(it, false) +
         '<span class="val">' + it.value + '</span>';
       div.addEventListener('click', function (e) {
@@ -365,6 +366,7 @@ const Stash = (function () {
       row.innerHTML =
         '<span class="sr-dot"></span>' +
         '<span class="sr-name">' + UI.esc(it.name) + '</span>' +
+        (weapon && typeof Progression !== 'undefined' ? Progression.badgeHtml(it.weaponId, { compact: true }) : '') +
         '<span class="sr-tier">' + (weapon && wdef ? wdef.tag + ' · 武器' : (chipDef ? t.name + ' · ' + chipDef.desc : t.name)) + '</span>' +
         elementDots(it, true) +
         '<span class="sr-size">' + d.w + '×' + d.h + '</span>' +
@@ -397,7 +399,10 @@ const Stash = (function () {
         '</div>' +
         '<div class="dt-name">' + UI.esc(it.name) + '</div>' +
         '<div class="dt-line"><span>类型</span><b style="color:' + (w.color || '#e8e2d6') + '">' + w.tag + ' · 武器</b></div>' +
-        '<div class="dt-line"><span>弹夹 / 射速</span><b>' + (w.mag || 0) + ' 发 · ' + (w.rate || 0).toFixed(2) + 's</b></div>' +
+        (typeof Progression !== 'undefined' ? Progression.masteryLine(it.weaponId) : '') +
+        '<div class="dt-line"><span>弹夹 / 射速</span><b>' +
+          (typeof Progression !== 'undefined' ? Progression.weaponMag(it.weaponId) : (w.mag || 0)) +
+          ' 发 · ' + (w.rate || 0).toFixed(2) + 's</b></div>' +
         '<div class="dt-line"><span>已装芯片</span><b>' + chips + ' / 3</b></div>' +
         elementLine(it) +
         '<div class="dt-line"><span>数据价值</span><b>' + it.value + ' NB</b></div>' +

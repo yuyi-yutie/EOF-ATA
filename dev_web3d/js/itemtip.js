@@ -47,9 +47,21 @@ const ItemTip = (function () {
   function weaponHtml(item) {
     const w = WEAPONS[item.weaponId] || { name: item.name, tag: '武器', mag: 0, dmg: 0, rate: 0, color: '#9aa4ad' };
     const chips = (item.chips || []).length;
+    let mastery = '';
+    if (typeof Progression !== 'undefined') {
+      const cls = Progression.CLASS_BY_TAG[w.tag];
+      const info = cls ? Progression.weaponLevelInfo(cls.id) : null;
+      if (cls && info) {
+        mastery = '<div class="it-line"><span>武器熟练度</span><b style="color:' + cls.color + '">' +
+          cls.name + ' · Lv.' + info.level + (info.maxed ? ' MAX' : '') + '</b></div>';
+      }
+    }
     return '' +
       '<div class="it-line"><span>武器类型</span><b style="color:' + w.color + '">' + w.tag + ' · ' + w.name + '</b></div>' +
-      '<div class="it-line"><span>弹夹 / 射速</span><b>' + w.mag + ' 发 · ' + (w.rate || 0).toFixed(2) + 's</b></div>' +
+      mastery +
+      '<div class="it-line"><span>弹夹 / 射速</span><b>' +
+        (typeof Progression !== 'undefined' ? Progression.weaponMag(item.weaponId) : w.mag) +
+        ' 发 · ' + (w.rate || 0).toFixed(2) + 's</b></div>' +
       '<div class="it-line"><span>基础伤害</span><b>' + w.dmg + '</b></div>' +
       '<div class="it-line"><span>已装芯片</span><b>' + chips + ' / 3</b></div>';
   }

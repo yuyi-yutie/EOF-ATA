@@ -58,9 +58,10 @@ const Comms = (function () {
           reply: '当然靠谱。上次失败是因为它自己不同意测试方案。'
         },
         {
-          label: '先走了。',
+          label: '离开聊天',
           text: '先走了。',
-          reply: '行，记得下次带点能用的零件回来。'
+          reply: '行，记得下次带点能用的零件回来。',
+          leave: true
         }
       ]
     },
@@ -111,9 +112,10 @@ const Comms = (function () {
           reply: '凶。看见黄色描边别犹豫，他们翻脸比翻箱还快。'
         },
         {
-          label: '先走了。',
+          label: '离开聊天',
           text: '先走了。',
-          reply: '成，活着回来。死了就别浪费我时间。'
+          reply: '成，活着回来。死了就别浪费我时间。',
+          leave: true
         }
       ]
     }
@@ -133,6 +135,11 @@ const Comms = (function () {
   let chats = {};
   let usedReplies = {};
   let chatTimers = [];
+  let chatOpen = {};
+  let leaving = {};
+  let chatEntering = {};
+  let selectedTask = { dicai: '', lunzi: '' };
+  let activePage = '';
 
   function pad2(n) { return n < 10 ? '0' + n : String(n); }
 
@@ -258,6 +265,53 @@ const Comms = (function () {
     '</div>';
   }
 
+  function contactTaskCard(task, accepted, selected) {
+    return '<div class="comms-task-card contact-task' +
+        (accepted ? ' accepted' : ' available') + (selected ? ' selected' : '') + '"' +
+        ' role="button" tabindex="0" data-task-id="' + UI.esc(task.id) + '">' +
+      '<div class="ct-top">' +
+        '<span class="ct-source ' + UI.esc(task.source) + '">' + UI.esc(sourceText(task)) + '</span>' +
+        '<span class="ct-title">' + UI.esc(task.title) + '</span>' +
+        '<span class="ct-reward">' + UI.fmt(task.reward) + ' NB</span>' +
+      '</div>' +
+      '<div class="ct-desc">' + UI.esc(task.desc) + '</div>' +
+      '<div class="ct-foot">' +
+        '<span class="ct-state">' + (accepted ? '已接取 · 进行中' : '可接取') + '</span>' +
+        '<span class="ct-open">查看详情 →</span>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function taskDetailHtml(id) {
+    const list = npcTasks(id);
+    let task = null;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].id === selectedTask[id]) { task = list[i]; break; }
+    }
+    if (!task) {
+      return '<div class="comms-task-detail empty">' +
+        '<div class="detail-kicker">任务详情</div>' +
+        '<p>点击左侧任意任务，在这里查看完整说明、奖励和接取状态。</p>' +
+      '</div>';
+    }
+    const accepted = !!state().npcAccepted[task.id];
+    return '<div class="comms-task-detail">' +
+      '<span class="ct-source ' + UI.esc(task.source) + '">' + UI.esc(sourceText(task)) + '</span>' +
+      '<h3>' + UI.esc(task.title) + '</h3>' +
+      '<div class="ct-detail-reward">' + UI.fmt(task.reward) + ' <em>NB</em></div>' +
+      '<p>' + UI.esc(task.desc) + '</p>' +
+      '<div class="ct-detail-meta">' +
+        '<span>状态</span><b class="' + (accepted ? 'done' : '') + '">' +
+          (accepted ? '已接取 · 进行中' : '可接取') +
+        '</b>' +
+      '</div>' +
+      (accepted
+        ? '<div class="ct-detail-note">这条任务已经在你的任务板里。</div>'
+        : '<button class="comms-enter-chat" type="button" data-accept="' + UI.esc(task.id) + '">接取任务</button>') +
+      '<div class="pane-tip">当前为占位任务，接取后只记录状态，暂不接入战斗进度。</div>' +
+    '</div>';
+  }
+
   function bindAcceptButtons(root) {
     if (!root) return;
     const buttons = root.querySelectorAll('[data-accept]');
@@ -321,26 +375,81 @@ const Comms = (function () {
     setTxt('commsDailyAccepted', dailyAccepted + ' / 3');
   }
 
+  /* NPC 开场白也先显示「...」，逐条变成正式对话 */
+  function addGreeting(npc, index, skipRender) {
+    if (!chatOpen[npc.id] || index >= npc.greeting.length) return;
+    if (!chats[npc.id]) chats[npc.id] = [];
+    const pending = { from: 'npc', text: '...', typing: true };
+    chats[npc.id].push(pending);
+    if (!skipRender) renderContact(npc.id);
+
+    const wait = 900 + Math.min(500, npc.greeting[index].length * 12);
+    const timer = setTimeout(function () {
+      chatTimers = chatTimers.filter(function (t) { return t !== timer; });
+      if (!chatOpen[npc.id] || chats[npc.id].indexOf(pending) < 0) return;
+      pending.typing = false;
+      pending.text = npc.greeting[index];
+      pending.fresh = true;
+      /* 下一条开场白立刻接上「...」，避免中间闪现待选气泡 */
+      if (index + 1 < npc.greeting.length) addGreeting(npc, index + 1, true);
+      renderContact(npc.id);
+      pending.fresh = false;
+    }, wait);
+    chatTimers.push(timer);
+  }
+
   function seedChat(npc) {
     if (!npc) return;
     if (chats[npc.id] && chats[npc.id].length) return;
-    chats[npc.id] = npc.greeting.map(function (text) {
-      return { from: 'npc', text: text };
-    });
+    chats[npc.id] = [];
+    addGreeting(npc, 0, true);
+  }
+
+  function cancelTimers() {
+    for (let i = 0; i < chatTimers.length; i++) clearTimeout(chatTimers[i]);
+    chatTimers = [];
+  }
+
+  function resetChatFor(id) {
+    cancelTimers();
+    chats[id] = [];
+    usedReplies[id] = {};
+    leaving[id] = false;
+    chatOpen[id] = false;
+    chatEntering[id] = false;
   }
 
   /* 聊天记录不写入存档：关闭 / 重新打开联络台时清空 */
   function resetChats() {
-    for (let i = 0; i < chatTimers.length; i++) clearTimeout(chatTimers[i]);
-    chatTimers = [];
+    cancelTimers();
     chats = {};
     usedReplies = {};
+    chatOpen = {};
+    leaving = {};
+    chatEntering = {};
+    selectedTask = { dicai: '', lunzi: '' };
+    activePage = '';
+  }
+
+  /* 从人物任务页进入全屏聊天：每次进入都重新开始 */
+  function openChat(id) {
+    if (!NPCS[id]) return;
+    resetChatFor(id);
+    chatOpen[id] = true;
+    chatEntering[id] = true;
+    renderContact(id);
+  }
+
+  /* 离开聊天：回到该人物的固定任务页，并清空本轮对话 */
+  function leaveChat(id) {
+    resetChatFor(id);
+    renderContact(id);
   }
 
   function chatMessage(npc, msg) {
     const you = msg.from === 'you';
     const cls = 'ata-dialogue chat-dialogue ' + (you ? 'player-dialogue' : 'npc-dialogue') +
-      (msg.typing ? ' typing' : '');
+      (msg.typing ? ' typing' : '') + (msg.fresh ? ' fresh' : '');
     const mark = you ? '你' : npc.mark;
     const speaker = you ? 'YOU' : npc.name;
     return '<div class="' + cls + '">' +
@@ -359,64 +468,107 @@ const Comms = (function () {
     const npc = NPCS[id];
     const pane = UI.$('paneComms' + id.charAt(0).toUpperCase() + id.slice(1));
     if (!npc || !pane) return;
-    seedChat(npc);
     const s = state();
-    const chat = chats[id] || [];
-    const used = usedReplies[id] || {};
-    const typing = chat.some(function (m) { return m.typing; });
     const tasks = npcTasks(id);
     const accepted = tasks.filter(function (t) { return !!s.npcAccepted[t.id]; }).length;
-    const pendingOptions = npc.replies.map(function (q, i) {
-      return { q: q, i: i };
-    }).filter(function (item) { return !used[item.i]; });
-    const pendingHtml = (!typing && pendingOptions.length)
-      ? '<div class="ata-dialogue chat-dialogue player-dialogue pending-options">' +
-          '<div class="ata-dialogue-box">' +
-            '<div class="ata-dialogue-head">' +
-              '<span class="ata-dialogue-mark">你</span>' +
-              '<span class="ata-dialogue-speaker">YOU</span>' +
-              '<span class="ata-dialogue-tag">// 点击序号发送</span>' +
+    const inChat = !!chatOpen[id];
+    let bodyHtml = '';
+
+    if (inChat) {
+      seedChat(npc);
+      const chat = chats[id] || [];
+      const used = usedReplies[id] || {};
+      const typing = chat.some(function (m) { return m.typing; });
+      const isLeaving = !!leaving[id];
+      const pendingOptions = npc.replies.map(function (q, i) {
+        return { q: q, i: i };
+      }).filter(function (item) { return !used[item.i]; });
+      const pendingHtml = (!typing && !isLeaving && pendingOptions.length)
+        ? '<div class="ata-dialogue chat-dialogue player-dialogue pending-options">' +
+            '<div class="ata-dialogue-box">' +
+              '<div class="ata-dialogue-head">' +
+                '<span class="ata-dialogue-mark">你</span>' +
+                '<span class="ata-dialogue-speaker">YOU</span>' +
+                '<span class="ata-dialogue-tag">// 点击序号发送</span>' +
+              '</div>' +
+              '<div class="pd-options">' +
+                pendingOptions.map(function (item, n) {
+                  return '<button class="pd-option" type="button" data-reply="' + item.i + '">' +
+                    '<span class="pd-num">' + (n + 1) + '</span>' +
+                    '<span class="pd-label">' + UI.esc(item.q.label) + '</span>' +
+                  '</button>';
+                }).join('') +
+              '</div>' +
             '</div>' +
-            '<div class="pd-options">' +
-              pendingOptions.map(function (item, n) {
-                return '<button class="pd-option" type="button" data-reply="' + item.i + '">' +
-                  '<span class="pd-num">' + (n + 1) + '</span>' +
-                  '<span class="pd-label">' + UI.esc(item.q.label) + '</span>' +
-                '</button>';
-              }).join('') +
+          '</div>'
+        : (isLeaving
+          ? '<div class="chat-done">正在离开聊天…</div>'
+          : (!typing && !pendingOptions.length
+            ? '<div class="chat-done">本轮能问的都问完了，先这样吧。</div>'
+            : ''));
+
+      bodyHtml =
+        '<div class="comms-contact-body chat-mode">' +
+          '<div class="comms-chat comms-chat-full">' +
+            '<div class="chat-head">' +
+              '<span>私聊 / ' + UI.esc(npc.name) + '</span>' +
+              '<em>选择「离开聊天」返回任务页</em>' +
+            '</div>' +
+            '<div class="chat-log" data-chat="' + id + '">' +
+              chat.map(function (m) { return chatMessage(npc, m); }).join('') +
+              pendingHtml +
             '</div>' +
           '</div>' +
-        '</div>'
-      : (!typing && !pendingOptions.length
-        ? '<div class="chat-done">本轮能问的都问完了，先这样吧。</div>'
-        : '');
+        '</div>';
+    } else {
+      bodyHtml =
+        '<div class="comms-contact-body">' +
+          '<div class="comms-contact-tasks">' +
+            '<div class="sec-head">固定任务 <em>' + accepted + ' / ' + tasks.length + '</em></div>' +
+            (tasks.map(function (t) {
+              return contactTaskCard(t, !!s.npcAccepted[t.id], selectedTask[id] === t.id);
+            }).join('')) +
+          '</div>' +
+          taskDetailHtml(id) +
+        '</div>';
+    }
 
+    const entering = !!chatEntering[id];
     pane.innerHTML =
-      '<div class="comms-contact">' +
+      '<div class="comms-contact' + (inChat ? ' chat-open' : '') + (entering ? ' chat-enter' : '') + '">' +
         '<div class="comms-profile">' +
           '<span class="comms-avatar" style="--cc:' + npc.color + '">' + UI.esc(npc.mark) + '</span>' +
           '<div class="comms-profile-main">' +
             '<b>' + UI.esc(npc.name) + '</b>' +
             '<em>' + UI.esc(npc.role) + ' · 在线</em>' +
           '</div>' +
-          '<span class="comms-profile-tag">固定任务线 · ' + accepted + ' / ' + tasks.length + ' 已接取</span>' +
+          '<span class="comms-profile-tag">' +
+            (inChat ? '私聊中' : '固定任务线 · ' + accepted + ' / ' + tasks.length + ' 已接取') +
+          '</span>' +
+          (inChat ? '' :
+            '<button type="button" class="comms-enter-chat profile-chat-btn" data-enter-chat="' + id + '">进入聊天 →</button>') +
         '</div>' +
-        '<div class="comms-contact-body">' +
-          '<div class="comms-contact-tasks">' +
-            '<div class="sec-head">固定任务 <em>' + accepted + ' / ' + tasks.length + '</em></div>' +
-            (tasks.map(function (t) { return taskCard(t, !!s.npcAccepted[t.id]); }).join('')) +
-          '</div>' +
-          '<div class="comms-chat">' +
-            '<div class="chat-head"><span>私聊 / ' + UI.esc(npc.name) + '</span><em>端到端加密</em></div>' +
-            '<div class="chat-log" data-chat="' + id + '">' +
-              chat.map(function (m) { return chatMessage(npc, m); }).join('') +
-              pendingHtml +
-            '</div>' +
-          '</div>' +
-        '</div>' +
+        bodyHtml +
       '</div>';
+    if (entering) chatEntering[id] = false;
 
     bindAcceptButtons(pane);
+    const enter = pane.querySelector('[data-enter-chat]');
+    if (enter) enter.addEventListener('click', function () { openChat(id); });
+    const taskCards = pane.querySelectorAll('[data-task-id]');
+    for (let i = 0; i < taskCards.length; i++) {
+      const card = taskCards[i];
+      card.addEventListener('click', function () {
+        selectedTask[id] = card.getAttribute('data-task-id');
+        renderContact(id);
+      });
+      card.addEventListener('keydown', function (e) {
+        if (e.code === 'Enter' || e.code === 'Space') {
+          e.preventDefault();
+          card.click();
+        }
+      });
+    }
     const replyButtons = pane.querySelectorAll('[data-reply]');
     for (let i = 0; i < replyButtons.length; i++) {
       const b = replyButtons[i];
@@ -424,7 +576,7 @@ const Comms = (function () {
         sendReply(id, parseInt(b.getAttribute('data-reply'), 10));
       });
     }
-    scrollChat(id);
+    if (inChat) scrollChat(id);
   }
 
   function scrollChat(id) {
@@ -436,7 +588,7 @@ const Comms = (function () {
 
   function sendReply(id, index) {
     const npc = NPCS[id];
-    if (!npc || !npc.replies[index]) return;
+    if (!npc || !npc.replies[index] || !chatOpen[id]) return;
     if (!chats[id]) chats[id] = [];
     const list = chats[id];
     if (list.some(function (m) { return m.typing; })) return;
@@ -445,10 +597,13 @@ const Comms = (function () {
     used[index] = true;
 
     const q = npc.replies[index];
-    list.push({ from: 'you', text: q.text });
+    if (q.leave) leaving[id] = true;
+    list.push({ from: 'you', text: q.text, fresh: true });
     const pending = { from: 'npc', text: '...', typing: true };
     list.push(pending);
     renderContact(id);
+    /* fresh 只用于这次插入的气泡，后续重绘不再重播进入动画 */
+    for (let i = 0; i < list.length; i++) list[i].fresh = false;
 
     const wait = 1050 + Math.min(750, q.reply.length * 18);
     const timer = setTimeout(function () {
@@ -456,15 +611,35 @@ const Comms = (function () {
       if (chats[id] && chats[id].indexOf(pending) >= 0) {
         pending.typing = false;
         pending.text = q.reply;
+        pending.fresh = true;
         renderContact(id);
+        pending.fresh = false;
+        if (q.leave) {
+          const leaveTimer = setTimeout(function () {
+            chatTimers = chatTimers.filter(function (t) { return t !== leaveTimer; });
+            if (chatOpen[id]) leaveChat(id);
+          }, 1300);
+          chatTimers.push(leaveTimer);
+        }
       }
     }, wait);
     chatTimers.push(timer);
   }
 
+  function contactIdOf(name) {
+    if (name === 'commsDicai') return 'dicai';
+    if (name === 'commsLunzi') return 'lunzi';
+    return '';
+  }
+
   function showPage(name) {
-    if (name === 'commsDicai') scrollChat('dicai');
-    else if (name === 'commsLunzi') scrollChat('lunzi');
+    const prevId = contactIdOf(activePage);
+    if (prevId && activePage !== name && chatOpen[prevId]) {
+      resetChatFor(prevId);
+    }
+    activePage = name;
+    const id = contactIdOf(name);
+    if (id) scrollChat(id);
   }
 
   function refresh() {

@@ -26,7 +26,7 @@ const Lobby = (function () {
     { id: 'home', name: '机库' },
     { id: 'stash', name: '仓库' },
     { id: 'craft', name: '制造' },
-    { id: 'shop', name: '补给站' },
+    { id: 'shop', name: '躯体打印机' },
     { id: 'contracts', name: '合约' },
     { id: 'archive', name: '档案' }
   ];
@@ -43,6 +43,7 @@ const Lobby = (function () {
   let msgTimer = 0;
   let chipDrag = null, chipGhost = null, chipDragMovedAt = 0;
   let deviceKind = '';
+  let deviceCloseTimer = 0;
 
   const DEVICES = {
     armory: { title: '军械库', kicker: '// ARMORY', tab: 'armory' },
@@ -62,6 +63,7 @@ const Lobby = (function () {
     el.charName = UI.$('lobbyCharName');
     el.load = UI.$('lobbyLoad');
     el.gadgets = UI.$('lobbyGadgets');
+    el.stashGadgets = UI.$('stashGadgets');
     el.carry = UI.$('lobbyCarry');
     el.carryMax = UI.$('lobbyCarryMax');
     el.cost = UI.$('lobbyCost');
@@ -557,7 +559,10 @@ const Lobby = (function () {
     if (name === 'craft') ChipShop.refresh();
     if (name === 'shop') Shop.refresh();
     if (name === 'contracts') Contracts.refresh();
-    if (name === 'archive') renderArchive();
+    if (name === 'archive') {
+      renderArchive();
+      if (typeof Comms !== 'undefined' && Comms.showPage) Comms.showPage('archive');
+    }
     if (name === 'commsTasks' || name === 'commsDicai' || name === 'commsLunzi') {
       if (typeof Comms !== 'undefined') {
         Comms.refresh();
@@ -625,13 +630,16 @@ const Lobby = (function () {
   function openDevice(kind) {
     const def = DEVICES[kind];
     if (!def) return;
+    clearTimeout(deviceCloseTimer);
+    deviceCloseTimer = 0;
     /* 每次重新打开联络台：清空上一轮聊天，不再恢复记录 */
     if (kind === 'comms' && typeof Comms !== 'undefined' && Comms.resetChats) Comms.resetChats();
     deviceKind = kind;
-    el.root.classList.remove('hidden');
+    el.root.classList.remove('hidden', 'device-closing');
     el.root.classList.add('device-mode');
-    el.root.classList.remove('device-teleporter', 'device-printer');
+    el.root.classList.remove('device-teleporter', 'device-printer', 'device-tech');
     el.root.classList.toggle('device-comms', kind === 'comms');
+    el.root.classList.toggle('device-tech', kind === 'armory' || kind === 'printer');
     if (def.cls) el.root.classList.add(def.cls);
     if (el.deviceBar) el.deviceBar.classList.remove('hidden');
     if (el.deviceTitle) el.deviceTitle.textContent = def.title;
@@ -646,6 +654,20 @@ const Lobby = (function () {
           b.addEventListener('click', function () { setTab(pair[0]); });
           el.deviceSubtabs.appendChild(b);
         });
+      } else if (kind === 'armory') {
+        const views = [['overview', '熟练度']];
+        Progression.WEAPON_CLASS_DEFS.forEach(function (c) { views.push([c.id, c.name]); });
+        views.forEach(function (pair) {
+          const b = UI.el('button', 'device-subtab armory-tab', pair[1]);
+          b.type = 'button';
+          b.dataset.armoryTab = pair[0];
+          b.addEventListener('click', function () {
+            if (typeof Armory !== 'undefined') Armory.setView(pair[0]);
+            refreshDeviceSubtabs();
+          });
+          el.deviceSubtabs.appendChild(b);
+        });
+        if (typeof Armory !== 'undefined') Armory.setView('overview');
       }
     }
     setTab(def.tab);
@@ -662,21 +684,38 @@ const Lobby = (function () {
     refreshDeviceSubtabs();
   }
 
-  function closeDevice() {
+  function closeDevice(instant) {
     if (deviceKind === 'comms' && typeof Comms !== 'undefined' && Comms.resetChats) Comms.resetChats();
     deviceKind = '';
     if (!el.root) return;
-    el.root.classList.add('hidden');
-    el.root.classList.remove('device-mode', 'device-teleporter', 'device-printer', 'device-comms', 'pane-mode');
-    if (el.deviceBar) el.deviceBar.classList.add('hidden');
-    if (el.deviceSubtabs) el.deviceSubtabs.innerHTML = '';
+    clearTimeout(deviceCloseTimer);
+    const finish = function () {
+      deviceCloseTimer = 0;
+      el.root.classList.add('hidden');
+      el.root.classList.remove('device-mode', 'device-teleporter', 'device-printer', 'device-tech', 'device-comms', 'pane-mode', 'device-closing');
+      if (el.deviceBar) el.deviceBar.classList.add('hidden');
+      if (el.deviceSubtabs) el.deviceSubtabs.innerHTML = '';
+    };
+    if (instant) { finish(); return; }
+    el.root.classList.add('device-closing');
+    deviceCloseTimer = setTimeout(finish, 230);
   }
 
   function refreshDeviceSubtabs() {
-    if (!el.deviceSubtabs || deviceKind !== 'comms') return;
-    const buttons = el.deviceSubtabs.querySelectorAll('[data-device-tab]');
-    for (let i = 0; i < buttons.length; i++) {
-      buttons[i].classList.toggle('on', buttons[i].dataset.deviceTab === tab);
+    if (!el.deviceSubtabs) return;
+    if (deviceKind === 'comms') {
+      const buttons = el.deviceSubtabs.querySelectorAll('[data-device-tab]');
+      for (let i = 0; i < buttons.length; i++) {
+        buttons[i].classList.toggle('on', buttons[i].dataset.deviceTab === tab);
+      }
+      return;
+    }
+    if (deviceKind === 'armory' && typeof Armory !== 'undefined') {
+      const current = Armory.view();
+      const buttons = el.deviceSubtabs.querySelectorAll('[data-armory-tab]');
+      for (let i = 0; i < buttons.length; i++) {
+        buttons[i].classList.toggle('on', buttons[i].dataset.armoryTab === current);
+      }
     }
   }
 
@@ -797,6 +836,7 @@ const Lobby = (function () {
               '<div class="lr-main">' +
                 '<span class="lr-tag">' + w.tag + '</span>' +
                 '<span class="lr-name">' + w.name + '</span>' +
+                (typeof Progression !== 'undefined' ? Progression.badgeHtml(wi, { compact: true }) : '') +
                 '<button class="lr-unequip" data-unequip>卸下</button>' +
                 '<button class="lr-btn" data-a="-">−</button>' +
                 '<span class="lr-num">' + n + '</span>' +
@@ -886,6 +926,7 @@ const Lobby = (function () {
         '<span class="sr-slot">' + (slot + 1) + '</span>' +
         '<span class="sr-art">' + (typeof WeaponView !== 'undefined' ? WeaponView.svg(item.weaponId) : '') + '</span>' +
         '<span class="sr-w">' + w.name + '</span>' +
+        (typeof Progression !== 'undefined' ? Progression.badgeHtml(item.weaponId, { compact: true }) : '') +
         '<span class="sr-c">芯 ' + chips.length + '/3</span>' +
       '</div>';
     }
@@ -895,10 +936,10 @@ const Lobby = (function () {
   /* ---------------- 战术道具配置 ---------------- */
   const GADGET_KEYS = ['Q', 'E'];
 
-  function renderGadgets() {
-    if (!el.gadgets) return;
+  function renderGadgetInto(box) {
+    if (!box) return;
     const list = Store.loadout().gadgets || [null, null];
-    el.gadgets.innerHTML = '';
+    box.innerHTML = '';
     for (let slot = 0; slot < 2; slot++) {
       const id = list[slot];
       const g = id ? GADGET_BY_ID[id] : null;
@@ -923,9 +964,14 @@ const Lobby = (function () {
           refresh();
         });
       })(slot);
-      el.gadgets.appendChild(b);
+      box.appendChild(b);
     }
-    if (gadgetPick >= 0) el.gadgets.appendChild(buildGadgetPicker(gadgetPick));
+    if (gadgetPick >= 0) box.appendChild(buildGadgetPicker(gadgetPick));
+  }
+
+  function renderGadgets() {
+    renderGadgetInto(el.gadgets);
+    renderGadgetInto(el.stashGadgets);
   }
 
   function buildGadgetPicker(slot) {
@@ -1318,6 +1364,7 @@ const Lobby = (function () {
     init: init, show: show, hide: hide, refresh: refresh, refreshBank: refreshBank,
     setTab: setTab, launch: launch, reloadFromSave: reloadFromSave,
     openDevice: openDevice, closeDevice: closeDevice,
+    refreshDeviceSubtabs: refreshDeviceSubtabs,
     isDeviceOpen: function () { return !!deviceKind; },
     get device() { return deviceKind; },
     get picked() {

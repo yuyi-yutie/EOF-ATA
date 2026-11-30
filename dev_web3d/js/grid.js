@@ -8,8 +8,14 @@
 
 const Grid = (function () {
   function dims(it, rot) {
+    /* 已装备武器 / 芯片在配装槽里不保存网格尺寸，给一个只读兜底 */
+    let w = it.w, h = it.h;
+    if (!w || !h) {
+      if (it.kind === 'weapon') { w = 3; h = 1; }
+      else { w = 1; h = 1; }
+    }
     const r = (rot === undefined ? it.rot : rot) ? 1 : 0;
-    return r ? { w: it.h, h: it.w } : { w: it.w, h: it.h };
+    return r ? { w: h, h: w } : { w: w, h: h };
   }
 
   function fits(items, it, x, y, rot, cols, rows, ignore) {

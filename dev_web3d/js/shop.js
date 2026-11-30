@@ -1,99 +1,63 @@
 'use strict';
 
 /* ============================================================
-   补给站（大厅内页）
-   - 战术道具：全部默认解锁，在机库配置；这里展示数据消耗 / 冷却
-   - 永久强化：护盾、生命、背包、装填，用数据逐级解锁
+   躯体打印机 —— 躯体熟练度 + 躯体科技树
+   - 跑动 / 制造 / 分解 / 使用道具 / 开枪 / 撤离都会累积躯体经验
+   - 科技树节点提供生命、护盾、耐力、移动、搜刮等永久增益
    ============================================================ */
 
 const Shop = (function () {
   const el = {};
-  let msgTimer = 0;
 
   function init() {
     el.root = UI.$('paneShop');
-    el.bank = UI.$('shopBank');
-    el.supplies = UI.$('shopSupplies');
-    el.augments = UI.$('shopAugments');
-    el.msg = UI.$('shopMsg');
+    if (el.root) el.root.classList.add('printer-tech-pane');
   }
 
-  function renderGadgets() {
-    el.supplies.innerHTML = '';
-    for (let i = 0; i < GADGETS.length; i++) {
-      const g = GADGETS[i];
-      const row = UI.el('div', 'shop-card');
-      row.style.setProperty('--sc', g.color);
-      row.innerHTML =
-        '<div class="sc-head">' +
-          '<span class="sc-name">' + g.name + '</span>' +
-          '<span class="sc-tag">' + g.tag + ' · 已解锁</span>' +
-        '</div>' +
-        '<div class="sc-desc">' + g.desc + '</div>' +
-        '<div class="sc-foot">' +
-          '<span class="sc-price">使用 ' + g.cost + ' <em>NB</em></span>' +
-          '<span class="sc-cd">冷却 ' + g.cooldown + 's</span>' +
-        '</div>';
-      el.supplies.appendChild(row);
+  function branchSummary() {
+    const list = Progression.bodyOverview().branches;
+    let html = '';
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      const pct = b.total ? (b.active / b.total) * 100 : 0;
+      html += '<div class="body-branch-chip" style="--bc:' + b.def.color + '">' +
+        '<span class="bbc-name">' + b.def.name + '</span>' +
+        '<span class="bbc-bar"><i style="width:' + pct.toFixed(0) + '%"></i></span>' +
+        '<span class="bbc-count">' + b.active + '/' + b.total + '</span>' +
+      '</div>';
     }
+    return html;
   }
 
-  function renderAugments() {
-    const bank = Store.bank();
-    el.augments.innerHTML = '';
-    for (let i = 0; i < AUGMENTS.length; i++) {
-      const a = AUGMENTS[i];
-      const lv = Store.aug(a.id);
-      const maxed = lv >= a.max;
-      const cost = maxed ? 0 : a.costs[lv];
-      const poor = !maxed && bank < cost;
-      const row = UI.el('div', 'shop-card aug' + (maxed ? ' maxed' : '') + (poor ? ' dis' : ''));
-      row.style.setProperty('--sc', a.color);
-      let pips = '';
-      for (let k = 0; k < a.max; k++) pips += '<i class="' + (k < lv ? 'on' : '') + '"></i>';
-      row.innerHTML =
-        '<div class="sc-head">' +
-          '<span class="sc-name">' + a.name + '</span>' +
-          '<span class="sc-tag">' + a.tag + ' · Lv.' + lv + '/' + a.max + '</span>' +
+  function render() {
+    if (!el.root) return;
+    el.root.innerHTML =
+      '<div class="printer-wrap tech-view">' +
+        '<div class="printer-strip">' +
+          '<div class="ps-branches">' + branchSummary() + '</div>' +
+          '<div class="ps-rules">' +
+            '<span>跑动 <b>1 / m</b></span><span>射击 <b>0.6 / 发</b></span>' +
+            '<span>制造 / 压弹 <b>20</b></span><span>分解 <b>15 / 件</b></span>' +
+            '<span>道具 <b>20</b></span><span>撤离 <b>300</b></span>' +
+          '</div>' +
+          (Progression.usingDesign && Progression.usingDesign() ? '<span class="tech-design-live">设计稿已接入</span>' : '') +
+          '<button type="button" class="tech-editor-link" id="printerTechEditor">科技树编辑器</button>' +
         '</div>' +
-        '<div class="sc-desc">' + a.desc + ' <b>' + a.value(lv) + '</b></div>' +
-        '<div class="sc-pips">' + pips + '</div>' +
-        '<div class="sc-foot">' +
-          '<span class="sc-price">' + (maxed ? 'MAX' : cost + ' <em>NB</em>') + '</span>' +
-          '<button class="btn-mini">' + (maxed ? '已满级' : '强化') + '</button>' +
-        '</div>';
-      const btn = row.querySelector('button');
-      if (maxed) btn.disabled = true;
-      btn.addEventListener('click', function () { buyAugment(a); });
-      el.augments.appendChild(row);
-    }
-  }
-
-  function buyAugment(a) {
-    const lv = Store.aug(a.id);
-    const r = Store.buyAugment(a.id);
-    if (!r.ok) { msg(r.msg, true); return; }
-    msg(r.msg + ' · 数据 -' + a.costs[lv]);
-    refresh();
-    Lobby.refreshBank();
-  }
-
-  function msg(text, bad) {
-    if (!el.msg) return;
-    el.msg.textContent = text;
-    el.msg.className = 'shop-msg' + (bad ? ' bad' : '');
-    clearTimeout(msgTimer);
-    msgTimer = setTimeout(function () {
-      el.msg.textContent = '';
-      el.msg.className = 'shop-msg';
-    }, 1900);
+        '<div class="tree-host" data-tree-host></div>' +
+      '</div>';
+    const editorBtn = el.root.querySelector('#printerTechEditor');
+    if (editorBtn) editorBtn.addEventListener('click', function () {
+      window.open('techtree_editor.html', '_blank', 'noopener');
+    });
+    TechTree.body(el.root.querySelector('[data-tree-host]'));
   }
 
   function refresh() {
     if (!el.root) return;
-    el.bank.textContent = UI.fmt(Store.bank());
-    renderGadgets();
-    renderAugments();
+    el.root.classList.remove('view-in');
+    void el.root.offsetWidth;
+    el.root.classList.add('view-in');
+    render();
   }
 
   return { init: init, refresh: refresh };

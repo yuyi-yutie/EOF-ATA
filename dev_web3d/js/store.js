@@ -8,16 +8,24 @@
 
 const Store = (function () {
   const KEY = 'eofata3d.save.v1';
-  const SAVE_VERSION = 8;
+  const SAVE_VERSION = 9;
   const CHAR_COUNT = 12;
+  const MASTERY_CLASS_IDS = ['acoustic', 'optical', 'thermal', 'kinetic', 'voltaic'];
 
   const data = defaults();
+
+  function defaultMastery() {
+    const weapons = {};
+    MASTERY_CLASS_IDS.forEach(function (id) { weapons[id] = { xp: 0 }; });
+    return { weapons: weapons, body: { xp: 0 }, tech: {} };
+  }
 
   function defaults() {
     return {
       version: SAVE_VERSION,
       bank: CFG.START_BANK,
       elements: ITEMS.fullElementPool(CFG.START_ELEMENTS),
+      mastery: defaultMastery(),
       stash: [],
       augments: { armor: 0, vitality: 0, pack: 0, loader: 0 },
       contracts: [],
@@ -167,6 +175,28 @@ const Store = (function () {
     return out;
   }
 
+  function sanitizeMastery(raw) {
+    const out = defaultMastery();
+    if (!raw || typeof raw !== 'object') return out;
+    const ws = raw.weapons && typeof raw.weapons === 'object' ? raw.weapons : {};
+    MASTERY_CLASS_IDS.forEach(function (id) {
+      const rec = ws[id];
+      const xp = rec && isFinite(Number(rec.xp)) ? Number(rec.xp) : 0;
+      out.weapons[id].xp = Math.max(0, Math.min(9999999, xp));
+    });
+    const bodyXp = raw.body && isFinite(Number(raw.body.xp)) ? Number(raw.body.xp) : 0;
+    out.body.xp = Math.max(0, Math.min(9999999, bodyXp));
+    if (raw.tech && typeof raw.tech === 'object') {
+      let n = 0;
+      for (const id in raw.tech) {
+        if (!raw.tech[id]) continue;
+        if (n++ >= 256) break;
+        out.tech[String(id).slice(0, 64)] = true;
+      }
+    }
+    return out;
+  }
+
   function equippedWeapon(slot) { return data.loadout.weapons[slot] || null; }
   function equippedByWeaponId(wi) {
     const list = data.loadout.weapons;
@@ -186,6 +216,7 @@ const Store = (function () {
 
     data.bank = Math.max(0, num(raw.bank, CFG.START_BANK));
     data.elements = ITEMS.elementPool(raw.elements);
+    data.mastery = sanitizeMastery(raw.mastery);
     /* v8：旧档如果还没有任何元素库存，补发一次新档初始元素，避免旧存档无法制造 */
     if ((!raw.version || raw.version < 8) && ITEMS.elementTotal(data.elements) === 0) {
       data.elements = ITEMS.fullElementPool(CFG.START_ELEMENTS);
@@ -304,6 +335,18 @@ const Store = (function () {
       version: SAVE_VERSION,
       bank: Math.round(data.bank),
       elements: ITEMS.elementPool(data.elements),
+      mastery: {
+        weapons: (function () {
+          const ws = {};
+          MASTERY_CLASS_IDS.forEach(function (id) {
+            const rec = data.mastery.weapons[id];
+            ws[id] = { xp: Math.max(0, Math.round((rec ? rec.xp : 0) * 10) / 10) };
+          });
+          return ws;
+        })(),
+        body: { xp: Math.max(0, Math.round(data.mastery.body.xp * 10) / 10) },
+        tech: data.mastery.tech
+      },
       stash: data.stash.map(function (it) {
         const o = {
           kind: it.kind || 'material',
@@ -381,6 +424,29 @@ const Store = (function () {
     return true;
   }
 
+  /* ---------------- 熟练度 / 科技树 ---------------- */
+  function mastery() { return data.mastery; }
+
+  function addMasteryXp(kind, id, amount) {
+    const n = Math.max(0, Number(amount) || 0);
+    if (!(n > 0)) return 0;
+    if (kind === 'body') {
+      data.mastery.body.xp = Math.min(9999999, data.mastery.body.xp + n);
+    } else {
+      const rec = data.mastery.weapons[id] || (data.mastery.weapons[id] = { xp: 0 });
+      rec.xp = Math.min(9999999, rec.xp + n);
+    }
+    save();
+    return n;
+  }
+
+  function unlockTech(id) {
+    if (!id) return false;
+    data.mastery.tech[String(id)] = true;
+    save();
+    return true;
+  }
+
   /* ---------------- 仓库 ---------------- */
   function stashAdd(item) {
     const it = Grid.cloneItem(item);
@@ -428,11 +494,13 @@ const Store = (function () {
 
   function stashDismantle(it) {
     if (!stashRemove(it)) return 0;
-    const v = Math.max(0, it.value || 0);
+    let v = Math.max(0, it.value || 0);
+    if (typeof Progression !== 'undefined') v = Math.round(v * Progression.bodyDismantleMul());
     addBank(v);
     addElements(it.elements);
     data.stats.dismantled += v;
     save();
+    if (typeof Progression !== 'undefined') Progression.awardBodyGlobal('dismantle', 1);
     return v;
   }
 
@@ -440,10 +508,11 @@ const Store = (function () {
     let sum = 0;
     const keep = [];
     const gainedElements = {};
+    const dm = typeof Progression !== 'undefined' ? Progression.bodyDismantleMul() : 1;
     for (let i = 0; i < data.stash.length; i++) {
       const it = data.stash[i];
       if (it.kind === 'weapon') { keep.push(it); continue; }
-      sum += Math.max(0, it.value || 0);
+      sum += Math.round(Math.max(0, it.value || 0) * dm);
       ITEMS.addElements(gainedElements, it.elements);
     }
     const n = data.stash.length - keep.length;
@@ -452,6 +521,7 @@ const Store = (function () {
     addElements(gainedElements);
     data.stats.dismantled += sum;
     save();
+    if (n > 0 && typeof Progression !== 'undefined') Progression.awardBodyGlobal('dismantle', n);
     return { value: sum, count: n, elements: gainedElements };
   }
 
@@ -616,6 +686,7 @@ const Store = (function () {
     if (elemText) spendElements(elemCost);
     data.stash.push(item);
     save();
+    if (typeof Progression !== 'undefined') Progression.awardBodyGlobal('craft', 1);
     return {
       ok: true,
       msg: def.name + ' 制造完成 · 数据 -' + price + (elemText ? ' · 元素 -' + elemText : ''),
@@ -628,6 +699,9 @@ const Store = (function () {
   function craftWeapon(wi) {
     const w = WEAPONS[wi];
     if (!w) return { ok: false, msg: '未知武器' };
+    if (typeof Progression !== 'undefined' && Progression.hasWeaponBranch && !Progression.hasWeaponBranch(wi)) {
+      return { ok: false, msg: '军械库科技树中未激活该武器分支' };
+    }
     const price = w.craft || 0;
     const elemCost = ITEMS.elementsForWeapon(wi);
     const elemText = ITEMS.elementSummary(elemCost);
@@ -644,6 +718,7 @@ const Store = (function () {
     if (elemText) spendElements(elemCost);
     data.stash.push(item);
     save();
+    if (typeof Progression !== 'undefined') Progression.awardBodyGlobal('craft', 1);
     return {
       ok: true,
       msg: w.name + ' 制造完成 · 数据 -' + price + (elemText ? ' · 元素 -' + elemText : ''),
@@ -678,10 +753,22 @@ const Store = (function () {
   function setChar(i) { data.char = clampInt(i, 0, CHAR_COUNT - 1, 0); save(); }
 
   /* ---------------- 派生数值 ---------------- */
-  function maxHp() { return CFG.PLAYER.hp + aug('vitality') * 12; }
-  function maxShield() { return CFG.PLAYER.shield + aug('armor') * 12; }
-  function invRows() { return CFG.INV_ROWS + aug('pack'); }
-  function reloadMul() { return 1 - aug('loader') * 0.08; }
+  function maxHp() {
+    const body = typeof Progression !== 'undefined' ? Progression.bodyEffect('hp') : 0;
+    return CFG.PLAYER.hp + aug('vitality') * 12 + body;
+  }
+  function maxShield() {
+    const body = typeof Progression !== 'undefined' ? Progression.bodyEffect('shield') : 0;
+    return CFG.PLAYER.shield + aug('armor') * 12 + body;
+  }
+  function invRows() {
+    const body = typeof Progression !== 'undefined' ? Progression.bodyInvRows() : 0;
+    return CFG.INV_ROWS + aug('pack') + body;
+  }
+  function reloadMul() {
+    const body = typeof Progression !== 'undefined' ? Progression.bodyReloadMul() : 1;
+    return (1 - aug('loader') * 0.08) * body;
+  }
 
   /* ---------------- 战绩 ---------------- */
   function recordRun(r) {
@@ -759,6 +846,16 @@ const Store = (function () {
     data.loadout.mags = [1, 0];
     data.loadout.carry = 100;
     data.loadout.gadgets = ['knife', 'grenade'];
+    data.mastery = defaultMastery();
+    data.mastery.weapons.acoustic.xp = 4200;
+    data.mastery.weapons.optical.xp = 2600;
+    data.mastery.weapons.thermal.xp = 1800;
+    data.mastery.weapons.kinetic.xp = 7200;
+    data.mastery.weapons.voltaic.xp = 3100;
+    data.mastery.body.xp = 5600;
+    ['w3s1', 'w3s2', 'w5s1', 'w0s1', 'b:soma:1', 'b:circulation:1', 'b:neural:1'].forEach(function (id) {
+      data.mastery.tech[id] = true;
+    });
     save();
   }
 
@@ -767,6 +864,7 @@ const Store = (function () {
     bank: bank, addBank: addBank, spend: spend,
     elements: elements, element: element, addElements: addElements,
     canAffordElements: canAffordElements, spendElements: spendElements,
+    mastery: mastery, addMasteryXp: addMasteryXp, unlockTech: unlockTech,
     stash: function () { return data.stash; },
     stashAdd: stashAdd, stashAddMany: stashAddMany, stashRemove: stashRemove,
     stashDismantle: stashDismantle, stashDismantleAll: stashDismantleAll, stashRepack: stashRepack,

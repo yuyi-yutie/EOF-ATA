@@ -3418,6 +3418,76 @@ body.menu-open #gl { cursor: default; }
 .comms-contact-tasks > .sec-head {
   display: flex; align-items: center; justify-content: space-between;
 }
+.comms-chat-entry {
+  flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column;
+  align-items: flex-start; gap: 8px; padding: 18px;
+  border: 1px solid var(--line); background: rgba(8, 11, 14, .58);
+}
+.comms-chat-entry .comms-avatar { width: 52px; height: 52px; font-size: 22px; }
+.comms-chat-entry b { font-size: 18px; letter-spacing: .14em; color: #f4efe3; }
+.comms-chat-entry em {
+  font: 9px var(--mono); letter-spacing: .1em; color: var(--dim); font-style: normal;
+}
+.comms-chat-entry p {
+  max-width: 360px; font-size: 11px; line-height: 1.65; color: var(--dim);
+}
+.chat-entry-meta {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  font: 10px var(--mono); color: var(--dim);
+}
+.chat-entry-meta b { color: var(--amber); }
+.comms-enter-chat {
+  margin-top: 2px; padding: 10px 18px;
+  font: 11px var(--mono); letter-spacing: .14em;
+  color: #171208; background: var(--amber); border: 1px solid var(--amber); cursor: pointer;
+}
+.comms-enter-chat:hover { background: #ffc866; }
+.comms-profile .comms-enter-chat { margin: 0 0 0 8px; padding: 7px 13px; font-size: 10px; flex: none; }
+.comms-contact-body.chat-mode { justify-content: center; }
+.comms-chat-full { flex: 1 1 auto; width: 100%; max-width: 880px; }
+
+/* 人物任务页：左侧卡可选，右侧显示详情 */
+.comms-task-card.contact-task {
+  width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.comms-task-card.contact-task:hover {
+  border-color: var(--line2); background: rgba(17, 22, 26, .95);
+}
+.comms-task-card.contact-task.selected {
+  border-color: rgba(240, 176, 76, .52);
+  background: rgba(240, 176, 76, .065);
+}
+.comms-task-card.contact-task.selected .ct-open { color: var(--amber); }
+.ct-open {
+  font: 9px var(--mono); letter-spacing: .06em; color: var(--dim2); white-space: nowrap;
+}
+.comms-task-detail {
+  flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 9px;
+  padding: 16px 18px; border: 1px solid var(--line); background: rgba(8, 11, 14, .58);
+}
+.comms-task-detail.empty { justify-content: center; align-items: center; text-align: center; }
+.detail-kicker { font: 9px var(--mono); letter-spacing: .2em; color: var(--amber-dim); }
+.comms-task-detail h3 {
+  font-size: 20px; line-height: 1.3; font-weight: 600;
+  letter-spacing: .1em; color: #f4efe3;
+}
+.ct-detail-reward { font: 22px var(--mono); letter-spacing: .04em; color: var(--amber); }
+.ct-detail-reward em { font-style: normal; font-size: 10px; color: var(--amber-dim); }
+.comms-task-detail p {
+  max-width: 520px; font-size: 12px; line-height: 1.72; color: var(--dim);
+}
+.ct-detail-meta {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  font: 10px var(--mono); color: var(--dim);
+}
+.ct-detail-meta b { color: var(--amber); font-weight: 600; }
+.ct-detail-meta b.done { color: var(--green); }
+.ct-detail-note { font: 9px var(--mono); letter-spacing: .06em; color: var(--green); }
+.comms-task-detail .pane-tip { max-width: 520px; }
 .comms-chat {
   flex: 1 1 auto; min-width: 0; min-height: 0;
   display: flex; flex-direction: column;
@@ -3487,6 +3557,25 @@ body.menu-open #gl { cursor: default; }
   50% { opacity: 1; }
 }
 
+/* 进入聊天：下方区域整体缓动进入 */
+.comms-contact.chat-enter .comms-contact-body {
+  animation: commsChatIn .42s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes commsChatIn {
+  from { opacity: 0; transform: translateY(16px) scale(.988); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 玩家侧气泡缓动进入 */
+.chat-dialogue.player-dialogue.fresh,
+.chat-dialogue.pending-options {
+  animation: chatBubbleIn .3s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes chatBubbleIn {
+  from { opacity: 0; transform: translateY(9px) scale(.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 @media (max-width: 720px) {
   .device-subtab.comms-tab {
     min-width: 0; padding: 6px 8px;
@@ -3499,8 +3588,105 @@ body.menu-open #gl { cursor: default; }
   .comms-board-head span { font-size: 14px; }
   .comms-contact-body { flex-direction: column; overflow: auto; padding: 10px; }
   .comms-contact-tasks { flex: 0 0 auto; overflow: visible; }
+  .comms-chat-entry { flex: 0 0 auto; }
+  .comms-task-detail { flex: 0 0 auto; min-height: 190px; }
+  .comms-profile .comms-enter-chat { padding: 5px 8px; font-size: 9px; letter-spacing: .04em; margin-left: auto; }
   .comms-chat { min-height: 250px; }
   .comms-profile { padding: 10px 12px; }
   .comms-profile-tag { display: none; }
+}
+
+/* ================= 全局 UI 缓动 ================= */
+:root {
+  --ui-ease: cubic-bezier(.2, .8, .2, 1);
+  --ui-fast: .16s;
+  --ui-mid: .22s;
+}
+
+/* 控件 / 卡片 / 列表行的颜色、边框、阴影、位移统一快速缓动 */
+.btn, .btn-mini, .chip, .tab, .device-subtab, .x-btn, .hall-exit, .start-btn,
+.pd-option, .chat-reply, .comms-enter-chat, .comms-archive-link, .comms-archive-back,
+input, select, textarea, .char-card, .load-list > *, .contract-card, .comms-task-card,
+.arc-stat, .hist-row, .map-row, .panel-sec, .comms-task-detail, .comms-profile-tag,
+.chat-head, .ct-detail-meta, .cts-row, .rule-list > div {
+  transition:
+    color var(--ui-fast) var(--ui-ease),
+    background-color var(--ui-fast) var(--ui-ease),
+    border-color var(--ui-fast) var(--ui-ease),
+    box-shadow var(--ui-fast) var(--ui-ease),
+    opacity var(--ui-fast) var(--ui-ease),
+    transform var(--ui-fast) var(--ui-ease),
+    filter var(--ui-fast) var(--ui-ease);
+}
+
+/* 物品格只缓动颜色 / 阴影，避免拖动和旋转被过渡拖慢 */
+.inv-item, .stash-item, .weapon-card, .iw-card {
+  transition:
+    color var(--ui-fast) var(--ui-ease),
+    background-color var(--ui-fast) var(--ui-ease),
+    border-color var(--ui-fast) var(--ui-ease),
+    box-shadow var(--ui-fast) var(--ui-ease),
+    opacity var(--ui-fast) var(--ui-ease),
+    filter var(--ui-fast) var(--ui-ease);
+}
+
+/* 按下反馈 */
+.btn:active, .btn-mini:active, .chip:active, .tab:active, .device-subtab:active,
+.x-btn:active, .hall-exit:active, .start-btn:active, .pd-option:active,
+.chat-reply:active, .comms-enter-chat:active, .comms-archive-link:active,
+.comms-archive-back:active {
+  transform: scale(.975);
+}
+
+@keyframes uiFadeIn {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes uiPopIn {
+  from { opacity: 0; transform: scale(.985); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes uiFadeOnly {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 弹层 / 覆盖层 / 面板出现时快速缓动 */
+.screen:not(.hidden),
+.overlay:not(.hidden) {
+  animation: uiFadeOnly var(--ui-mid) var(--ui-ease);
+}
+.screen:not(.hidden) > .mini-panel,
+.screen:not(.hidden) > .training-panel,
+.overlay:not(.hidden) > .inv-panel,
+.overlay:not(.hidden) > .mapscreen-panel {
+  animation: uiPopIn calc(var(--ui-mid) + .04s) var(--ui-ease);
+}
+
+/* 大厅内页切换（装置终端已有自己的 devicePaneIn） */
+#lobby:not(.device-mode) .tab-pane.on {
+  animation: uiFadeIn var(--ui-mid) var(--ui-ease);
+}
+
+/* 任务详情、联络台提示等局部内容替换 */
+.comms-task-detail {
+  animation: uiFadeIn var(--ui-fast) var(--ui-ease);
+}
+.hall-prompt:not(.hidden),
+.device-label:not(.hidden) {
+  animation: uiFadeOnly var(--ui-fast) var(--ui-ease);
+}
+
+/* 聊天气泡正式出现时也有一次快速缓动 */
+.chat-dialogue.fresh {
+  animation: chatBubbleIn .3s var(--ui-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
 }
 

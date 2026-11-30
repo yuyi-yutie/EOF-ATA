@@ -249,6 +249,7 @@ const Inventory = (function () {
     div.innerHTML =
       icon +
       '<span class="nm">' + UI.esc(it.name) + '</span>' +
+      (it.kind === 'weapon' && typeof Progression !== 'undefined' ? Progression.badgeHtml(it.weaponId, { mini: true }) : '') +
       invElementMini(it) +
       '<span class="val">' + it.value + '</span>' +
       '<span class="sz">' + d.w + '×' + d.h + '</span>' +
@@ -534,6 +535,7 @@ const Inventory = (function () {
             '<div class="iw-head">' +
               '<span class="iw-key">' + (s + 1) + '</span>' +
               '<span class="iw-name">' + UI.esc(it.name) + '</span>' +
+              (typeof Progression !== 'undefined' ? Progression.badgeHtml(it.weaponId, { compact: true }) : '') +
               '<span class="iw-mods">拖拽 / 点击拿取</span>' +
             '</div>' +
             '<div class="iw-slots">' + chipSlots + '</div>' +
@@ -898,6 +900,7 @@ const Inventory = (function () {
             '<div class="iw-head">' +
               '<span class="iw-key">' + (s + 1) + '</span>' +
               '<span class="iw-name">' + w.name + '</span>' +
+              (typeof Progression !== 'undefined' ? Progression.badgeHtml(wi, { compact: true }) : '') +
               '<span class="iw-mods">' + modsText(s) + '</span>' +
               '<button type="button" class="iw-drop" data-wslot="' + s + '" title="丢出这把武器">丢出</button>' +
             '</div>' +
@@ -1276,7 +1279,10 @@ const Inventory = (function () {
         '</div>' +
         '<div class="dt-name">' + UI.esc(it.name) + '</div>' +
         '<div class="dt-line"><span>类型</span><b style="color:' + w.color + '">' + w.tag + ' · 武器</b></div>' +
-        '<div class="dt-line"><span>弹夹 / 射速</span><b>' + (w.mag || 0) + ' 发 · ' + (w.rate || 0).toFixed(2) + 's</b></div>' +
+        (typeof Progression !== 'undefined' ? Progression.masteryLine(it.weaponId) : '') +
+        '<div class="dt-line"><span>弹夹 / 射速</span><b>' +
+          (typeof Progression !== 'undefined' ? Progression.weaponMag(it.weaponId) : (w.mag || 0)) +
+          ' 发 · ' + (w.rate || 0).toFixed(2) + 's</b></div>' +
         '<div class="dt-line"><span>数据价值</span><b>' + it.value + ' NB</b></div>' +
         elementLine(it) +
         '<div class="dt-line"><span>占格</span><b>' + d.w + '×' + d.h + '</b></div>' +
@@ -2206,9 +2212,12 @@ const Inventory = (function () {
       if (!it || arr.indexOf(it) < 0) return;
       arr.splice(arr.indexOf(it), 1);
       if (from === 'bag' && p.sel === it) p.sel = null;
-      p.data += it.value;
-      p.dismantledValue += it.value;
-      HUD.toast('+' + it.value + ' NB · 数据提取完成', 'good');
+      const gain = Math.max(0, Math.round(it.value *
+        (typeof Progression !== 'undefined' ? Progression.bodyDismantleMul() : 1)));
+      p.data += gain;
+      p.dismantledValue += gain;
+      if (typeof Progression !== 'undefined') Progression.awardRunBody('dismantle', 1);
+      HUD.toast('+' + gain + ' NB · 数据提取完成', 'good');
       refresh();
     } else if (a.type === 'mag') {
       const w = WEAPONS[a.weapon];
@@ -2216,6 +2225,7 @@ const Inventory = (function () {
       if (p.data < w.cost) { HUD.toast('数据不足', 'warn'); return; }
       p.data -= w.cost;
       p.spares[a.slot] = Math.min(w.maxSpare, (p.spares[a.slot] || 0) + 1);
+      if (typeof Progression !== 'undefined') Progression.awardRunBody('craft', 1);
       HUD.toast('弹夹压装完成 · ' + w.name, 'good');
       if (a.slot === p.slot) HUD.mag(p.weapon);
       HUD.updateSlots(p);
@@ -2224,6 +2234,7 @@ const Inventory = (function () {
       if (p.data < CFG.HEAL_COST) { HUD.toast('数据不足', 'warn'); return; }
       p.data -= CFG.HEAL_COST;
       p.hp = p.maxHp;
+      if (typeof Progression !== 'undefined') Progression.awardRunBody('heal', 1);
       HUD.toast('生命值已回复', 'good');
       refresh();
     }

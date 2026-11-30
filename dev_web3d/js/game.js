@@ -8,7 +8,7 @@
    ============================================================ */
 
 const G = (function () {
-  window.__gameBuild = window.__build || '20261127c1';
+  window.__gameBuild = window.__build || '20261130a3';
   if (typeof console !== 'undefined') console.info('EOFATA game ' + window.__gameBuild);
   if (typeof document !== 'undefined') {
     document.title = 'EOFATA 3D — End of Future : ATA · ' + window.__gameBuild;
@@ -86,7 +86,7 @@ const G = (function () {
     shieldTimer: 0, stamTimer: 0, dead: false, deadT: 0,
     mags: [], spares: [],
     data: 0, infiniteData: false, inv: [], sel: null, invRows: CFG.INV_ROWS,
-    gadgets: [], gadgetCd: [0, 0], gadgetAim: -1,
+    gadgets: [], gadgetCd: [0, 0], gadgetCdMax: [1, 1], gadgetAim: -1,
     gadgetTarget: { x: 0, z: 0 },
     gadgetAimOffset: { x: 0, z: 0 },
     looted: 0, dismantledValue: 0,
@@ -738,14 +738,39 @@ const G = (function () {
   }
 
   /* ---------- 武器芯片 ---------- */
-  const EMPTY_MODS = { dmg: 0, rate: 0, reload: 0, recoil: 0 };
+  const EMPTY_MODS = {
+    dmg: 0, rate: 0, reload: 0, recoil: 0,
+    coneRange: 0, bounce: 0, zoneR: 0, pierce: 0, chain: 0, mag: 0
+  };
 
   function modsOf(slot) { return player.weaponMods[slot] || EMPTY_MODS; }
 
+  function mergeWeaponMods(base, wi) {
+    const out = {
+      dmg: base.dmg || 0, rate: base.rate || 0, reload: base.reload || 0, recoil: base.recoil || 0,
+      coneRange: base.coneRange || 0, bounce: base.bounce || 0, zoneR: base.zoneR || 0,
+      pierce: base.pierce || 0, chain: base.chain || 0, mag: 0
+    };
+    if (typeof Progression !== 'undefined' && Progression.weaponMods) {
+      const tech = Progression.weaponMods(wi);
+      for (const k in tech) {
+        if (out[k] === undefined) out[k] = 0;
+        out[k] += tech[k];
+      }
+    }
+    return typeof Progression !== 'undefined' ? Progression.clampMods(out) : out;
+  }
+
   function recalcWeaponMods() {
     player.weaponMods = player.carried.map(function (it) {
-      return ITEMS.computeMods(it.chips || []);
+      return mergeWeaponMods(ITEMS.computeMods(it.chips || []), it.weaponId);
     });
+  }
+
+  function weaponMagOf(wi) {
+    if (typeof Progression !== 'undefined' && Progression.weaponMag) return Progression.weaponMag(wi);
+    const w = WEAPONS[wi];
+    return w ? w.mag : 0;
   }
 
   function weaponChipList(slot) {
@@ -796,13 +821,13 @@ const G = (function () {
     const copy = Grid.cloneItem(item);
     let slot = player.carried.length;
     if (slot >= 2) slot = player.slot >= 0 ? player.slot : 0;
-    const newMag = (typeof copy.mag === 'number') ? copy.mag : WEAPONS[wi].mag;
+    const newMag = (typeof copy.mag === 'number') ? copy.mag : weaponMagOf(wi);
     const newSpares = (typeof copy.spares === 'number') ? copy.spares : 0;
     if (at >= 0) player.inv.splice(at, 1);
     if (slot < player.carried.length) {
       const old = player.carried[slot];
       const oldCopy = Grid.cloneItem(old);
-      oldCopy.mag = (typeof player.mags[slot] === 'number') ? player.mags[slot] : WEAPONS[old.weaponId].mag;
+      oldCopy.mag = (typeof player.mags[slot] === 'number') ? player.mags[slot] : weaponMagOf(old.weaponId);
       oldCopy.spares = player.spares[slot] || 0;
       if (!Grid.autoPlace(player.inv, oldCopy, CFG.INV_COLS, player.invRows)) {
         if (at >= 0) player.inv.splice(at, 0, item);
@@ -831,7 +856,7 @@ const G = (function () {
     if (slot < 0 || slot >= player.carried.length) return false;
     const item = player.carried[slot];
     const copy = Grid.cloneItem(item);
-    copy.mag = (typeof player.mags[slot] === 'number') ? player.mags[slot] : WEAPONS[item.weaponId].mag;
+    copy.mag = (typeof player.mags[slot] === 'number') ? player.mags[slot] : weaponMagOf(item.weaponId);
     copy.spares = player.spares[slot] || 0;
     if (!Grid.autoPlace(player.inv, copy, CFG.INV_COLS, player.invRows)) return false;
     player.inv.push(copy);
@@ -922,7 +947,7 @@ const G = (function () {
     if (slot < 0 || slot >= player.carried.length) return false;
     const item = player.carried[slot];
     const copy = Grid.cloneItem(item);
-    copy.mag = (typeof player.mags[slot] === 'number') ? player.mags[slot] : WEAPONS[item.weaponId].mag;
+    copy.mag = (typeof player.mags[slot] === 'number') ? player.mags[slot] : weaponMagOf(item.weaponId);
     copy.spares = player.spares[slot] || 0;
     player.carried.splice(slot, 1);
     player.mags.splice(slot, 1);
@@ -963,7 +988,7 @@ const G = (function () {
     const slot = player.slot;
     const w = WEAPONS[player.weapon];
     if (player.reload > 0) return;
-    if (player.mags[slot] >= w.mag) return;
+    if (player.mags[slot] >= weaponMagOf(player.weapon)) return;
     if (player.spares[slot] <= 0) {
       if (time - lastDryT > 1.2) {
         lastDryT = time;
@@ -986,7 +1011,7 @@ const G = (function () {
     if (player.spares[slot] <= 0) return;
     /* 备弹按「整夹」计算：换弹丢掉当前弹夹余弹，装入一整个满夹 */
     player.spares[slot]--;
-    player.mags[slot] = w.mag;
+    player.mags[slot] = weaponMagOf(wi);
     HUD.updateSlots(player);
   }
 
@@ -1425,10 +1450,13 @@ const G = (function () {
 
     player.data -= g.cost;
     /* 训练场不进入冷却 */
-    player.gadgetCd[slot] = testMap ? 0 : g.cooldown;
+    const cdMul = typeof Progression !== 'undefined' ? Progression.bodyGadgetCdMul() : 1;
+    player.gadgetCd[slot] = testMap ? 0 : g.cooldown * cdMul;
+    player.gadgetCdMax[slot] = testMap ? 1 : g.cooldown * cdMul;
     if (g.id === 'knife') throwKnife(g);
     else if (g.id === 'grenade') throwGrenade(g);
     else if (g.id === 'radiation') placeRadiation(g);
+    if (typeof Progression !== 'undefined') Progression.awardRunBody('gadget', 1);
 
     HUD.data(player.data);
     HUD.updateGadgets(player);
@@ -1527,7 +1555,8 @@ const G = (function () {
 
     player.mags[slot]--;
     const mods = modsOf(slot);
-    const stable = Math.max(0.25, 1 - mods.recoil);
+    const bodyStable = typeof Progression !== 'undefined' ? Progression.bodyRecoilMul() : 1;
+    const stable = Math.max(0.18, (1 - mods.recoil) * bodyStable);
     player.cool = w.rate * Math.max(0.35, 1 - mods.rate);
     player.recoil = 1;
     /* 全自动持续开火时降低镜头抖动累积，单发武器保持原来的打击感 */
@@ -1549,11 +1578,12 @@ const G = (function () {
     flashes.push({ x: m.x, y: m.y, z: m.z, yaw: yaw, t: 0.1, s: 0.18, c: [1, 0.97, 0.88] });
 
     const dmgMul = 1 + mods.dmg;
-    if (w.id === 'sonic') fireCone(w, m, dmgMul, { yaw: yaw });
-    else if (w.id === 'laser') fireLaser(w, m, dmgMul, { yaw: yaw });
+    if (w.id === 'sonic') fireCone(w, m, dmgMul, { yaw: yaw, wi: wi });
+    else if (w.id === 'laser') fireLaser(w, m, dmgMul, { yaw: yaw, wi: wi });
     else fireBullet(w, m, dmgMul, yaw);
 
     applyShotRecoil(w, stable);
+    if (typeof Progression !== 'undefined') Progression.awardRunBody('shoot', 1);
 
     HUD.mag(wi);
     HUD.updateSlots(player);
@@ -1599,7 +1629,7 @@ const G = (function () {
       const t = clamp(d / range, 0, 1);
       const dmg = lerp(w.dmg, w.dmgFar, t) * mul;
       if (isPlayer) {
-        damageEnemy(e, dmg, a, w.rgb2);
+        damageEnemy(e, dmg, a, w.rgb2, false, true, undefined, undefined, undefined, opts.wi);
         HUD.hit();
       } else {
         damageEnemy(e, dmg, a, w.rgb2, true, false, m.x, m.z, srcRef);
@@ -1655,7 +1685,7 @@ const G = (function () {
         if (segDist(e.x, e.z, px, pz, ex, ez) > e.r + 0.16) continue;
         const dmg = w.dmg * Math.pow(falloff, b) * mul;
         if (isPlayer) {
-          damageEnemy(e, dmg, Math.atan2(e.x - px, e.z - pz), w.rgb2);
+          damageEnemy(e, dmg, Math.atan2(e.x - px, e.z - pz), w.rgb2, false, true, undefined, undefined, undefined, opts.wi);
           HUD.hit();
         } else {
           damageEnemy(e, dmg, Math.atan2(e.x - px, e.z - pz), w.rgb2,
@@ -1755,7 +1785,8 @@ const G = (function () {
         hostile: !!b.hostile,
         faction: b.hostile ? (b.faction || 'scav') : 'player',
         ignorePlayer: b.hostile ? !!b.ignorePlayer : true,
-        srcRef: b.srcRef
+        srcRef: b.srcRef,
+        wi: b.hostile ? -1 : b.wi
       });
     } else if (b.kind === 'voltaic') {
       for (let i = 0; i < 3; i++) {
@@ -1795,7 +1826,8 @@ const G = (function () {
       faction: opts.faction || (hostile ? 'scav' : 'player'),
       hostile: hostile,
       ignorePlayer: opts.ignorePlayer === undefined ? !hostile : !!opts.ignorePlayer,
-      srcRef: opts.srcRef
+      srcRef: opts.srcRef,
+      wi: opts.wi === undefined ? -1 : opts.wi
     });
   }
 
@@ -1861,7 +1893,8 @@ const G = (function () {
       if (bestPlayer) {
         damagePlayer(dmg);
       } else if (isPlayer) {
-        damageEnemy(best, dmg, Math.atan2(best.x - src.x, best.z - src.z), b.c);
+        damageEnemy(best, dmg, Math.atan2(best.x - src.x, best.z - src.z), b.c,
+          false, true, undefined, undefined, undefined, b.wi);
       } else {
         damageEnemy(best, dmg, Math.atan2(best.x - src.x, best.z - src.z), b.c,
           true, false, src.x, src.z, srcRef);
@@ -1879,7 +1912,7 @@ const G = (function () {
     const t = clamp(b.travelled / b.range, 0, 1);
     const dmg = lerp(b.dmg, b.dmgFar, t);
     const a = Math.atan2(e.x - b.x, e.z - b.z);
-    damageEnemy(e, dmg, a, b.c);
+    damageEnemy(e, dmg, a, b.c, false, true, undefined, undefined, undefined, b.wi);
     HUD.hit();
     /* 力学系列芯片：额外穿透目标数 */
     if (b.pierce > 0) { b.pierce--; b.dead = false; }
@@ -1912,7 +1945,7 @@ const G = (function () {
     }
   }
 
-  function damageEnemy(e, dmg, ang, col, silent, credit, fromX, fromZ, killer) {
+  function damageEnemy(e, dmg, ang, col, silent, credit, fromX, fromZ, killer, srcWi) {
     if (!e || e.dead) return;
     /* 玩家来源的伤害用玩家真实位置，而不是手雷 / 燃烧区中心；
        这样清剿小队只会在“玩家确实从屋内攻击”时获得屋内情报。 */
@@ -1928,17 +1961,24 @@ const G = (function () {
     }
     /* 清剿小队有能量护盾：先扣护盾，破盾后再扣生命 */
     let incoming = dmg;
+    let absorbedTotal = 0;
     if (e.shield > 0 && incoming > 0) {
       const absorbed = Math.min(e.shield, incoming);
       e.shield -= absorbed;
       incoming -= absorbed;
+      absorbedTotal = absorbed;
       e.shieldTimer = CFG.SQUAD.shieldDelay;
       if (absorbed > 0 && !silent) {
         HUD.damageNumber(e.x, 1.22, e.z, absorbed, [0.42, 0.78, 1.0]);
         sparks.push({ x: e.x, y: 1.05, z: e.z, t: 0.22, c: [0.45, 0.8, 1.0], s: 0.4 });
       }
     }
+    const hpBefore = Math.max(0, e.hp);
     if (incoming > 0) e.hp -= incoming;
+    const effective = absorbedTotal + Math.min(incoming, hpBefore);
+    if (effective > 0 && playerCredit && srcWi !== undefined && srcWi >= 0 && typeof Progression !== 'undefined') {
+      Progression.awardWeaponDamage(srcWi, effective);
+    }
     /* 破盾后继续受击也要刷新护盾充能延迟，避免边挨打边回盾。 */
     if (e.maxShield > 0) e.shieldTimer = CFG.SQUAD.shieldDelay;
     e.hitFlash = 0.12;
@@ -1978,11 +2018,13 @@ const G = (function () {
 
   function damagePlayer(dmg) {
     if (player.dead || player.extracted || ended || mode !== 'mission') return;
+    if (typeof Progression !== 'undefined') dmg *= Progression.bodyDamageMul();
     shake = Math.min(1.6, shake + 0.5);
     HUD.damage();
     if (player.shield > 0) {
       player.shield -= dmg;
-      player.shieldTimer = CFG.PLAYER.shieldDelay;
+      player.shieldTimer = Math.max(0.8, CFG.PLAYER.shieldDelay +
+        (typeof Progression !== 'undefined' ? Progression.bodyShieldDelay() : 0));
       if (player.shield < 0) { player.hp += player.shield; player.shield = 0; }
     } else {
       player.hp -= dmg;
@@ -4206,6 +4248,7 @@ const G = (function () {
     if (mode !== 'mission' || ended) return;
     if (paused) return;
     time += dt;
+    if (typeof Progression !== 'undefined') Progression.tick(dt);
     if (typeof Speech !== 'undefined') Speech.update(dt);
     /* 训练场数据无限：每帧回填，所有消耗都可以正常扣除但不会耗尽 */
     if (player.infiniteData) player.data = 999999;
@@ -4338,6 +4381,7 @@ const G = (function () {
     if (!isNaN(MV)) player.moveYaw = player.yaw + MV * Math.PI / 180;
 
     let speed = player.sprinting ? CFG.PLAYER.run : CFG.PLAYER.walk;
+    if (typeof Progression !== 'undefined') speed *= Progression.bodyMoveMul();
     if (player.dead) speed = 0;
     if (mag > 0) { ix /= mag; iz /= mag; }
 
@@ -4370,22 +4414,32 @@ const G = (function () {
     player.headWorldYaw = normAngle(player.headWorldYaw);
     player.aimYaw = normAngle(player.aimYaw);
 
+    const stamMax = player.maxStam || CFG.PLAYER.stam;
     if (player.sprinting) {
       player.stam = Math.max(0, player.stam - CFG.PLAYER.stamDrain * dt);
       player.stamTimer = CFG.PLAYER.stamDelay;
     } else {
       player.stamTimer = Math.max(0, player.stamTimer - dt);
-      if (player.stamTimer <= 0) player.stam = Math.min(CFG.PLAYER.stam, player.stam + CFG.PLAYER.stamRegen * dt);
+      if (player.stamTimer <= 0) {
+        const regen = CFG.PLAYER.stamRegen *
+          (typeof Progression !== 'undefined' ? Progression.bodyStamRegenMul() : 1);
+        player.stam = Math.min(stamMax, player.stam + regen * dt);
+      }
     }
     /* 测试场：无限体力，方便持续测试武器与走位 */
     if (testMap) {
-      player.stam = CFG.PLAYER.stam;
+      player.stam = stamMax;
       player.stamTimer = 0;
     }
 
+    const oldX = player.x, oldZ = player.z;
     const mv = World.moveCircle(player.x, player.z, ix * speed * dt, iz * speed * dt, CFG.PLAYER.r);
     player.x = mv.x;
     player.z = mv.z;
+    if (player.sprinting && typeof Progression !== 'undefined') {
+      const dist = Math.hypot(player.x - oldX, player.z - oldZ);
+      if (dist > 0.0001) Progression.awardRunBody('run', dist);
+    }
 
     player.animT += dt * (player.sprinting ? 1.35 : 1);
     player.swayT += dt;
@@ -4398,7 +4452,9 @@ const G = (function () {
 
     player.shieldTimer = Math.max(0, player.shieldTimer - dt);
     if (player.shieldTimer <= 0 && player.shield < player.maxShield && !player.dead) {
-      player.shield = Math.min(player.maxShield, player.shield + CFG.PLAYER.shieldRate * dt);
+      const rate = CFG.PLAYER.shieldRate *
+        (typeof Progression !== 'undefined' ? Progression.bodyShieldRegenMul() : 1);
+      player.shield = Math.min(player.maxShield, player.shield + rate * dt);
     }
 
     player.cool = Math.max(0, player.cool - dt);
@@ -4571,7 +4627,7 @@ const G = (function () {
           if (Math.hypot(e.x - z.x, e.z - z.z) < z.r &&
               !World.sightBlocked(z.x, z.z, e.x, e.z)) {
             damageEnemy(e, z.dps * 0.25, Math.atan2(e.x - z.x, e.z - z.z), z.c,
-              true, z.hostile ? false : true, z.x, z.z);
+              true, z.hostile ? false : true, z.x, z.z, undefined, z.wi);
           }
         }
       }
@@ -6487,7 +6543,7 @@ const G = (function () {
     player.spares = [];
     for (let i = 0; i < player.carried.length; i++) {
       const w = WEAPONS[player.carried[i].weaponId];
-      player.mags.push(w.mag);
+      player.mags.push(weaponMagOf(player.carried[i].weaponId));
       player.spares.push(9);
     }
     player.slot = player.carried.length ? 0 : -1;
@@ -6497,6 +6553,7 @@ const G = (function () {
     player.reload = 0;
     player.gadgets = [trainingGadgets[0] || null, trainingGadgets[1] || null];
     player.gadgetCd = [0, 0];
+    player.gadgetCdMax = [1, 1];
     player.gadgetAim = -1;
     player.gadgetAimOffset = { x: 0, z: 0 };
     player.gadgetTarget = { x: player.x, z: player.z };
@@ -6518,8 +6575,10 @@ const G = (function () {
         b.style.setProperty('--tc', w.color);
         b.innerHTML =
           '<span class="tc-tag">' + w.tag + '</span>' +
-          '<span class="tc-name">' + w.name + '</span>' +
-          '<span class="tc-meta">' + w.mag + ' 发 · ' + w.desc + '</span>' +
+          '<span class="tc-name">' + w.name +
+            (typeof Progression !== 'undefined' ? Progression.badgeHtml(wi, { compact: true }) : '') +
+          '</span>' +
+          '<span class="tc-meta">' + weaponMagOf(wi) + ' 发 · ' + w.desc + '</span>' +
           '<span class="tc-state">' + (on ? '已装备' : '装备') + '</span>';
         b.addEventListener('click', function () { toggleTrainingWeapon(wi); });
         wbox.appendChild(b);
@@ -6576,6 +6635,7 @@ const G = (function () {
     cfg = cfg || {};
     const isTest = !!cfg.testMap;
     testMap = isTest;
+    if (typeof Progression !== 'undefined') Progression.beginRun(isTest);
     document.body.classList.toggle('test-map', isTest);
     let entries;
     if (isTest) {
@@ -6621,6 +6681,8 @@ const G = (function () {
     const aug = Store.augments();
     player.maxHp = Store.maxHp();
     player.maxShield = Store.maxShield();
+    player.maxStam = CFG.PLAYER.stam +
+      (typeof Progression !== 'undefined' ? Progression.bodyStamMax() : 0);
     player.hp = player.maxHp;
     player.shield = player.maxShield;
     if (QS.get('god') === '1') {
@@ -6630,7 +6692,7 @@ const G = (function () {
       player.shield = player.maxShield;
       player.infiniteData = true;
     }
-    player.stam = CFG.PLAYER.stam;
+    player.stam = player.maxStam;
     player.dead = false;
     player.deadT = 0;
     player.extracted = false;
@@ -6649,7 +6711,7 @@ const G = (function () {
     player.spares = [];
     if (isTest) {
       for (let i = 0; i < entries.length; i++) {
-        player.mags[i] = WEAPONS[entries[i].item.weaponId].mag;
+        player.mags[i] = weaponMagOf(entries[i].item.weaponId);
         player.spares[i] = 9;
       }
     } else {
@@ -6657,7 +6719,7 @@ const G = (function () {
         const wi = entries[e].item.weaponId;
         const w = WEAPONS[wi];
         const n = clamp(entries[e].mags | 0, 0, CFG.CARRY_MAX_MAGS);
-        player.mags[e] = n > 0 ? w.mag : 0;
+        player.mags[e] = n > 0 ? weaponMagOf(wi) : 0;
         player.spares[e] = n > 0 ? Math.min(w.maxSpare, n - 1) : 0;
       }
     }
@@ -6678,6 +6740,7 @@ const G = (function () {
       if (GADGET_BY_ID[id] && player.gadgets.indexOf(id) < 0) player.gadgets[i] = id;
     }
     player.gadgetCd = [0, 0];
+    player.gadgetCdMax = [1, 1];
     player.gadgetAim = -1;
     player.gadgetAimOffset = { x: 0, z: 0 };
     trainingWeapons = [];
@@ -6841,6 +6904,7 @@ const G = (function () {
       mouse.down = false;
       if (TOUCH_MODE) TOUCH.setEnabled(false);
       Inventory.close();
+      if (typeof Progression !== 'undefined') Progression.endRun();
       toLobby();
       HUD.toast('测试场结束 · 返回大厅', 'good');
       return;
@@ -6876,6 +6940,11 @@ const G = (function () {
       Store.clearLoadoutWeapons();
     }
     cancelGadgetAim();
+
+    if (typeof Progression !== 'undefined') {
+      if (win) Progression.awardRunBody('extract', 1);
+      Progression.endRun();
+    }
 
     const before = Store.contracts().map(function (c) { return c.progress; });
     Contracts.applyRun({

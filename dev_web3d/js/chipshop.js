@@ -28,7 +28,9 @@ const ChipShop = (function () {
     const elemCost = ITEMS.elementsForWeapon(wi);
     const elemText = ITEMS.elementSummary(elemCost);
     const elemPoor = !Store.canAffordElements(elemCost);
-    const poor = bank < price || elemPoor;
+    const branchOk = !(typeof Progression !== 'undefined' && Progression.hasWeaponBranch) ||
+      Progression.hasWeaponBranch(wi);
+    const poor = bank < price || elemPoor || !branchOk;
     let owned = 0;
     const stash = Store.stash();
     for (let i = 0; i < stash.length; i++) {
@@ -39,6 +41,7 @@ const ChipShop = (function () {
     row.innerHTML =
       '<div class="craft-weapon-art">' +
         (typeof WeaponView !== 'undefined' ? WeaponView.svg(wi) : '') +
+        (typeof Progression !== 'undefined' ? Progression.badgeHtml(wi, { compact: true }) : '') +
       '</div>' +
       '<div class="sc-head">' +
         '<span class="sc-name">' + w.name + '</span>' +
@@ -46,7 +49,7 @@ const ChipShop = (function () {
       '</div>' +
       '<div class="sc-desc">' + w.desc + '</div>' +
       '<div class="chip-facts">' +
-        '<span>弹夹 <b>' + w.mag + '</b> 发</span>' +
+        '<span>弹夹 <b>' + (typeof Progression !== 'undefined' ? Progression.weaponMag(wi) : w.mag) + '</b> 发</span>' +
         '<span>基础伤害 <b>' + w.dmg + '</b></span>' +
         '<span>仓库 <b>' + owned + '</b> 把</span>' +
         '<span>数据价值 <b>' + w.value + ' NB</b></span>' +
@@ -54,7 +57,7 @@ const ChipShop = (function () {
       '</div>' +
       '<div class="sc-foot">' +
         '<span class="sc-price">' + price + ' <em>NB</em></span>' +
-        '<button class="btn-mini">' + (bank < price ? '数据不足' : (elemPoor ? '元素不足' : '制造')) + '</button>' +
+        '<button class="btn-mini">' + (!branchOk ? '未激活分支' : (bank < price ? '数据不足' : (elemPoor ? '元素不足' : '制造'))) + '</button>' +
       '</div>';
     const btn = row.querySelector('button');
     if (poor) btn.disabled = true;
