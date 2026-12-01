@@ -1,0 +1,147 @@
+/* ============================================================
+   任务线编辑器：复用科技树编辑器的控制台骨架与画布
+   - 任务节点比科技节点略宽，突出标题 / 描述 / 奖励 / AI 标记
+   ============================================================ */
+
+.quest-editor .tt-node.quest-node {
+  width: 260px;
+  min-height: 118px;
+  border-left-color: var(--nc, var(--amber));
+  background:
+    linear-gradient(135deg, rgba(240, 176, 76, .045), transparent 42%),
+    linear-gradient(180deg, rgba(15, 19, 24, .98), rgba(7, 9, 12, .99));
+}
+
+.quest-editor .tt-node.quest-node.sel {
+  border-color: var(--amber);
+}
+
+.quest-editor .tt-node.quest-node .tt-status-badge {
+  color: var(--amber);
+}
+
+.quest-editor .tt-node.quest-node .tt-name {
+  font-size: 13px;
+}
+
+.quest-editor .tt-node.quest-node .tt-desc {
+  min-height: 28px;
+  -webkit-line-clamp: 3;
+}
+
+.qe-ai-tag {
+  margin-left: auto;
+  color: var(--green);
+  font: 8px var(--mono);
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+
+.qe-ai-tag.empty {
+  color: var(--dim2);
+}
+
+.qe-task-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-right: 3px;
+  scrollbar-width: thin;
+  scrollbar-color: #2c3038 transparent;
+}
+
+.qe-task-list::-webkit-scrollbar { width: 4px; }
+.qe-task-list::-webkit-scrollbar-thumb { background: #2c3038; }
+
+.qe-task-card {
+  text-align: left;
+  cursor: pointer;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--amber);
+  background: rgba(9, 12, 15, .78);
+  color: var(--txt);
+}
+
+.qe-task-card:hover {
+  border-color: var(--line2);
+  background: rgba(15, 19, 24, .92);
+}
+
+.qe-task-card.sel {
+  border-color: var(--amber);
+  background: rgba(240, 176, 76, .07);
+}
+
+.qe-task-top {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.qe-task-top b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: #efe9dc;
+}
+
+.qe-task-top em {
+  margin-left: auto;
+  font: 8px var(--mono);
+  font-style: normal;
+  color: var(--dim2);
+  white-space: nowrap;
+}
+
+.qe-task-line {
+  margin-top: 3px;
+  font: 8px var(--mono);
+  color: var(--amber-dim);
+}
+
+.qe-task-prompt {
+  margin-top: 4px;
+  font-size: 9px;
+  line-height: 1.45;
+  color: var(--dim);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.qe-task-prompt.empty {
+  color: var(--red);
+}
+
+.qe-questline-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.qe-ai-editor textarea {
+  min-height: 170px;
+  font-family: var(--font);
+  line-height: 1.55;
+}
+
+.qe-ai-note {
+  margin: 6px 0 2px;
+  padding: 6px 8px;
+  border: 1px dashed var(--line2);
+  font: 8px/1.55 var(--mono);
+  color: var(--dim2);
+  background: rgba(5, 7, 9, .35);
+}
+
+@media (max-width: 780px) {
+  .quest-editor .tt-node.quest-node { width: 226px; }
+}

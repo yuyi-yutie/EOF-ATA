@@ -225,6 +225,14 @@
 }
 .tt-node .tt-cost { color: #b9a16d; overflow: hidden; text-overflow: ellipsis; }
 .tt-node .tt-req { color: var(--ice); }
+.tt-node .tt-quest-req {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--violet);
+}
 .tt-node .tt-parent-hint { margin-left: auto; color: var(--dim2); }
 .tt-node .tt-status-badge {
   position: absolute;

@@ -8,30 +8,28 @@
    ============================================================ */
 
 const Comms = (function () {
-  const NPC_IDS = ['dicai', 'lunzi'];
-
   const NPCS = {
     dicai: {
       id: 'dicai',
       name: '地才',
-      role: '发明家',
+      role: '芯片发明家',
       mark: '才',
       color: '#f0b04c',
       greeting: [
-        '信号接通了。你来得正好，我手上的东西刚炸过一次。',
-        '这次只炸了半间屋子，算进步。'
+        '信号接通了。你来得正好，我手上的芯片刚烧过一次。',
+        '这次只烧了半间屋子，算进步。'
       ],
       tasks: [
         {
           id: 'dicai_arm',
-          title: '旧世代的机械臂',
-          desc: '去废弃工厂拆一条还能动的机械臂回来，别把关节砸变形。',
+          title: '旧机械臂里的芯片',
+          desc: '从废弃机械臂的关节控制器里拆一枚还能读写的芯片，别把针脚掰断。',
           reward: 420
         },
         {
           id: 'dicai_core',
-          title: '稳定核心测试',
-          desc: '带一个完好的能量核心回来，我要测测它到底会不会炸。',
+          title: '核心芯片取样',
+          desc: '带一枚完好的核心控制芯片回来，我要做稳定性测试。',
           reward: 320
         },
         {
@@ -45,12 +43,12 @@ const Comms = (function () {
         {
           label: '最近在忙什么？',
           text: '最近在忙什么？',
-          reply: '在改一台会自己走路的发电机。现在它只会走路，不会发电。'
+          reply: '在给一枚旧芯片重新烧录固件。它现在会自己重启，算是会思考了。'
         },
         {
           label: '有活给我吗？',
           text: '有活给我吗？',
-          reply: '左边任务栏。能接就接，别把我的零件当废铁卖了。'
+          reply: '左边任务栏。芯片、核心、校准，能接就接，别把针脚弄弯。'
         },
         {
           label: '你的发明靠谱吗？',
@@ -118,8 +116,172 @@ const Comms = (function () {
           leave: true
         }
       ]
+    },
+    daoyou: {
+      id: 'daoyou',
+      name: '导游',
+      role: '地图测绘员',
+      mark: '导',
+      color: '#5ad46a',
+      greeting: [
+        '喂，能听到吗？我是导游，专带人走地图上没有的路。',
+        '先说好，我带路，不负责替你挡子弹。'
+      ],
+      tasks: [
+        {
+          id: 'daoyou_map_edge',
+          title: '边界测绘',
+          desc: '去西区断桥附近记录地形，把能走和不能走的边界标在地图上。',
+          reward: 220
+        },
+        {
+          id: 'daoyou_beacon',
+          title: '信标复核',
+          desc: '检查三座旧信标是否还亮着，坏掉的做记号，别自己拆。',
+          reward: 260
+        },
+        {
+          id: 'daoyou_shortcut',
+          title: '撤离捷径',
+          desc: '找一条从旧商场到撤离点的捷径，要求能背着货跑通。',
+          reward: 340
+        }
+      ],
+      replies: [
+        {
+          label: '这附近还有路吗？',
+          text: '这附近还有路吗？',
+          reply: '有，只是地图上没画。断桥下面能绕，别踩积水。'
+        },
+        {
+          label: '你为什么干这行？',
+          text: '你为什么干这行？',
+          reply: '以前跑运输，后来路都没了，我就改画路。'
+        },
+        {
+          label: '有活给我吗？',
+          text: '有活给我吗？',
+          reply: '任务栏。先去把边界走一遍，活着回来我再标下一段。'
+        },
+        {
+          label: '离开聊天',
+          text: '先走了。',
+          reply: '行，跟着标记走。走丢了就抬头找信号塔。',
+          leave: true
+        }
+      ]
+    },
+    laobing: {
+      id: 'laobing',
+      name: '老兵',
+      role: '退役教官',
+      mark: '兵',
+      color: '#e2604f',
+      greeting: [
+        '联络台？我是老兵。枪还在，人也在，就是膝盖不太同意。',
+        '想学怎么活下来，就先学会怎么保养手里的东西。'
+      ],
+      tasks: [
+        {
+          id: 'laobing_rifle',
+          title: '枪械保养',
+          desc: '把一支旧步枪拆到零件状态再装回去，少一个销钉都算不合格。',
+          reward: 300
+        },
+        {
+          id: 'laobing_body',
+          title: '躯体耐力测试',
+          desc: '背着标准负重跑完训练路线，中途别把装备扔了。',
+          reward: 360
+        },
+        {
+          id: 'laobing_drill',
+          title: '实弹校准',
+          desc: '在靶场打出稳定弹着点，顺便记录这把枪的后坐力。',
+          reward: 420
+        }
+      ],
+      replies: [
+        {
+          label: '你以前在哪支部队？',
+          text: '你以前在哪支部队？',
+          reply: '番号忘了，枪没忘。'
+        },
+        {
+          label: '我的枪最近不准。',
+          text: '我的枪最近不准。',
+          reply: '先检查枪管和瞄具，再谈手抖。'
+        },
+        {
+          label: '有活给我吗？',
+          text: '有活给我吗？',
+          reply: '任务栏。枪和身体，至少练一样。'
+        },
+        {
+          label: '离开聊天',
+          text: '先走了。',
+          reply: '去吧。回来的时候，枪要擦干净。',
+          leave: true
+        }
+      ]
+    },
+    ata: {
+      id: 'ata',
+      name: 'ATA',
+      role: '主线联络员',
+      mark: 'A',
+      color: '#b491f0',
+      greeting: [
+        '信道已建立。这里是 ATA，正在记录本次联络。',
+        '主线任务已同步到任务板。准备好之后，我们再谈设施深处的东西。'
+      ],
+      tasks: [
+        {
+          id: 'ata_signal',
+          title: '接入旧信号',
+          desc: '在废弃中继站接入 ATA 的旧信道，确认还能收到来自设施深处的广播。',
+          reward: 500
+        },
+        {
+          id: 'ata_core',
+          title: '取回设施数据',
+          desc: '进入旧设施取回一块数据核心，不要接入未知终端。',
+          reward: 650
+        },
+        {
+          id: 'ata_truth',
+          title: '继续深入',
+          desc: '沿着 ATA 标记的路线深入封锁区，确认信号源是否仍然存在。',
+          reward: 800
+        }
+      ],
+      replies: [
+        {
+          label: '你到底是谁？',
+          text: '你到底是谁？',
+          reply: 'ATA。记录、导航、回收，以及在你失联时替你保存最后一份日志。'
+        },
+        {
+          label: '主线该往哪走？',
+          text: '主线该往哪走？',
+          reply: '任务栏第一项。别跳步，设施不会因为你着急就开门。'
+        },
+        {
+          label: '为什么选中我？',
+          text: '为什么选中我？',
+          reply: '因为你还能走到这里。这个理由暂时够用。'
+        },
+        {
+          label: '离开聊天',
+          text: '先走了。',
+          reply: '联络暂时中断。我会继续记录。',
+          leave: true
+        }
+      ]
     }
   };
+
+  const NPC_IDS = Object.keys(NPCS);
 
   /* 每日委托池：每天从中确定性地抽 3 条 */
   const DAILY_POOL = [
@@ -138,8 +300,8 @@ const Comms = (function () {
   let chatOpen = {};
   let leaving = {};
   let chatEntering = {};
-  let selectedTask = { dicai: '', lunzi: '' };
-  let activePage = '';
+  let selectedTask = {};
+  NPC_IDS.forEach(function (id) { selectedTask[id] = ''; });
 
   function pad2(n) { return n < 10 ? '0' + n : String(n); }
 
@@ -427,8 +589,8 @@ const Comms = (function () {
     chatOpen = {};
     leaving = {};
     chatEntering = {};
-    selectedTask = { dicai: '', lunzi: '' };
-    activePage = '';
+    selectedTask = {};
+    NPC_IDS.forEach(function (id) { selectedTask[id] = ''; });
   }
 
   /* 从人物任务页进入全屏聊天：每次进入都重新开始 */
@@ -464,9 +626,13 @@ const Comms = (function () {
     '</div>';
   }
 
+  function paneName(id) {
+    return 'paneComms' + id.charAt(0).toUpperCase() + id.slice(1);
+  }
+
   function renderContact(id) {
     const npc = NPCS[id];
-    const pane = UI.$('paneComms' + id.charAt(0).toUpperCase() + id.slice(1));
+    const pane = UI.$(paneName(id));
     if (!npc || !pane) return;
     const s = state();
     const tasks = npcTasks(id);
@@ -580,7 +746,7 @@ const Comms = (function () {
   }
 
   function scrollChat(id) {
-    const pane = UI.$('paneComms' + id.charAt(0).toUpperCase() + id.slice(1));
+    const pane = UI.$(paneName(id));
     if (!pane) return;
     const log = pane.querySelector('.chat-log');
     if (log) log.scrollTop = log.scrollHeight;
@@ -627,26 +793,27 @@ const Comms = (function () {
   }
 
   function contactIdOf(name) {
-    if (name === 'commsDicai') return 'dicai';
-    if (name === 'commsLunzi') return 'lunzi';
+    for (let i = 0; i < NPC_IDS.length; i++) {
+      if (paneName(NPC_IDS[i]) === name) return NPC_IDS[i];
+    }
     return '';
   }
 
   function showPage(name) {
-    const prevId = contactIdOf(activePage);
-    if (prevId && activePage !== name && chatOpen[prevId]) {
-      resetChatFor(prevId);
-    }
-    activePage = name;
-    const id = contactIdOf(name);
-    if (id) scrollChat(id);
+    const targetId = contactIdOf(name);
+    NPC_IDS.forEach(function (id) {
+      if (id === targetId) return;
+      if (!chatOpen[id] && !chatEntering[id] && !leaving[id]) return;
+      resetChatFor(id);
+      renderContact(id);
+    });
+    if (targetId) scrollChat(targetId);
   }
 
   function refresh() {
     ensureDay();
     renderTaskPage();
-    renderContact('dicai');
-    renderContact('lunzi');
+    NPC_IDS.forEach(function (id) { renderContact(id); });
   }
 
   function init() {
@@ -656,6 +823,12 @@ const Comms = (function () {
     if (archiveBtn) {
       archiveBtn.addEventListener('click', function () {
         if (typeof Lobby !== 'undefined') Lobby.setTab('archive');
+      });
+    }
+    const questEditor = UI.$('commsQuestEditor');
+    if (questEditor) {
+      questEditor.addEventListener('click', function () {
+        window.open('quest_editor.html', '_blank', 'noopener');
       });
     }
     const archiveBack = UI.$('commsArchiveBack');
@@ -668,7 +841,9 @@ const Comms = (function () {
     window.addEventListener('keydown', function (e) {
       const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code || '');
       if (!m) return;
-      const pane = document.querySelector('#paneCommsDicai.on, #paneCommsLunzi.on');
+      const pane = document.querySelector(NPC_IDS.map(function (id) {
+        return '#' + paneName(id) + '.on';
+      }).join(', '));
       if (!pane) return;
       const buttons = pane.querySelectorAll('.pending-options [data-reply]');
       const idx = parseInt(m[1], 10) - 1;

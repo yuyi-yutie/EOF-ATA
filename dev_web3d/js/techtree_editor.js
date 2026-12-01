@@ -11,6 +11,7 @@
 
 const TechEditor = (function () {
   const KEY = 'eofata3d.techdesign.v1';
+  const QUEST_KEY = 'eofata3d.questdesign.v1';
   const SCHEMA = 'eofata3d.techdesign';
   const VERSION = 1;
   const REVISION = '20261201-1052';
@@ -137,7 +138,7 @@ const TechEditor = (function () {
       desc: '科技树原点', parents: [], x: 0, y: 20,
       initial: true, color: color || '#f0b04c',
       reqLevel: 0, cost: { data: 0, elements: {} }, effects: [],
-      implOverride: '', implNote: '', aiHint: ''
+      implOverride: '', implNote: '', aiHint: '', questReq: ''
     };
   }
 
@@ -225,6 +226,7 @@ const TechEditor = (function () {
       implOverride: (raw.implOverride === 'done' || raw.implOverride === 'todo') ? raw.implOverride : '',
       implNote: String(raw.implNote || '').slice(0, 800),
       aiHint: String(raw.aiHint || '').slice(0, 800),
+      questReq: String(raw.questReq || '').trim().slice(0, 120),
       weaponId: raw.weaponId === null || raw.weaponId === undefined ? null : int(raw.weaponId, -1),
       branchId: String(raw.branchId || '').slice(0, 48),
       chipSlots: kind === 'weapon'
@@ -234,7 +236,7 @@ const TechEditor = (function () {
     };
     if (out.weaponId !== null && (!isFinite(out.weaponId) || !WEAPONS[out.weaponId])) out.weaponId = null;
     /* 科技节点只要有手动门槛或 stage>1，就不能再初始激活，避免绕过等级限制 */
-    if (out.kind === 'tech' && (out.stage > 1 || out.reqLevel > 0)) out.initial = false;
+    if (out.kind === 'tech' && (out.stage > 1 || out.reqLevel > 0 || out.questReq)) out.initial = false;
     return out;
   }
 
@@ -440,6 +442,94 @@ const TechEditor = (function () {
       return Progression.stageReqLevel(tree.kind, node.stage || 1);
     }
     return 0;
+  }
+
+  /* ---------------- 任务线联动 ----------------
+     questReq 保存「任务线ID/节点ID」，例如 dicai/dicai_arm。
+     任务线设计来自 quest_editor.html 保存的 eofata3d.questdesign.v1。
+     当前只做设计期字段，运行时暂不拦截科技节点。 */
+  let questCacheRaw = null;
+  let questCacheLines = [];
+
+  function questDesignLines() {
+    let raw = '';
+    try { raw = localStorage.getItem(QUEST_KEY) || ''; } catch (e) {}
+    if (raw === questCacheRaw) return questCacheLines;
+    questCacheRaw = raw;
+    questCacheLines = [];
+    if (!raw) return questCacheLines;
+    try {
+      const data = JSON.parse(raw);
+      const list = data && Array.isArray(data.questlines) ? data.questlines : [];
+      questCacheLines = list.filter(function (line) {
+        return line && Array.isArray(line.nodes);
+      });
+    } catch (e) {
+      questCacheLines = [];
+    }
+    return questCacheLines;
+  }
+
+  function questCatalog() {
+    const out = [];
+    questDesignLines().forEach(function (line) {
+      line.nodes.forEach(function (node) {
+        if (!node || !node.id) return;
+        out.push({
+          id: String(line.id) + '/' + String(node.id),
+          lineId: String(line.id),
+          lineName: String(line.name || line.id),
+          nodeId: String(node.id),
+          nodeTitle: String(node.title || node.id)
+        });
+      });
+    });
+    return out;
+  }
+
+  function questReqInfo(value) {
+    const id = String(value || '').trim();
+    const cut = id.indexOf('/');
+    const lineId = cut > 0 ? id.slice(0, cut) : '';
+    const nodeId = cut > 0 ? id.slice(cut + 1) : '';
+    const line = lineId ? questDesignLines().filter(function (l) {
+      return String(l.id) === lineId;
+    })[0] : null;
+    const node = line && nodeId ? line.nodes.filter(function (n) {
+      return n && String(n.id) === nodeId;
+    })[0] : null;
+    if (!line || !node) {
+      return { id: id, exists: false, lineName: '', nodeTitle: '', label: id };
+    }
+    return {
+      id: id,
+      exists: true,
+      lineName: String(line.name || line.id),
+      nodeTitle: String(node.title || node.id),
+      label: String(line.name || line.id) + ' · ' + String(node.title || node.id)
+    };
+  }
+
+  function questReqHint(value) {
+    const info = questReqInfo(value);
+    const hasDesign = questDesignLines().length > 0;
+    if (!info.id) {
+      return hasDesign
+        ? '留空表示没有任务要求。点击输入框可从任务线编辑器读取的任务中选择，或直接填写 ID。'
+        : '尚未找到任务线设计；先打开任务线编辑器保存，或手动填写「任务线ID/节点ID」。';
+    }
+    if (info.exists) return '当前：' + info.label + '（运行时接入后生效）';
+    return '找不到该任务，请检查任务线 ID / 节点 ID。';
+  }
+
+  function questDatalistHtml() {
+    const list = questCatalog();
+    if (!list.length) return '';
+    let html = '<datalist id="' + prefix('questList') + '">';
+    list.forEach(function (q) {
+      html += '<option value="' + esc(q.id) + '" label="' + esc(q.lineName + ' · ' + q.nodeTitle) + '"></option>';
+    });
+    return html + '</datalist>';
   }
 
   function linkStatusRank(status) {
@@ -846,6 +936,10 @@ const TechEditor = (function () {
       list.push('编辑器重新载入该 JSON 后，节点应自动显示为已实现。');
     }
     list.push('未实现节点在游戏侧按 runtime.unimplemented = "hide" 隐藏，不消耗玩家资源。');
+    if (node.kind === 'tech' && node.questReq) {
+      const qInfo = questReqInfo(node.questReq);
+      list.push('节点激活前需完成前置任务：' + (qInfo.exists ? qInfo.label : node.questReq) + '。');
+    }
     return list;
   }
 
@@ -897,6 +991,8 @@ const TechEditor = (function () {
           reason: info.reason || '',
           implNote: node.implNote || '',
           aiHint: node.aiHint || '',
+          questReq: node.questReq || '',
+          questReqLabel: node.questReq ? questReqInfo(node.questReq).label : '',
           parentIds: parentsOf(node).slice(),
           parentNames: parentsOf(node).map(function (pid) {
             const p = nodeById(tree, pid);
@@ -946,10 +1042,11 @@ const TechEditor = (function () {
     out.exportedAt = new Date().toISOString();
     out.runtime = { unimplemented: 'hide' };
     const taskList = buildAiTasks();
-    const summary = { trees: design.trees.length, nodes: 0, done: 0, partial: 0, todo: 0, tasks: taskList.length };
+    const summary = { trees: design.trees.length, nodes: 0, done: 0, partial: 0, todo: 0, questGated: 0, tasks: taskList.length };
     design.trees.forEach(function (tree) {
       tree.nodes.forEach(function (node) {
         summary.nodes++;
+        if (node.questReq) summary.questGated++;
         const info = nodeImpl(tree, node);
         summary[info.status] = (summary[info.status] || 0) + 1;
       });
@@ -967,6 +1064,7 @@ const TechEditor = (function () {
         '优先阅读 implementation.tasks；每个 task 已包含树、节点、父节点、效果键、数值、建议文件 / 函数、搜索键与 rg 搜索命令。',
         '若为未知效果键，先在 js/techcatalog.js 注册，再在 js/mastery.js 的 weaponMods / bodyEffect 或对应游戏系统读取。',
         '实现后重新导入该 JSON，节点应自动通过效果目录判定为已实现。',
+        '任务门槛 questReq 保存「任务线ID/节点ID」；当前只保留设计数据，运行时接入后应在激活检查中读取任务完成状态。',
         '游戏侧按 runtimePolicy 隐藏未实现节点，避免玩家花费资源后无效。'
       ],
       tasks: taskList
@@ -1121,6 +1219,7 @@ const TechEditor = (function () {
     const info = nodeImpl(tree, node);
     const w = nodeW(node), h = nodeH(node);
     const effects = node.effects || [];
+    const questInfo = node.questReq ? questReqInfo(node.questReq) : null;
     const singleFx = effects.length === 1 ? formatEffect(effects[0]) : '';
     const showDesc = !!node.desc && !(node.kind === 'tech' && node.desc === singleFx);
     let fx = '';
@@ -1145,12 +1244,16 @@ const TechEditor = (function () {
     }
     const children = childrenOf(tree, node).length;
     if (children) foot.push('子 ' + children);
+    const questFoot = questInfo
+      ? '<span class="tt-quest-req" title="' + esc('前置任务：' + (questInfo.exists ? questInfo.label : node.questReq)) + '">' +
+        esc('任务 ' + (questInfo.exists ? questInfo.nodeTitle : '?')) + '</span>'
+      : '';
     const cls = 'tt-node kind-' + node.kind + ' status-' + statusClass(info) +
       (node.id === selection.nodeId ? ' sel' : '') +
       (onlyTodo && info.status === 'done' && !info.unknown.length ? ' dim' : '');
     return '<div class="' + cls + '" data-node-id="' + esc(node.id) + '"' +
       ' style="left:' + node.x + 'px;top:' + node.y + 'px;--nc:' + esc(node.color || tree.color) + '"' +
-      ' title="' + esc(node.name + ' · ' + node.id) + '">' +
+      ' title="' + esc(node.name + ' · ' + node.id + (questInfo ? ' · 前置任务：' + (questInfo.exists ? questInfo.label : node.questReq) : '')) + '">' +
       '<span class="tt-status-badge">' + statusLabel(info, node) + '</span>' +
       '<span class="tt-kicker">' + esc(node.kicker || (node.kind === 'tech' ? 'TECH NODE' : node.kind.toUpperCase())) +
         (node.initial && node.kind !== 'origin' ? ' · INITIAL' : '') + '</span>' +
@@ -1158,7 +1261,7 @@ const TechEditor = (function () {
       (showDesc ? '<span class="tt-desc">' + esc(node.desc) + '</span>' : '') +
       (fx ? '<span class="tt-effects">' + fx + '</span>' : '') +
       (unknownKeys.length ? '<span class="tt-unknown">? ' + esc(unknownKeys.join(', ')) + '</span>' : '') +
-      '<span class="tt-foot">' + foot.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</span>' +
+      '<span class="tt-foot">' + questFoot + foot.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</span>' +
       '<span class="tt-anchor-dot"></span>' +
     '</div>';
   }
@@ -1332,6 +1435,10 @@ const TechEditor = (function () {
       html += '<div class="tt-section-title">效果绑定</div>';
       html += '<div class="tt-fx-list" id="' + prefix('fxList') + '">' + effectListHtml(node) + '</div>';
       html += '<button type="button" class="tt-add-fx" id="' + prefix('fxAdd') + '">＋ 添加效果</button>';
+      html += '<div class="tt-section-title">任务门槛</div>';
+      html += field('前置任务', '<input id="' + prefix('nodeQuestReq') + '" type="text" maxlength="120" list="' + prefix('questList') + '" value="' + esc(node.questReq || '') + '" placeholder="留空 = 无任务要求；格式：任务线ID/节点ID">');
+      html += questDatalistHtml();
+      html += '<div class="tt-code" id="' + prefix('nodeQuestHint') + '">' + esc(questReqHint(node.questReq)) + '</div>';
     }
 
     html += '<div class="tt-section-title">实现状态</div>';
@@ -1426,8 +1533,8 @@ const TechEditor = (function () {
     bindText(prefix('nodeChipSlots'), function (v) { node.chipSlots = Math.max(0, Math.min(3, int(v, 3))); renderCanvas(); }, {});
     bindText(prefix('nodeBranch'), function (v) { node.branchId = String(v).slice(0, 48); renderCanvas(); }, {});
     bindCheck(prefix('nodeInitial'), function (v) {
-      if (v && node.kind === 'tech' && (node.stage > 1 || node.reqLevel > 0)) {
-        toast('有熟练度门槛的科技节点不能初始激活', 'warn');
+      if (v && node.kind === 'tech' && (node.stage > 1 || node.reqLevel > 0 || node.questReq)) {
+        toast('有熟练度或任务门槛的科技节点不能初始激活', 'warn');
         node.initial = false;
         const cb = $(prefix('nodeInitial'));
         if (cb) cb.checked = false;
@@ -1439,7 +1546,7 @@ const TechEditor = (function () {
     });
     bindText(prefix('nodeStage'), function (v) {
       node.stage = Math.max(1, int(v, 1));
-      if (node.kind === 'tech' && (node.stage > 1 || node.reqLevel > 0)) {
+      if (node.kind === 'tech' && (node.stage > 1 || node.reqLevel > 0 || node.questReq)) {
         node.initial = false;
         const cb = $(prefix('nodeInitial'));
         if (cb) cb.checked = false;
@@ -1454,7 +1561,7 @@ const TechEditor = (function () {
     bindText(prefix('nodeMaxStage'), function (v) { node.maxStage = Math.max(1, int(v, 1)); renderCanvas(); }, {});
     bindText(prefix('nodeReq'), function (v) {
       node.reqLevel = Math.max(0, int(v, 0));
-      if (node.kind === 'tech' && (node.stage > 1 || node.reqLevel > 0)) {
+      if (node.kind === 'tech' && (node.stage > 1 || node.reqLevel > 0 || node.questReq)) {
         node.initial = false;
         const cb = $(prefix('nodeInitial'));
         if (cb) cb.checked = false;
@@ -1466,6 +1573,17 @@ const TechEditor = (function () {
       }
       renderCanvas();
     }, {});
+    bindText(prefix('nodeQuestReq'), function (v) {
+      node.questReq = String(v).trim().slice(0, 120);
+      if (node.questReq) {
+        node.initial = false;
+        const cb = $(prefix('nodeInitial'));
+        if (cb) cb.checked = false;
+      }
+      const hint = $(prefix('nodeQuestHint'));
+      if (hint) hint.textContent = questReqHint(node.questReq);
+      renderCanvas();
+    }, { live: true });
     bindText(prefix('nodeData'), function (v) { node.cost.data = Math.max(0, num(v, 0)); renderCanvas(); }, {});
     const elGrid = el.inspector.querySelectorAll('[data-el]');
     for (let i = 0; i < elGrid.length; i++) {
@@ -1786,6 +1904,10 @@ const TechEditor = (function () {
           }
           if (!n.effects.length) issues.push({ level: 'warn', treeId: tree.id, nodeId: n.id, text: '科技节点没有效果绑定，会被标记未实现' });
           if (effectiveReqLevel(tree, n) > tree.maxLevel) issues.push({ level: 'error', treeId: tree.id, nodeId: n.id, text: '熟练度门槛超过树最高等级' });
+          if (n.questReq) {
+            const qInfo = questReqInfo(n.questReq);
+            if (!qInfo.exists) issues.push({ level: 'warn', treeId: tree.id, nodeId: n.id, text: '前置任务不存在于任务线设计：' + n.questReq });
+          }
           if (n.cost.data < 0) issues.push({ level: 'error', treeId: tree.id, nodeId: n.id, text: '数据消耗不能为负' });
           if (n.effects.length) {
             const seen = {};
@@ -1988,7 +2110,8 @@ const TechEditor = (function () {
       effects: [],
       implOverride: '',
       implNote: '',
-      aiHint: ''
+      aiHint: '',
+      questReq: ''
     };
     tree.nodes.push(node);
     selection = { treeId: tree.id, nodeId: node.id };
@@ -2025,7 +2148,8 @@ const TechEditor = (function () {
       effects: [],
       implOverride: '',
       implNote: '',
-      aiHint: ''
+      aiHint: '',
+      questReq: ''
     };
     tree.nodes.push(node);
     selection = { treeId: tree.id, nodeId: node.id };
@@ -2075,7 +2199,8 @@ const TechEditor = (function () {
       effects: [],
       implOverride: '',
       implNote: '',
-      aiHint: w ? '' : '该分支尚未绑定代码中的武器，需要新增武器定义 / 制造台条目 / 武器模型后才能实现。'
+      aiHint: w ? '' : '该分支尚未绑定代码中的武器，需要新增武器定义 / 制造台条目 / 武器模型后才能实现。',
+      questReq: ''
     };
     tree.nodes.push(node);
     selection = { treeId: tree.id, nodeId: node.id };
@@ -2111,7 +2236,8 @@ const TechEditor = (function () {
       effects: [],
       implOverride: '',
       implNote: '',
-      aiHint: ''
+      aiHint: '',
+      questReq: ''
     };
     tree.nodes.push(node);
     selection = { treeId: tree.id, nodeId: node.id };

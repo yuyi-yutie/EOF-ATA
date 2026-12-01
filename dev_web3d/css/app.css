@@ -3396,6 +3396,11 @@ body.menu-open #gl { cursor: default; }
   white-space: nowrap;
 }
 .ct-source.daily { color: var(--amber); border-color: rgba(240, 176, 76, .32); }
+.ct-source.dicai { color: #f0b04c; border-color: rgba(240, 176, 76, .32); }
+.ct-source.lunzi { color: #6fd8ef; border-color: rgba(111, 216, 239, .32); }
+.ct-source.daoyou { color: #5ad46a; border-color: rgba(90, 212, 106, .32); }
+.ct-source.laobing { color: #e2604f; border-color: rgba(226, 96, 79, .34); }
+.ct-source.ata { color: #b491f0; border-color: rgba(180, 145, 240, .34); }
 .ct-title { flex: 1 1 auto; min-width: 90px; font-size: 14px; letter-spacing: .05em; color: #f2ecdf; }
 .ct-reward { flex: none; font: 11px var(--mono); color: var(--amber); white-space: nowrap; }
 .ct-desc { font-size: 11px; line-height: 1.55; color: var(--dim); }

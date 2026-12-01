@@ -30,7 +30,7 @@
     if (standalone) document.documentElement.classList.add('standalone');
   })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=20261201a4" />
+<link rel="stylesheet" href="css/app.css?v=20261201a20" />
 <link rel="stylesheet" href="css/tech.css?v=20261201a17" />
 </head>
 <body>
@@ -364,7 +364,7 @@
               <div class="sec-head">任务说明</div>
               <div class="rule-list">
                 <div><b>每日委托</b>每个自然日刷新 3 条，未接取会过期</div>
-                <div><b>固定任务</b>地才和轮子的任务线不会刷新</div>
+                <div><b>固定任务</b>地才 / 轮子 / 导游 / 老兵 / ATA 的任务线不会刷新</div>
                 <div><b>接取</b>当前为占位状态，先记录在任务板</div>
               </div>
             </div>
@@ -373,6 +373,7 @@
               <div class="cts-row"><span>今日刷新</span><b>3 条</b></div>
               <div class="cts-row"><span>已接取</span><b id="commsDailyAccepted">0 / 3</b></div>
             </div>
+            <button class="comms-archive-link" type="button" id="commsQuestEditor">编辑任务线 →</button>
             <button class="comms-archive-link" type="button" id="commsArchiveBtn">查阅行动档案 →</button>
             <div class="pane-tip">档案入口已移到任务板侧边；按 ESC 返回大厅。</div>
           </div>
@@ -382,6 +383,9 @@
       <!-- ---------- 联络台：联系人页面（由 comms.js 渲染） ---------- -->
       <div class="tab-pane comms-contact-pane" id="paneCommsDicai"></div>
       <div class="tab-pane comms-contact-pane" id="paneCommsLunzi"></div>
+      <div class="tab-pane comms-contact-pane" id="paneCommsDaoyou"></div>
+      <div class="tab-pane comms-contact-pane" id="paneCommsLaobing"></div>
+      <div class="tab-pane comms-contact-pane" id="paneCommsAta"></div>
 
       <!-- ---------- 档案 ---------- -->
       <div class="tab-pane" id="paneArchive">
@@ -679,7 +683,7 @@
 
 <script>
   window.__errs = [];
-  window.__build = '20261201a17';
+  window.__build = '20261201a20';
   console.info('EOFATA build ' + window.__build);
   document.title = 'EOFATA 3D — End of Future : ATA · ' + window.__build;
   window.addEventListener('error', function (e) {

@@ -569,7 +569,7 @@ const Lobby = (function () {
       renderArchive();
       if (typeof Comms !== 'undefined' && Comms.showPage) Comms.showPage('archive');
     }
-    if (name === 'commsTasks' || name === 'commsDicai' || name === 'commsLunzi') {
+    if (name.indexOf('comms') === 0) {
       if (typeof Comms !== 'undefined') {
         Comms.refresh();
         if (Comms.showPage) Comms.showPage(name);
@@ -653,7 +653,14 @@ const Lobby = (function () {
     if (el.deviceSubtabs) {
       el.deviceSubtabs.innerHTML = '';
       if (kind === 'comms') {
-        [['commsTasks', '任务列表'], ['commsDicai', '地才'], ['commsLunzi', '轮子']].forEach(function (pair) {
+        const pairs = [['commsTasks', '任务列表']];
+        if (typeof Comms !== 'undefined' && Comms.NPCS) {
+          Object.keys(Comms.NPCS).forEach(function (id) {
+            const npc = Comms.NPCS[id];
+            pairs.push(['comms' + id.charAt(0).toUpperCase() + id.slice(1), npc.name]);
+          });
+        }
+        pairs.forEach(function (pair) {
           const b = UI.el('button', 'device-subtab comms-tab', pair[1]);
           b.type = 'button';
           b.dataset.deviceTab = pair[0];
