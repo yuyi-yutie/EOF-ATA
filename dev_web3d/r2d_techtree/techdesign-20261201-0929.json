@@ -1,0 +1,4919 @@
+{
+  "schema": "eofata3d.techdesign",
+  "version": 1,
+  "name": "EOFATA 科技树设计稿",
+  "runtime": {
+    "unimplemented": "hide"
+  },
+  "generatedFrom": "mastery.js",
+  "generatedAt": "2026-11-30T10:56:21.276Z",
+  "trees": [
+    {
+      "id": "acoustic",
+      "name": "声学",
+      "kind": "weapon",
+      "color": "#ffb648",
+      "masteryId": "acoustic",
+      "xpMul": 1.15,
+      "maxLevel": 20,
+      "description": "声学武器科技树",
+      "nodes": [
+        {
+          "id": "wclass:acoustic",
+          "kind": "origin",
+          "name": "声学系",
+          "kicker": "CLASS ORIGIN",
+          "desc": "五类武器科技分支原点",
+          "parent": null,
+          "x": 0,
+          "y": 20,
+          "initial": true,
+          "color": "#ffb648",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "wroot:0",
+          "kind": "weapon",
+          "name": "共振霰弹",
+          "kicker": "WEAPON BRANCH",
+          "desc": "已激活 · 可在制造台制造",
+          "parent": "wclass:acoustic",
+          "x": 0,
+          "y": 154,
+          "initial": true,
+          "color": "#ffb648",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 0,
+          "branchId": ""
+        },
+        {
+          "id": "w0s1",
+          "kind": "tech",
+          "name": "校准 · 弹道校准",
+          "kicker": "STAGE I",
+          "desc": "伤害 +6%",
+          "parent": "wroot:0",
+          "x": -42,
+          "y": 286,
+          "initial": false,
+          "color": "#ffb648",
+          "reqLevel": 3,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 600,
+            "elements": {
+              "acoustic": 60
+            }
+          },
+          "effects": [
+            {
+              "key": "dmg",
+              "value": 0.06,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 0,
+          "branchId": "",
+          "classId": "acoustic"
+        },
+        {
+          "id": "w0s2",
+          "kind": "tech",
+          "name": "循环 · 循环加速",
+          "kicker": "STAGE II",
+          "desc": "射速 +8%",
+          "parent": "w0s1",
+          "x": 42,
+          "y": 408,
+          "initial": false,
+          "color": "#ffb648",
+          "reqLevel": 6,
+          "stage": 2,
+          "maxStage": 4,
+          "cost": {
+            "data": 1400,
+            "elements": {
+              "acoustic": 120
+            }
+          },
+          "effects": [
+            {
+              "key": "rate",
+              "value": 0.08,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 0,
+          "branchId": "",
+          "classId": "acoustic"
+        },
+        {
+          "id": "w0s3",
+          "kind": "tech",
+          "name": "供弹 · 供弹优化",
+          "kicker": "STAGE III",
+          "desc": "换弹时间 -10%",
+          "parent": "w0s2",
+          "x": -42,
+          "y": 530,
+          "initial": false,
+          "color": "#ffb648",
+          "reqLevel": 9,
+          "stage": 3,
+          "maxStage": 4,
+          "cost": {
+            "data": 2600,
+            "elements": {
+              "acoustic": 220
+            }
+          },
+          "effects": [
+            {
+              "key": "reload",
+              "value": 0.1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 0,
+          "branchId": "",
+          "classId": "acoustic"
+        },
+        {
+          "id": "w0s4",
+          "kind": "tech",
+          "name": "专精 · 体系专精",
+          "kicker": "STAGE IV",
+          "desc": "声域范围 +12%",
+          "parent": "w0s3",
+          "x": 42,
+          "y": 652,
+          "initial": false,
+          "color": "#ffb648",
+          "reqLevel": 12,
+          "stage": 4,
+          "maxStage": 4,
+          "cost": {
+            "data": 4200,
+            "elements": {
+              "acoustic": 360
+            }
+          },
+          "effects": [
+            {
+              "key": "coneRange",
+              "value": 0.12,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 0,
+          "branchId": "",
+          "classId": "acoustic"
+        }
+      ],
+      "todoCount": 0
+    },
+    {
+      "id": "optical",
+      "name": "光学",
+      "kind": "weapon",
+      "color": "#9fe6ff",
+      "masteryId": "optical",
+      "xpMul": 1,
+      "maxLevel": 20,
+      "description": "光学武器科技树",
+      "nodes": [
+        {
+          "id": "wclass:optical",
+          "kind": "origin",
+          "name": "光学系",
+          "kicker": "CLASS ORIGIN",
+          "desc": "五类武器科技分支原点",
+          "parent": null,
+          "x": 0,
+          "y": 20,
+          "initial": true,
+          "color": "#9fe6ff",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "wroot:1",
+          "kind": "weapon",
+          "name": "棱镜激光",
+          "kicker": "WEAPON BRANCH",
+          "desc": "已激活 · 可在制造台制造",
+          "parent": "wclass:optical",
+          "x": 0,
+          "y": 154,
+          "initial": true,
+          "color": "#9fe6ff",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 1,
+          "branchId": ""
+        },
+        {
+          "id": "w1s1",
+          "kind": "tech",
+          "name": "校准 · 弹道校准",
+          "kicker": "STAGE I",
+          "desc": "伤害 +6%",
+          "parent": "wroot:1",
+          "x": -42,
+          "y": 286,
+          "initial": false,
+          "color": "#9fe6ff",
+          "reqLevel": 3,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 600,
+            "elements": {
+              "optical": 60
+            }
+          },
+          "effects": [
+            {
+              "key": "dmg",
+              "value": 0.06,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 1,
+          "branchId": "",
+          "classId": "optical"
+        },
+        {
+          "id": "w1s2",
+          "kind": "tech",
+          "name": "循环 · 循环加速",
+          "kicker": "STAGE II",
+          "desc": "射速 +8%",
+          "parent": "w1s1",
+          "x": 42,
+          "y": 408,
+          "initial": false,
+          "color": "#9fe6ff",
+          "reqLevel": 6,
+          "stage": 2,
+          "maxStage": 4,
+          "cost": {
+            "data": 1400,
+            "elements": {
+              "optical": 120
+            }
+          },
+          "effects": [
+            {
+              "key": "rate",
+              "value": 0.08,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 1,
+          "branchId": "",
+          "classId": "optical"
+        },
+        {
+          "id": "w1s3",
+          "kind": "tech",
+          "name": "供弹 · 供弹优化",
+          "kicker": "STAGE III",
+          "desc": "换弹时间 -10%",
+          "parent": "w1s2",
+          "x": -42,
+          "y": 530,
+          "initial": false,
+          "color": "#9fe6ff",
+          "reqLevel": 9,
+          "stage": 3,
+          "maxStage": 4,
+          "cost": {
+            "data": 2600,
+            "elements": {
+              "optical": 220
+            }
+          },
+          "effects": [
+            {
+              "key": "reload",
+              "value": 0.1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 1,
+          "branchId": "",
+          "classId": "optical"
+        },
+        {
+          "id": "w1s4",
+          "kind": "tech",
+          "name": "专精 · 体系专精",
+          "kicker": "STAGE IV",
+          "desc": "激光反射次数 +1",
+          "parent": "w1s3",
+          "x": 42,
+          "y": 652,
+          "initial": false,
+          "color": "#9fe6ff",
+          "reqLevel": 12,
+          "stage": 4,
+          "maxStage": 4,
+          "cost": {
+            "data": 4200,
+            "elements": {
+              "optical": 360
+            }
+          },
+          "effects": [
+            {
+              "key": "bounce",
+              "value": 1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 1,
+          "branchId": "",
+          "classId": "optical"
+        }
+      ],
+      "todoCount": 0
+    },
+    {
+      "id": "thermal",
+      "name": "热学",
+      "kind": "weapon",
+      "color": "#ff7043",
+      "masteryId": "thermal",
+      "xpMul": 1.05,
+      "maxLevel": 20,
+      "description": "热学武器科技树",
+      "nodes": [
+        {
+          "id": "wclass:thermal",
+          "kind": "origin",
+          "name": "热学系",
+          "kicker": "CLASS ORIGIN",
+          "desc": "五类武器科技分支原点",
+          "parent": null,
+          "x": 0,
+          "y": 20,
+          "initial": true,
+          "color": "#ff7043",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "wroot:2",
+          "kind": "weapon",
+          "name": "辐射投射器",
+          "kicker": "WEAPON BRANCH",
+          "desc": "已激活 · 可在制造台制造",
+          "parent": "wclass:thermal",
+          "x": 0,
+          "y": 154,
+          "initial": true,
+          "color": "#ff7043",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 2,
+          "branchId": ""
+        },
+        {
+          "id": "w2s1",
+          "kind": "tech",
+          "name": "校准 · 弹道校准",
+          "kicker": "STAGE I",
+          "desc": "伤害 +6%",
+          "parent": "wroot:2",
+          "x": -42,
+          "y": 286,
+          "initial": false,
+          "color": "#ff7043",
+          "reqLevel": 3,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 600,
+            "elements": {
+              "thermal": 60
+            }
+          },
+          "effects": [
+            {
+              "key": "dmg",
+              "value": 0.06,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 2,
+          "branchId": "",
+          "classId": "thermal"
+        },
+        {
+          "id": "w2s2",
+          "kind": "tech",
+          "name": "循环 · 循环加速",
+          "kicker": "STAGE II",
+          "desc": "射速 +8%",
+          "parent": "w2s1",
+          "x": 42,
+          "y": 408,
+          "initial": false,
+          "color": "#ff7043",
+          "reqLevel": 6,
+          "stage": 2,
+          "maxStage": 4,
+          "cost": {
+            "data": 1400,
+            "elements": {
+              "thermal": 120
+            }
+          },
+          "effects": [
+            {
+              "key": "rate",
+              "value": 0.08,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 2,
+          "branchId": "",
+          "classId": "thermal"
+        },
+        {
+          "id": "w2s3",
+          "kind": "tech",
+          "name": "供弹 · 供弹优化",
+          "kicker": "STAGE III",
+          "desc": "换弹时间 -10%",
+          "parent": "w2s2",
+          "x": -42,
+          "y": 530,
+          "initial": false,
+          "color": "#ff7043",
+          "reqLevel": 9,
+          "stage": 3,
+          "maxStage": 4,
+          "cost": {
+            "data": 2600,
+            "elements": {
+              "thermal": 220
+            }
+          },
+          "effects": [
+            {
+              "key": "reload",
+              "value": 0.1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 2,
+          "branchId": "",
+          "classId": "thermal"
+        },
+        {
+          "id": "w2s4",
+          "kind": "tech",
+          "name": "专精 · 体系专精",
+          "kicker": "STAGE IV",
+          "desc": "燃烧区域半径 +15%",
+          "parent": "w2s3",
+          "x": 42,
+          "y": 652,
+          "initial": false,
+          "color": "#ff7043",
+          "reqLevel": 12,
+          "stage": 4,
+          "maxStage": 4,
+          "cost": {
+            "data": 4200,
+            "elements": {
+              "thermal": 360
+            }
+          },
+          "effects": [
+            {
+              "key": "zoneR",
+              "value": 0.15,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 2,
+          "branchId": "",
+          "classId": "thermal"
+        }
+      ],
+      "todoCount": 0
+    },
+    {
+      "id": "kinetic",
+      "name": "力学",
+      "kind": "weapon",
+      "color": "#e8e8e8",
+      "masteryId": "kinetic",
+      "xpMul": 0.95,
+      "maxLevel": 20,
+      "description": "力学武器科技树",
+      "nodes": [
+        {
+          "id": "wclass:kinetic",
+          "kind": "origin",
+          "name": "力学系",
+          "kicker": "CLASS ORIGIN",
+          "desc": "五类武器科技分支原点",
+          "parent": null,
+          "x": 0,
+          "y": 20,
+          "initial": true,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "wroot:3",
+          "kind": "weapon",
+          "name": "轨道步枪",
+          "kicker": "WEAPON BRANCH",
+          "desc": "已激活 · 可在制造台制造",
+          "parent": "wclass:kinetic",
+          "x": -140,
+          "y": 160,
+          "initial": true,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "todo",
+          "implNote": "改为初始只有一个插槽",
+          "aiHint": "",
+          "weaponId": 3,
+          "branchId": ""
+        },
+        {
+          "id": "wroot:5",
+          "kind": "weapon",
+          "name": "压制重机枪",
+          "kicker": "WEAPON BRANCH",
+          "desc": "已激活 · 可在制造台制造",
+          "parent": "wclass:kinetic",
+          "x": 460,
+          "y": 140,
+          "initial": true,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "todo",
+          "implNote": "改为初始只有1个插槽",
+          "aiHint": "",
+          "weaponId": 5,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx400wdr",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE ?",
+          "desc": "弹夹制造速度+",
+          "parent": "wroot:3",
+          "x": -140,
+          "y": 320,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "kinetic_nmx401g23",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE I",
+          "desc": "换弹速度+",
+          "parent": "kinetic_nmx400wdr",
+          "x": -140,
+          "y": 480,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "kinetic_nmx401tmn",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE I",
+          "desc": "弹夹数+",
+          "parent": "kinetic_nmx401g23",
+          "x": -140,
+          "y": 640,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "是武器子弹后面的那个数字，默认为2，增加到3",
+          "aiHint": ""
+        },
+        {
+          "id": "kinetic_nmx403xkw",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE ?",
+          "desc": "枪械伤害+",
+          "parent": "wroot:3",
+          "x": -460,
+          "y": 320,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "kinetic_nmx404bir",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE I",
+          "desc": "插槽+1",
+          "parent": "kinetic_nmx403xkw",
+          "x": -460,
+          "y": 480,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "kinetic_nmx4067nr",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE II",
+          "desc": "弹夹制造速度+",
+          "parent": "kinetic_nmx401tmn",
+          "x": -140,
+          "y": 800,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "kinetic_nmx406r86",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE III",
+          "desc": "枪械伤害+",
+          "parent": "kinetic_nmx4067nr",
+          "x": -140,
+          "y": 1120,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "kinetic_nmx4072p4",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE IV",
+          "desc": "插槽+1",
+          "parent": "kinetic_nmx406r86",
+          "x": -140,
+          "y": 1340,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "kinetic_nmx407u76",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE III",
+          "desc": "射速+",
+          "parent": "kinetic_nmx4067nr",
+          "x": -460,
+          "y": 1120,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "kinetic_nmx408v0u",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE II",
+          "desc": "枪械造价-",
+          "parent": "kinetic_nmx401tmn",
+          "x": -460,
+          "y": 800,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "kinetic_nmx40955e",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE II",
+          "desc": "弹夹造价-",
+          "parent": "kinetic_nmx401tmn",
+          "x": 180,
+          "y": 800,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "kinetic_nmx409udr",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE III",
+          "desc": "换弹速度+",
+          "parent": "kinetic_nmx40955e",
+          "x": 180,
+          "y": 1120,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "kinetic_nmx40ak85",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE ?",
+          "desc": "枪械分解数据+",
+          "parent": "kinetic_nmx409udr",
+          "x": 180,
+          "y": 1340,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "kinetic_nmx40ef0m",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE I",
+          "desc": "插槽+1",
+          "parent": "wroot:5",
+          "x": 780,
+          "y": 320,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "kinetic_nmx40etw2",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE ?",
+          "desc": "枪械伤害+",
+          "parent": "wroot:5",
+          "x": 460,
+          "y": 320,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "kinetic_nmx40g92l",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE I",
+          "desc": "射速+",
+          "parent": "kinetic_nmx40etw2",
+          "x": 460,
+          "y": 480,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "kinetic_nmx40i1t9",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE ?",
+          "desc": "换弹速度+",
+          "parent": "kinetic_nmx40g92l",
+          "x": 460,
+          "y": 800,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "kinetic_nmx40ic4g",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE ?",
+          "desc": "后坐力-",
+          "parent": "kinetic_nmx40i1t9",
+          "x": 460,
+          "y": 960,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "kinetic_nmx40iyfg",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE III",
+          "desc": "弹夹制造速度+",
+          "parent": "kinetic_nmx40ic4g",
+          "x": 460,
+          "y": 1120,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "kinetic_nmx40j82a",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE ?",
+          "desc": "射速+",
+          "parent": "kinetic_nmx40ic4g",
+          "x": 760,
+          "y": 1120,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "kinetic_nmx40jhbb",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE ?",
+          "desc": "枪械造价-",
+          "parent": "kinetic_nmx40iyfg",
+          "x": 460,
+          "y": 1340,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        }
+      ],
+      "todoCount": 23
+    },
+    {
+      "id": "voltaic",
+      "name": "电学",
+      "kind": "weapon",
+      "color": "#b28cff",
+      "masteryId": "voltaic",
+      "xpMul": 1.1,
+      "maxLevel": 20,
+      "description": "电学武器科技树",
+      "nodes": [
+        {
+          "id": "wclass:voltaic",
+          "kind": "origin",
+          "name": "电学系",
+          "kicker": "CLASS ORIGIN",
+          "desc": "五类武器科技分支原点",
+          "parent": null,
+          "x": 0,
+          "y": 20,
+          "initial": true,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "wroot:4",
+          "kind": "weapon",
+          "name": "电弧枪",
+          "kicker": "WEAPON BRANCH",
+          "desc": "已激活 · 可在制造台制造\n改为初始只有两个插槽",
+          "parent": "wclass:voltaic",
+          "x": 0,
+          "y": 154,
+          "initial": true,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 4,
+          "branchId": ""
+        },
+        {
+          "id": "voltaic_nmx40lt2e",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE I",
+          "desc": "连锁范围+",
+          "parent": "wroot:4",
+          "x": 0,
+          "y": 340,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "voltaic_nmx40m18v",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE I",
+          "desc": "直接伤害+",
+          "parent": "wroot:4",
+          "x": -240,
+          "y": 340,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "voltaic_nmx40mdgv",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE I",
+          "desc": "连锁伤害+",
+          "parent": "voltaic_nmx40lt2e",
+          "x": 0,
+          "y": 540,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "voltaic_nmx40mtrm",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE II",
+          "desc": "插槽+1",
+          "parent": "voltaic_nmx40mdgv",
+          "x": 0,
+          "y": 720,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "voltaic_nmx40nr77",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE II",
+          "desc": "连锁伤害+",
+          "parent": "wclass:voltaic",
+          "x": -240,
+          "y": 720,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "voltaic_nmx40o8y5",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE II",
+          "desc": "连锁范围+",
+          "parent": "wroot:4",
+          "x": 240,
+          "y": 720,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "voltaic_nmx40p184",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE II",
+          "desc": "连锁数+",
+          "parent": "voltaic_nmx40mtrm",
+          "x": 0,
+          "y": 900,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "voltaic_nmx40pej0",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE III",
+          "desc": "射速+",
+          "parent": "voltaic_nmx40p184",
+          "x": 0,
+          "y": 1080,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "voltaic_nmx40pxwd",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE III",
+          "desc": "枪械造价-",
+          "parent": "voltaic_nmx40p184",
+          "x": -240,
+          "y": 1080,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "voltaic_nmx40q775",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE III",
+          "desc": "弹夹制造速度+",
+          "parent": "voltaic_nmx40o8y5",
+          "x": 240,
+          "y": 1080,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "voltaic_nmx40qgce",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE III",
+          "desc": "连锁伤害+",
+          "parent": "voltaic_nmx40pej0",
+          "x": 0,
+          "y": 1260,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "voltaic_nmx40qq68",
+          "kind": "tech",
+          "name": "新科技",
+          "kicker": "STAGE IV",
+          "desc": "换弹速度+",
+          "parent": "voltaic_nmx40qgce",
+          "x": 0,
+          "y": 1440,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        }
+      ],
+      "todoCount": 12
+    },
+    {
+      "id": "body",
+      "name": "躯体",
+      "kind": "body",
+      "color": "#f0b04c",
+      "masteryId": "body",
+      "xpMul": 1,
+      "maxLevel": 30,
+      "description": "躯体打印机科技树",
+      "nodes": [
+        {
+          "id": "body:root",
+          "kind": "origin",
+          "name": "躯体",
+          "kicker": "BODY ORIGIN",
+          "desc": "生体打印协议原点",
+          "parent": null,
+          "x": 0,
+          "y": 20,
+          "initial": true,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "broot:soma",
+          "kind": "branch",
+          "name": "肌体",
+          "kicker": "BODY SOMA",
+          "desc": "生命与伤害抗性 · 已激活",
+          "parent": "body:root",
+          "x": -423,
+          "y": 154,
+          "initial": true,
+          "color": "#e2604f",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": "soma"
+        },
+        {
+          "id": "b:soma:1",
+          "kind": "tech",
+          "name": "强化心肌",
+          "kicker": "STAGE I",
+          "desc": "生命上限 +12",
+          "parent": "broot:soma",
+          "x": -457,
+          "y": 286,
+          "initial": false,
+          "color": "#e2604f",
+          "reqLevel": 2,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 600,
+            "elements": {
+              "kinetic": 40,
+              "thermal": 20
+            }
+          },
+          "effects": [
+            {
+              "key": "hp",
+              "value": 12,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": "soma"
+        },
+        {
+          "id": "b:soma:2",
+          "kind": "tech",
+          "name": "骨骼钙化",
+          "kicker": "STAGE II",
+          "desc": "生命上限 +12 · 受到伤害 -2%",
+          "parent": "b:soma:1",
+          "x": -389,
+          "y": 408,
+          "initial": false,
+          "color": "#e2604f",
+          "reqLevel": 5,
+          "stage": 2,
+          "maxStage": 4,
+          "cost": {
+            "data": 1400,
+            "elements": {
+              "kinetic": 70,
+              "thermal": 30
+            }
+          },
+          "effects": [
+            {
+              "key": "hp",
+              "value": 12,
+              "custom": false
+            },
+            {
+              "key": "dr",
+              "value": 0.02,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": "soma"
+        },
+        {
+          "id": "b:soma:3",
+          "kind": "tech",
+          "name": "痛觉抑制",
+          "kicker": "STAGE III",
+          "desc": "受到伤害 -3%",
+          "parent": "b:soma:2",
+          "x": -457,
+          "y": 530,
+          "initial": false,
+          "color": "#e2604f",
+          "reqLevel": 8,
+          "stage": 3,
+          "maxStage": 4,
+          "cost": {
+            "data": 2600,
+            "elements": {
+              "kinetic": 90,
+              "thermal": 45
+            }
+          },
+          "effects": [
+            {
+              "key": "dr",
+              "value": 0.03,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": "soma"
+        },
+        {
+          "id": "b:soma:4",
+          "kind": "tech",
+          "name": "生体装甲",
+          "kicker": "STAGE IV",
+          "desc": "生命上限 +24 · 受到伤害 -3%",
+          "parent": "b:soma:3",
+          "x": -389,
+          "y": 652,
+          "initial": false,
+          "color": "#e2604f",
+          "reqLevel": 12,
+          "stage": 4,
+          "maxStage": 4,
+          "cost": {
+            "data": 4200,
+            "elements": {
+              "kinetic": 140,
+              "thermal": 70
+            }
+          },
+          "effects": [
+            {
+              "key": "hp",
+              "value": 24,
+              "custom": false
+            },
+            {
+              "key": "dr",
+              "value": 0.03,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": "soma"
+        },
+        {
+          "id": "broot:circulation",
+          "kind": "branch",
+          "name": "循环",
+          "kicker": "BODY CIRC",
+          "desc": "护盾与恢复 · 已激活",
+          "parent": "body:root",
+          "x": -141,
+          "y": 154,
+          "initial": true,
+          "color": "#6fd8ef",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": "circulation"
+        },
+        {
+          "id": "b:circulation:1",
+          "kind": "tech",
+          "name": "次级心脏",
+          "kicker": "STAGE I",
+          "desc": "护盾上限 +15",
+          "parent": "broot:circulation",
+          "x": -175,
+          "y": 286,
+          "initial": false,
+          "color": "#6fd8ef",
+          "reqLevel": 2,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 600,
+            "elements": {
+              "optical": 40,
+              "voltaic": 20
+            }
+          },
+          "effects": [
+            {
+              "key": "shield",
+              "value": 15,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": "circulation"
+        },
+        {
+          "id": "b:circulation:2",
+          "kind": "tech",
+          "name": "电容血液",
+          "kicker": "STAGE II",
+          "desc": "护盾恢复速度 +20%",
+          "parent": "b:circulation:1",
+          "x": -107,
+          "y": 408,
+          "initial": false,
+          "color": "#6fd8ef",
+          "reqLevel": 5,
+          "stage": 2,
+          "maxStage": 4,
+          "cost": {
+            "data": 1400,
+            "elements": {
+              "optical": 70,
+              "voltaic": 30
+            }
+          },
+          "effects": [
+            {
+              "key": "shieldRegen",
+              "value": 0.2,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": "circulation"
+        },
+        {
+          "id": "b:circulation:3",
+          "kind": "tech",
+          "name": "快速凝血",
+          "kicker": "STAGE III",
+          "desc": "护盾恢复延迟 -0.6s",
+          "parent": "b:circulation:2",
+          "x": -175,
+          "y": 530,
+          "initial": false,
+          "color": "#6fd8ef",
+          "reqLevel": 8,
+          "stage": 3,
+          "maxStage": 4,
+          "cost": {
+            "data": 2600,
+            "elements": {
+              "optical": 90,
+              "voltaic": 45
+            }
+          },
+          "effects": [
+            {
+              "key": "shieldDelay",
+              "value": -0.6,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": "circulation"
+        },
+        {
+          "id": "b:circulation:4",
+          "kind": "tech",
+          "name": "护盾矩阵",
+          "kicker": "STAGE IV",
+          "desc": "护盾上限 +20 · 恢复速度 +15%",
+          "parent": "b:circulation:3",
+          "x": -107,
+          "y": 652,
+          "initial": false,
+          "color": "#6fd8ef",
+          "reqLevel": 12,
+          "stage": 4,
+          "maxStage": 4,
+          "cost": {
+            "data": 4200,
+            "elements": {
+              "optical": 140,
+              "voltaic": 70
+            }
+          },
+          "effects": [
+            {
+              "key": "shield",
+              "value": 20,
+              "custom": false
+            },
+            {
+              "key": "shieldRegen",
+              "value": 0.15,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": "circulation"
+        },
+        {
+          "id": "broot:neural",
+          "kind": "branch",
+          "name": "神经",
+          "kicker": "BODY NEUR",
+          "desc": "操作与耐力 · 已激活",
+          "parent": "body:root",
+          "x": 141,
+          "y": 154,
+          "initial": true,
+          "color": "#b491f0",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": "neural"
+        },
+        {
+          "id": "b:neural:1",
+          "kind": "tech",
+          "name": "反射弧",
+          "kicker": "STAGE I",
+          "desc": "换弹时间 -5%",
+          "parent": "broot:neural",
+          "x": 107,
+          "y": 286,
+          "initial": false,
+          "color": "#b491f0",
+          "reqLevel": 2,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 600,
+            "elements": {
+              "voltaic": 40,
+              "acoustic": 20
+            }
+          },
+          "effects": [
+            {
+              "key": "reload",
+              "value": 0.05,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": "neural"
+        },
+        {
+          "id": "b:neural:2",
+          "kind": "tech",
+          "name": "稳定肌群",
+          "kicker": "STAGE II",
+          "desc": "后坐力 -8%",
+          "parent": "b:neural:1",
+          "x": 175,
+          "y": 408,
+          "initial": false,
+          "color": "#b491f0",
+          "reqLevel": 5,
+          "stage": 2,
+          "maxStage": 4,
+          "cost": {
+            "data": 1400,
+            "elements": {
+              "voltaic": 70,
+              "acoustic": 30
+            }
+          },
+          "effects": [
+            {
+              "key": "recoil",
+              "value": 0.08,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": "neural"
+        },
+        {
+          "id": "b:neural:3",
+          "kind": "tech",
+          "name": "无氧耐受",
+          "kicker": "STAGE III",
+          "desc": "耐力上限 +15",
+          "parent": "b:neural:2",
+          "x": 107,
+          "y": 530,
+          "initial": false,
+          "color": "#b491f0",
+          "reqLevel": 8,
+          "stage": 3,
+          "maxStage": 4,
+          "cost": {
+            "data": 2600,
+            "elements": {
+              "voltaic": 90,
+              "acoustic": 45
+            }
+          },
+          "effects": [
+            {
+              "key": "stamMax",
+              "value": 15,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": "neural"
+        },
+        {
+          "id": "b:neural:4",
+          "kind": "tech",
+          "name": "肾上腺素",
+          "kicker": "STAGE IV",
+          "desc": "耐力恢复 +20% · 移动速度 +2%",
+          "parent": "b:neural:3",
+          "x": 175,
+          "y": 652,
+          "initial": false,
+          "color": "#b491f0",
+          "reqLevel": 12,
+          "stage": 4,
+          "maxStage": 4,
+          "cost": {
+            "data": 4200,
+            "elements": {
+              "voltaic": 140,
+              "acoustic": 70
+            }
+          },
+          "effects": [
+            {
+              "key": "stamRegen",
+              "value": 0.2,
+              "custom": false
+            },
+            {
+              "key": "move",
+              "value": 0.02,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": "neural"
+        },
+        {
+          "id": "broot:metabolic",
+          "kind": "branch",
+          "name": "代谢",
+          "kicker": "BODY META",
+          "desc": "移动与搜刮 · 已激活",
+          "parent": "body:root",
+          "x": 423,
+          "y": 154,
+          "initial": true,
+          "color": "#5ad46a",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": "metabolic"
+        },
+        {
+          "id": "b:metabolic:1",
+          "kind": "tech",
+          "name": "营养循环",
+          "kicker": "STAGE I",
+          "desc": "移动速度 +3%",
+          "parent": "broot:metabolic",
+          "x": 389,
+          "y": 286,
+          "initial": false,
+          "color": "#5ad46a",
+          "reqLevel": 2,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 600,
+            "elements": {
+              "thermal": 40,
+              "acoustic": 20
+            }
+          },
+          "effects": [
+            {
+              "key": "move",
+              "value": 0.03,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": "metabolic"
+        },
+        {
+          "id": "b:metabolic:2",
+          "kind": "tech",
+          "name": "弹性胃袋",
+          "kicker": "STAGE II",
+          "desc": "背包行数 +1",
+          "parent": "b:metabolic:1",
+          "x": 457,
+          "y": 408,
+          "initial": false,
+          "color": "#5ad46a",
+          "reqLevel": 5,
+          "stage": 2,
+          "maxStage": 4,
+          "cost": {
+            "data": 1400,
+            "elements": {
+              "thermal": 70,
+              "acoustic": 30
+            }
+          },
+          "effects": [
+            {
+              "key": "invRow",
+              "value": 1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": "metabolic"
+        },
+        {
+          "id": "b:metabolic:3",
+          "kind": "tech",
+          "name": "数据消化",
+          "kicker": "STAGE III",
+          "desc": "分解获得数据 +10%",
+          "parent": "b:metabolic:2",
+          "x": 389,
+          "y": 530,
+          "initial": false,
+          "color": "#5ad46a",
+          "reqLevel": 8,
+          "stage": 3,
+          "maxStage": 4,
+          "cost": {
+            "data": 2600,
+            "elements": {
+              "thermal": 90,
+              "acoustic": 45
+            }
+          },
+          "effects": [
+            {
+              "key": "dismantle",
+              "value": 0.1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": "metabolic"
+        },
+        {
+          "id": "b:metabolic:4",
+          "kind": "tech",
+          "name": "冷却腺体",
+          "kicker": "STAGE IV",
+          "desc": "战术道具冷却 -10%",
+          "parent": "b:metabolic:3",
+          "x": 457,
+          "y": 652,
+          "initial": false,
+          "color": "#5ad46a",
+          "reqLevel": 12,
+          "stage": 4,
+          "maxStage": 4,
+          "cost": {
+            "data": 4200,
+            "elements": {
+              "thermal": 140,
+              "acoustic": 70
+            }
+          },
+          "effects": [
+            {
+              "key": "gadgetCd",
+              "value": 0.1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": "metabolic"
+        }
+      ],
+      "todoCount": 0
+    }
+  ],
+  "updatedAt": 1796088572702,
+  "exportedAt": "2026-12-01T01:29:37.856Z",
+  "implementation": {
+    "catalogVersion": 1,
+    "runtimePolicy": "hide-unimplemented",
+    "effectCatalog": [
+      {
+        "key": "dmg",
+        "label": "伤害",
+        "unit": "pct",
+        "scope": "weapon",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "weaponMods"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "fire"
+          }
+        ],
+        "note": "按百分比增加武器单发/单层伤害。"
+      },
+      {
+        "key": "rate",
+        "label": "射速",
+        "unit": "pct",
+        "scope": "weapon",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "weaponMods"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "fire"
+          }
+        ],
+        "note": "降低射击间隔，最终射速受 clamp 限制。"
+      },
+      {
+        "key": "reload",
+        "label": "换弹速度",
+        "unit": "pct",
+        "scope": "both",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "weaponMods"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "startReload"
+          },
+          {
+            "file": "js/store.js",
+            "fn": "reloadMul"
+          }
+        ],
+        "note": "缩短换弹时间；武器科技与躯体科技都会汇入换弹倍率。"
+      },
+      {
+        "key": "coneRange",
+        "label": "声域范围",
+        "unit": "pct",
+        "scope": "weapon",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "weaponMods"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "fireCone"
+          }
+        ],
+        "note": "增加声学扇形冲击波距离。"
+      },
+      {
+        "key": "bounce",
+        "label": "激光反射",
+        "unit": "count",
+        "scope": "weapon",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "weaponMods"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "fireLaser"
+          }
+        ],
+        "note": "增加光学激光墙面反射次数。"
+      },
+      {
+        "key": "zoneR",
+        "label": "燃烧区半径",
+        "unit": "pct",
+        "scope": "weapon",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "weaponMods"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "spawnZone"
+          }
+        ],
+        "note": "增加热学燃烧区域半径。"
+      },
+      {
+        "key": "pierce",
+        "label": "穿透目标",
+        "unit": "count",
+        "scope": "weapon",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "weaponMods"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "hitBullet"
+          }
+        ],
+        "note": "力学子弹额外穿透目标数量。"
+      },
+      {
+        "key": "chain",
+        "label": "电弧连锁",
+        "unit": "count",
+        "scope": "weapon",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "weaponMods"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "voltaicChain"
+          }
+        ],
+        "note": "电学电弧额外连锁目标数量。"
+      },
+      {
+        "key": "mag",
+        "label": "弹夹容量",
+        "unit": "pct",
+        "scope": "weapon",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "weaponMag"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "finishReload"
+          }
+        ],
+        "note": "提高弹夹容量，初始弹夹与换弹后满夹都会使用新容量。"
+      },
+      {
+        "key": "hp",
+        "label": "生命上限",
+        "unit": "flat",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyEffect"
+          },
+          {
+            "file": "js/store.js",
+            "fn": "maxHp"
+          }
+        ],
+        "note": "增加玩家最大生命。"
+      },
+      {
+        "key": "shield",
+        "label": "护盾上限",
+        "unit": "flat",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyEffect"
+          },
+          {
+            "file": "js/store.js",
+            "fn": "maxShield"
+          }
+        ],
+        "note": "增加玩家最大护盾。"
+      },
+      {
+        "key": "dr",
+        "label": "伤害抗性",
+        "unit": "pct",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyDamageMul"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "damagePlayer"
+          }
+        ],
+        "note": "按百分比减少玩家受到的伤害。"
+      },
+      {
+        "key": "shieldRegen",
+        "label": "护盾恢复速度",
+        "unit": "pct",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyShieldRegenMul"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "update"
+          }
+        ],
+        "note": "提高脱战后护盾恢复速度。"
+      },
+      {
+        "key": "shieldDelay",
+        "label": "护盾恢复延迟",
+        "unit": "sec",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyShieldDelay"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "damagePlayer"
+          }
+        ],
+        "note": "负数表示缩短破盾后的恢复等待时间。"
+      },
+      {
+        "key": "recoil",
+        "label": "后坐力",
+        "unit": "pct",
+        "scope": "both",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyRecoilMul"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "fire"
+          }
+        ],
+        "note": "降低玩家射击后坐力。"
+      },
+      {
+        "key": "stamMax",
+        "label": "耐力上限",
+        "unit": "flat",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyStamMax"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "beginMission"
+          }
+        ],
+        "note": "增加玩家最大耐力。"
+      },
+      {
+        "key": "stamRegen",
+        "label": "耐力恢复",
+        "unit": "pct",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyStamRegenMul"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "update"
+          }
+        ],
+        "note": "提高耐力自然恢复速度。"
+      },
+      {
+        "key": "move",
+        "label": "移动速度",
+        "unit": "pct",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyMoveMul"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "update"
+          }
+        ],
+        "note": "提高玩家行走 / 奔跑速度。"
+      },
+      {
+        "key": "invRow",
+        "label": "背包行数",
+        "unit": "int",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyInvRows"
+          },
+          {
+            "file": "js/store.js",
+            "fn": "invRows"
+          }
+        ],
+        "note": "增加背包行数。"
+      },
+      {
+        "key": "dismantle",
+        "label": "分解数据",
+        "unit": "pct",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyDismantleMul"
+          },
+          {
+            "file": "js/store.js",
+            "fn": "stashDismantle"
+          },
+          {
+            "file": "js/inventory.js",
+            "fn": "complete"
+          }
+        ],
+        "note": "提高分解物品获得的数据。"
+      },
+      {
+        "key": "gadgetCd",
+        "label": "道具冷却缩减",
+        "unit": "pct",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyGadgetCdMul"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "useGadget"
+          }
+        ],
+        "note": "按百分比缩短战术道具冷却。"
+      }
+    ],
+    "codeAnchors": {
+      "dmg": {
+        "label": "伤害",
+        "scope": "weapon",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "weaponMods",
+          "fire"
+        ],
+        "note": "按百分比增加武器单发/单层伤害。"
+      },
+      "rate": {
+        "label": "射速",
+        "scope": "weapon",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "weaponMods",
+          "fire"
+        ],
+        "note": "降低射击间隔，最终射速受 clamp 限制。"
+      },
+      "reload": {
+        "label": "换弹速度",
+        "scope": "both",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js",
+          "js/store.js"
+        ],
+        "functions": [
+          "weaponMods",
+          "startReload",
+          "reloadMul"
+        ],
+        "note": "缩短换弹时间；武器科技与躯体科技都会汇入换弹倍率。"
+      },
+      "coneRange": {
+        "label": "声域范围",
+        "scope": "weapon",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "weaponMods",
+          "fireCone"
+        ],
+        "note": "增加声学扇形冲击波距离。"
+      },
+      "bounce": {
+        "label": "激光反射",
+        "scope": "weapon",
+        "unit": "count",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "weaponMods",
+          "fireLaser"
+        ],
+        "note": "增加光学激光墙面反射次数。"
+      },
+      "zoneR": {
+        "label": "燃烧区半径",
+        "scope": "weapon",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "weaponMods",
+          "spawnZone"
+        ],
+        "note": "增加热学燃烧区域半径。"
+      },
+      "pierce": {
+        "label": "穿透目标",
+        "scope": "weapon",
+        "unit": "count",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "weaponMods",
+          "hitBullet"
+        ],
+        "note": "力学子弹额外穿透目标数量。"
+      },
+      "chain": {
+        "label": "电弧连锁",
+        "scope": "weapon",
+        "unit": "count",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "weaponMods",
+          "voltaicChain"
+        ],
+        "note": "电学电弧额外连锁目标数量。"
+      },
+      "mag": {
+        "label": "弹夹容量",
+        "scope": "weapon",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "weaponMag",
+          "finishReload"
+        ],
+        "note": "提高弹夹容量，初始弹夹与换弹后满夹都会使用新容量。"
+      },
+      "hp": {
+        "label": "生命上限",
+        "scope": "body",
+        "unit": "flat",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/store.js"
+        ],
+        "functions": [
+          "bodyEffect",
+          "maxHp"
+        ],
+        "note": "增加玩家最大生命。"
+      },
+      "shield": {
+        "label": "护盾上限",
+        "scope": "body",
+        "unit": "flat",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/store.js"
+        ],
+        "functions": [
+          "bodyEffect",
+          "maxShield"
+        ],
+        "note": "增加玩家最大护盾。"
+      },
+      "dr": {
+        "label": "伤害抗性",
+        "scope": "body",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "bodyDamageMul",
+          "damagePlayer"
+        ],
+        "note": "按百分比减少玩家受到的伤害。"
+      },
+      "shieldRegen": {
+        "label": "护盾恢复速度",
+        "scope": "body",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "bodyShieldRegenMul",
+          "update"
+        ],
+        "note": "提高脱战后护盾恢复速度。"
+      },
+      "shieldDelay": {
+        "label": "护盾恢复延迟",
+        "scope": "body",
+        "unit": "sec",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "bodyShieldDelay",
+          "damagePlayer"
+        ],
+        "note": "负数表示缩短破盾后的恢复等待时间。"
+      },
+      "recoil": {
+        "label": "后坐力",
+        "scope": "both",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "bodyRecoilMul",
+          "fire"
+        ],
+        "note": "降低玩家射击后坐力。"
+      },
+      "stamMax": {
+        "label": "耐力上限",
+        "scope": "body",
+        "unit": "flat",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "bodyStamMax",
+          "beginMission"
+        ],
+        "note": "增加玩家最大耐力。"
+      },
+      "stamRegen": {
+        "label": "耐力恢复",
+        "scope": "body",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "bodyStamRegenMul",
+          "update"
+        ],
+        "note": "提高耐力自然恢复速度。"
+      },
+      "move": {
+        "label": "移动速度",
+        "scope": "body",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "bodyMoveMul",
+          "update"
+        ],
+        "note": "提高玩家行走 / 奔跑速度。"
+      },
+      "invRow": {
+        "label": "背包行数",
+        "scope": "body",
+        "unit": "int",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/store.js"
+        ],
+        "functions": [
+          "bodyInvRows",
+          "invRows"
+        ],
+        "note": "增加背包行数。"
+      },
+      "dismantle": {
+        "label": "分解数据",
+        "scope": "body",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/inventory.js"
+        ],
+        "functions": [
+          "bodyDismantleMul",
+          "stashDismantle",
+          "complete"
+        ],
+        "note": "提高分解物品获得的数据。"
+      },
+      "gadgetCd": {
+        "label": "道具冷却缩减",
+        "scope": "body",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "bodyGadgetCdMul",
+          "useGadget"
+        ],
+        "note": "按百分比缩短战术道具冷却。"
+      }
+    },
+    "summary": {
+      "trees": 6,
+      "nodes": 77,
+      "done": 42,
+      "partial": 0,
+      "todo": 35,
+      "tasks": 35
+    },
+    "instructions": [
+      "优先阅读 implementation.tasks；每个 task 已包含树、节点、父节点、效果键、数值、建议文件 / 函数、搜索键与 rg 搜索命令。",
+      "若为未知效果键，先在 js/techcatalog.js 注册，再在 js/mastery.js 的 weaponMods / bodyEffect 或对应游戏系统读取。",
+      "实现后重新导入该 JSON，节点应自动通过效果目录判定为已实现。",
+      "游戏侧按 runtimePolicy 隐藏未实现节点，避免玩家花费资源后无效。"
+    ],
+    "tasks": [
+      {
+        "taskId": "kinetic/wroot:3",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "wroot:3",
+        "nodeName": "轨道步枪",
+        "nodePath": [
+          "力学系",
+          "轨道步枪"
+        ],
+        "nodeKind": "weapon",
+        "resolvedStatus": "todo",
+        "manualOverride": "todo",
+        "reason": "手动标记未实现",
+        "implNote": "改为初始只有一个插槽",
+        "aiHint": "",
+        "parentId": "wclass:kinetic",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "wroot:3",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"wroot:3\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/wroot:5",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "wroot:5",
+        "nodeName": "压制重机枪",
+        "nodePath": [
+          "力学系",
+          "压制重机枪"
+        ],
+        "nodeKind": "weapon",
+        "resolvedStatus": "todo",
+        "manualOverride": "todo",
+        "reason": "手动标记未实现",
+        "implNote": "改为初始只有1个插槽",
+        "aiHint": "",
+        "parentId": "wclass:kinetic",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "wroot:5",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"wroot:5\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx400wdr",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx400wdr",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "轨道步枪",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "wroot:3",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx400wdr",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx400wdr\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx401g23",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx401g23",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "轨道步枪",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "kinetic_nmx400wdr",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx401g23",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx401g23\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx401tmn",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx401tmn",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "轨道步枪",
+          "新科技",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "是武器子弹后面的那个数字，默认为2，增加到3",
+        "aiHint": "",
+        "parentId": "kinetic_nmx401g23",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx401tmn",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx401tmn\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx403xkw",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx403xkw",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "轨道步枪",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "wroot:3",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx403xkw",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx403xkw\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx404bir",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx404bir",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "轨道步枪",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "kinetic_nmx403xkw",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx404bir",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx404bir\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx4067nr",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx4067nr",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "轨道步枪",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "kinetic_nmx401tmn",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx4067nr",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx4067nr\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx406r86",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx406r86",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "轨道步枪",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "kinetic_nmx4067nr",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx406r86",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx406r86\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx4072p4",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx4072p4",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "轨道步枪",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "kinetic_nmx406r86",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx4072p4",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx4072p4\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx407u76",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx407u76",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "轨道步枪",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "kinetic_nmx4067nr",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx407u76",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx407u76\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx408v0u",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx408v0u",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "轨道步枪",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "kinetic_nmx401tmn",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx408v0u",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx408v0u\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx40955e",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx40955e",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "轨道步枪",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "kinetic_nmx401tmn",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx40955e",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx40955e\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx409udr",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx409udr",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "轨道步枪",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "kinetic_nmx40955e",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx409udr",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx409udr\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx40ak85",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx40ak85",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "轨道步枪",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "kinetic_nmx409udr",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx40ak85",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx40ak85\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx40ef0m",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx40ef0m",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "压制重机枪",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "wroot:5",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx40ef0m",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx40ef0m\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx40etw2",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx40etw2",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "压制重机枪",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "wroot:5",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx40etw2",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx40etw2\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx40g92l",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx40g92l",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "压制重机枪",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "kinetic_nmx40etw2",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx40g92l",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx40g92l\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx40i1t9",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx40i1t9",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "压制重机枪",
+          "新科技",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "kinetic_nmx40g92l",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx40i1t9",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx40i1t9\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx40ic4g",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx40ic4g",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "压制重机枪",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "kinetic_nmx40i1t9",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx40ic4g",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx40ic4g\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx40iyfg",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx40iyfg",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "压制重机枪",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "kinetic_nmx40ic4g",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx40iyfg",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx40iyfg\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx40j82a",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx40j82a",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "压制重机枪",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "kinetic_nmx40ic4g",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx40j82a",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx40j82a\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "kinetic/kinetic_nmx40jhbb",
+        "treeId": "kinetic",
+        "treeName": "力学",
+        "treeKind": "weapon",
+        "nodeId": "kinetic_nmx40jhbb",
+        "nodeName": "新科技",
+        "nodePath": [
+          "力学系",
+          "压制重机枪",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "kinetic_nmx40iyfg",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "kinetic_nmx40jhbb",
+          "kinetic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"kinetic_nmx40jhbb\" dev_web3d/js",
+          "rg -n \"kinetic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "voltaic/voltaic_nmx40lt2e",
+        "treeId": "voltaic",
+        "treeName": "电学",
+        "treeKind": "weapon",
+        "nodeId": "voltaic_nmx40lt2e",
+        "nodeName": "新科技",
+        "nodePath": [
+          "电学系",
+          "电弧枪",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "wroot:4",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "voltaic_nmx40lt2e",
+          "voltaic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"voltaic_nmx40lt2e\" dev_web3d/js",
+          "rg -n \"voltaic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "voltaic/voltaic_nmx40m18v",
+        "treeId": "voltaic",
+        "treeName": "电学",
+        "treeKind": "weapon",
+        "nodeId": "voltaic_nmx40m18v",
+        "nodeName": "新科技",
+        "nodePath": [
+          "电学系",
+          "电弧枪",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "wroot:4",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "voltaic_nmx40m18v",
+          "voltaic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"voltaic_nmx40m18v\" dev_web3d/js",
+          "rg -n \"voltaic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "voltaic/voltaic_nmx40mdgv",
+        "treeId": "voltaic",
+        "treeName": "电学",
+        "treeKind": "weapon",
+        "nodeId": "voltaic_nmx40mdgv",
+        "nodeName": "新科技",
+        "nodePath": [
+          "电学系",
+          "电弧枪",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "voltaic_nmx40lt2e",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "voltaic_nmx40mdgv",
+          "voltaic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"voltaic_nmx40mdgv\" dev_web3d/js",
+          "rg -n \"voltaic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "voltaic/voltaic_nmx40mtrm",
+        "treeId": "voltaic",
+        "treeName": "电学",
+        "treeKind": "weapon",
+        "nodeId": "voltaic_nmx40mtrm",
+        "nodeName": "新科技",
+        "nodePath": [
+          "电学系",
+          "电弧枪",
+          "新科技",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "voltaic_nmx40mdgv",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "voltaic_nmx40mtrm",
+          "voltaic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"voltaic_nmx40mtrm\" dev_web3d/js",
+          "rg -n \"voltaic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "voltaic/voltaic_nmx40nr77",
+        "treeId": "voltaic",
+        "treeName": "电学",
+        "treeKind": "weapon",
+        "nodeId": "voltaic_nmx40nr77",
+        "nodeName": "新科技",
+        "nodePath": [
+          "电学系",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "wclass:voltaic",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "voltaic_nmx40nr77",
+          "voltaic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"voltaic_nmx40nr77\" dev_web3d/js",
+          "rg -n \"voltaic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "voltaic/voltaic_nmx40o8y5",
+        "treeId": "voltaic",
+        "treeName": "电学",
+        "treeKind": "weapon",
+        "nodeId": "voltaic_nmx40o8y5",
+        "nodeName": "新科技",
+        "nodePath": [
+          "电学系",
+          "电弧枪",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "wroot:4",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "voltaic_nmx40o8y5",
+          "voltaic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"voltaic_nmx40o8y5\" dev_web3d/js",
+          "rg -n \"voltaic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "voltaic/voltaic_nmx40p184",
+        "treeId": "voltaic",
+        "treeName": "电学",
+        "treeKind": "weapon",
+        "nodeId": "voltaic_nmx40p184",
+        "nodeName": "新科技",
+        "nodePath": [
+          "电学系",
+          "电弧枪",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "voltaic_nmx40mtrm",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "voltaic_nmx40p184",
+          "voltaic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"voltaic_nmx40p184\" dev_web3d/js",
+          "rg -n \"voltaic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "voltaic/voltaic_nmx40pej0",
+        "treeId": "voltaic",
+        "treeName": "电学",
+        "treeKind": "weapon",
+        "nodeId": "voltaic_nmx40pej0",
+        "nodeName": "新科技",
+        "nodePath": [
+          "电学系",
+          "电弧枪",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "voltaic_nmx40p184",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "voltaic_nmx40pej0",
+          "voltaic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"voltaic_nmx40pej0\" dev_web3d/js",
+          "rg -n \"voltaic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "voltaic/voltaic_nmx40pxwd",
+        "treeId": "voltaic",
+        "treeName": "电学",
+        "treeKind": "weapon",
+        "nodeId": "voltaic_nmx40pxwd",
+        "nodeName": "新科技",
+        "nodePath": [
+          "电学系",
+          "电弧枪",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "voltaic_nmx40p184",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "voltaic_nmx40pxwd",
+          "voltaic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"voltaic_nmx40pxwd\" dev_web3d/js",
+          "rg -n \"voltaic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "voltaic/voltaic_nmx40q775",
+        "treeId": "voltaic",
+        "treeName": "电学",
+        "treeKind": "weapon",
+        "nodeId": "voltaic_nmx40q775",
+        "nodeName": "新科技",
+        "nodePath": [
+          "电学系",
+          "电弧枪",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "voltaic_nmx40o8y5",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "voltaic_nmx40q775",
+          "voltaic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"voltaic_nmx40q775\" dev_web3d/js",
+          "rg -n \"voltaic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "voltaic/voltaic_nmx40qgce",
+        "treeId": "voltaic",
+        "treeName": "电学",
+        "treeKind": "weapon",
+        "nodeId": "voltaic_nmx40qgce",
+        "nodeName": "新科技",
+        "nodePath": [
+          "电学系",
+          "电弧枪",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "voltaic_nmx40pej0",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "voltaic_nmx40qgce",
+          "voltaic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"voltaic_nmx40qgce\" dev_web3d/js",
+          "rg -n \"voltaic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "voltaic/voltaic_nmx40qq68",
+        "treeId": "voltaic",
+        "treeName": "电学",
+        "treeKind": "weapon",
+        "nodeId": "voltaic_nmx40qq68",
+        "nodeName": "新科技",
+        "nodePath": [
+          "电学系",
+          "电弧枪",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技",
+          "新科技"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentId": "voltaic_nmx40qgce",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "weaponMods",
+          "fire"
+        ],
+        "searchKeys": [
+          "voltaic_nmx40qq68",
+          "voltaic",
+          "weaponMods",
+          "weaponMag",
+          "damageEnemy"
+        ],
+        "suggestedCommands": [
+          "rg -n \"voltaic_nmx40qq68\" dev_web3d/js",
+          "rg -n \"voltaic\" dev_web3d/js",
+          "rg -n \"weaponMods\" dev_web3d/js",
+          "rg -n \"weaponMag\" dev_web3d/js",
+          "rg -n \"damageEnemy\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      }
+    ]
+  }
+}
