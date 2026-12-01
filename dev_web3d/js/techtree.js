@@ -318,6 +318,7 @@ const TechTree = (function () {
     const runText = cap
       ? '本局 +' + Math.floor(runXp) + ' / ' + cap
       : '本局 +' + Math.floor(runXp) + ' · 无上限';
+    const xpText = info.maxed ? 'MAX' : ('经验 ' + UI.fmt(info.into) + ' / ' + UI.fmt(info.need));
     return '<div class="tech-head">' +
       '<div class="tech-title-wrap">' +
         '<div class="tech-kicker">' + (spec.kicker || '// TECH TREE') + '</div>' +
@@ -326,7 +327,7 @@ const TechTree = (function () {
       '<div class="tech-mastery" style="--mc:' + (spec.color || '#f0b04c') + '">' +
         '<div class="tm-level"><span>LV</span><b>' + info.level + '</b><em>/' + info.maxLevel + '</em></div>' +
         '<div class="tm-meter"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
-        '<div class="tm-meta"><span>' + (spec.kind === 'body' ? '躯体熟练度' : (spec.className || '武器熟练度')) + '</span><b>' + runText + '</b></div>' +
+        '<div class="tm-meta"><span>' + (spec.kind === 'body' ? '躯体熟练度' : (spec.className || '武器熟练度')) + '</span><b>' + runText + ' · ' + xpText + '</b></div>' +
       '</div>' +
       '<div class="tech-elements"><span class="te-label">元素</span>' + UI.elementStrip(Store.elements()) + '</div>' +
       '<div class="tech-tools">' +

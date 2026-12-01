@@ -31,11 +31,15 @@ const Shop = (function () {
 
   function render() {
     if (!el.root) return;
+    const info = Progression.bodyLevelInfo();
+    const xpNow = info.maxed ? 'MAX' : (UI.fmt(info.into) + ' / ' + UI.fmt(info.need));
     el.root.innerHTML =
       '<div class="printer-wrap tech-view">' +
         '<div class="printer-strip">' +
           '<div class="ps-branches">' + branchSummary() + '</div>' +
           '<div class="ps-rules">' +
+            '<span>躯体经验 <b>' + xpNow + '</b></span>' +
+            '<span>总经验 <b>' + UI.fmt(info.xp) + '</b></span>' +
             '<span>跑动 <b>1 / m</b></span><span>射击 <b>0.6 / 发</b></span>' +
             '<span>制造 / 压弹 <b>20</b></span><span>分解 <b>15 / 件</b></span>' +
             '<span>道具 <b>20</b></span><span>撤离 <b>300</b></span>' +

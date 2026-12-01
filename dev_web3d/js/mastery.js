@@ -76,6 +76,12 @@ const Progression = (function () {
 
   /* ---------------- 科技树：躯体 ---------------- */
   const BODY_STAGE_REQ = [2, 5, 8, 12];
+
+  function stageReqLevel(kind, stage) {
+    const list = kind === 'body' ? BODY_STAGE_REQ : WEAPON_STAGE_REQ;
+    const s = Math.max(1, Math.round(Number(stage) || 1));
+    return list[Math.min(list.length - 1, s - 1)];
+  }
   const BODY_STAGE_COST = [600, 1400, 2600, 4200];
   const BODY_STAGE_EL = [
     { a: 40, b: 20 },
@@ -442,6 +448,26 @@ const Progression = (function () {
 
   function bodyLevelInfo() {
     return levelInfo('body', currentBodyXp());
+  }
+
+  /* 作弊：五类武器熟练度 + 躯体各升一级（MAX 时跳过） */
+  function levelUpAll() {
+    flushRun();
+    const out = { weapons: [], body: null };
+    WEAPON_CLASS_DEFS.forEach(function (c) {
+      const info = levelInfo('weapon', currentWeaponXp(c.id));
+      if (info.maxed) return;
+      const need = info.need - info.into;
+      if (need > 0) Store.addMasteryXp('weapon', c.id, need);
+      out.weapons.push({ id: c.id, name: c.name, before: info.level, after: info.level + 1 });
+    });
+    const b = levelInfo('body', currentBodyXp());
+    if (!b.maxed) {
+      const need = b.need - b.into;
+      if (need > 0) Store.addMasteryXp('body', null, need);
+      out.body = { before: b.level, after: b.level + 1 };
+    }
+    return out;
   }
 
   function weaponInfo(wi) {
@@ -1087,6 +1113,13 @@ const Progression = (function () {
         _baseValid: false,
         _badParent: false
       };
+      if (node.kind === 'tech' && !node.reqLevel) {
+        node.reqLevel = stageReqLevel(treeKind, node.stage);
+      }
+      /* 有熟练度门槛的科技节点不能被“初始激活”绕过 */
+      if (node.kind === 'tech' && (node.stage > 1 || Number(raw.reqLevel) > 0)) {
+        node.initial = false;
+      }
       byId[id] = node;
       list.push(node);
       if (node.kind === 'origin') {
@@ -1384,6 +1417,8 @@ const Progression = (function () {
     BODY_XP: BODY_XP,
     levelInfo: levelInfo,
     maxLevel: maxLevel,
+    stageReqLevel: stageReqLevel,
+    levelUpAll: levelUpAll,
     currentWeaponXp: currentWeaponXp,
     currentBodyXp: currentBodyXp,
     currentRunWeaponXp: currentRunWeaponXp,

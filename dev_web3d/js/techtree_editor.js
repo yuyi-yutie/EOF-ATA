@@ -233,6 +233,8 @@ const TechEditor = (function () {
       classId: raw.classId ? String(raw.classId) : undefined
     };
     if (out.weaponId !== null && (!isFinite(out.weaponId) || !WEAPONS[out.weaponId])) out.weaponId = null;
+    /* 科技节点只要有手动门槛或 stage>1，就不能再初始激活，避免绕过等级限制 */
+    if (out.kind === 'tech' && (out.stage > 1 || out.reqLevel > 0)) out.initial = false;
     return out;
   }
 
@@ -429,6 +431,15 @@ const TechEditor = (function () {
   }
   function nodeH(node) {
     return (node.kind === 'origin' || node.kind === 'weapon' || node.kind === 'branch') ? ROOT_H : NODE_H;
+  }
+
+  function effectiveReqLevel(tree, node) {
+    if (!node || node.kind !== 'tech') return 0;
+    if (node.reqLevel > 0) return node.reqLevel;
+    if (typeof Progression !== 'undefined' && Progression.stageReqLevel) {
+      return Progression.stageReqLevel(tree.kind, node.stage || 1);
+    }
+    return 0;
   }
 
   function linkStatusRank(status) {
@@ -892,7 +903,7 @@ const TechEditor = (function () {
             return p ? p.name : pid;
           }),
           parentId: parentsOf(node)[0] || null,
-          reqLevel: node.reqLevel || 0,
+          reqLevel: effectiveReqLevel(tree, node),
           cost: clone(node.cost || { data: 0, elements: {} }),
           effects: effects,
           unknownEffects: unknownEffects,
@@ -1120,7 +1131,8 @@ const TechEditor = (function () {
     const unknownKeys = info.unknown.map(function (e) { return e.key; }).filter(Boolean);
     const foot = [];
     if (node.kind === 'tech') {
-      if (node.reqLevel) foot.push('Lv.' + node.reqLevel);
+      const req = effectiveReqLevel(tree, node);
+      if (req) foot.push('Lv.' + req);
       if (node.cost && node.cost.data) foot.push(node.cost.data + ' NB');
       const elText = elementSummary(node.cost && node.cost.elements);
       if (elText) foot.push(elText);
@@ -1307,7 +1319,9 @@ const TechEditor = (function () {
       html += '<div class="tt-section-title">阶段 / 消耗</div>';
       html += '<div class="ed-row2">' + field('阶段', '<input id="' + prefix('nodeStage') + '" type="number" min="1" max="99" value="' + (node.stage || 1) + '">') +
         field('总阶段', '<input id="' + prefix('nodeMaxStage') + '" type="number" min="1" max="99" value="' + (node.maxStage || 4) + '">') + '</div>';
-      html += field('熟练度门槛', '<input id="' + prefix('nodeReq') + '" type="number" min="0" max="' + tree.maxLevel + '" value="' + node.reqLevel + '">');
+      html += field('熟练度门槛', '<input id="' + prefix('nodeReq') + '" type="number" min="0" max="' + tree.maxLevel + '" value="' + node.reqLevel + '" title="0 = 按阶段自动换算">');
+      html += '<div class="tt-code" id="' + prefix('nodeReqAuto') + '">当前阶段：Lv.' + effectiveReqLevel(tree, node) +
+        (node.reqLevel > 0 ? '（手动覆盖）' : '（按阶段自动）') + '</div>';
       html += field('数据消耗', '<input id="' + prefix('nodeData') + '" type="number" min="0" step="10" value="' + (node.cost.data || 0) + '">');
       html += '<div class="tt-section-title">元素消耗</div><div class="tt-element-grid">';
       (typeof ELEMENTS !== 'undefined' ? ELEMENTS : []).forEach(function (e) {
@@ -1411,10 +1425,47 @@ const TechEditor = (function () {
     });
     bindText(prefix('nodeChipSlots'), function (v) { node.chipSlots = Math.max(0, Math.min(3, int(v, 3))); renderCanvas(); }, {});
     bindText(prefix('nodeBranch'), function (v) { node.branchId = String(v).slice(0, 48); renderCanvas(); }, {});
-    bindCheck(prefix('nodeInitial'), function (v) { node.initial = !!v; renderCanvas(); renderTreeTabs(); });
-    bindText(prefix('nodeStage'), function (v) { node.stage = Math.max(1, int(v, 1)); renderCanvas(); }, {});
+    bindCheck(prefix('nodeInitial'), function (v) {
+      if (v && node.kind === 'tech' && (node.stage > 1 || node.reqLevel > 0)) {
+        toast('有熟练度门槛的科技节点不能初始激活', 'warn');
+        node.initial = false;
+        const cb = $(prefix('nodeInitial'));
+        if (cb) cb.checked = false;
+        return;
+      }
+      node.initial = !!v;
+      renderCanvas();
+      renderTreeTabs();
+    });
+    bindText(prefix('nodeStage'), function (v) {
+      node.stage = Math.max(1, int(v, 1));
+      if (node.kind === 'tech' && (node.stage > 1 || node.reqLevel > 0)) {
+        node.initial = false;
+        const cb = $(prefix('nodeInitial'));
+        if (cb) cb.checked = false;
+      }
+      const auto = $(prefix('nodeReqAuto'));
+      if (auto) {
+        auto.textContent = '当前阶段：Lv.' + effectiveReqLevel(tree, node) +
+          (node.reqLevel > 0 ? '（手动覆盖）' : '（按阶段自动）');
+      }
+      renderCanvas();
+    }, {});
     bindText(prefix('nodeMaxStage'), function (v) { node.maxStage = Math.max(1, int(v, 1)); renderCanvas(); }, {});
-    bindText(prefix('nodeReq'), function (v) { node.reqLevel = Math.max(0, int(v, 0)); renderCanvas(); }, {});
+    bindText(prefix('nodeReq'), function (v) {
+      node.reqLevel = Math.max(0, int(v, 0));
+      if (node.kind === 'tech' && (node.stage > 1 || node.reqLevel > 0)) {
+        node.initial = false;
+        const cb = $(prefix('nodeInitial'));
+        if (cb) cb.checked = false;
+      }
+      const auto = $(prefix('nodeReqAuto'));
+      if (auto) {
+        auto.textContent = '当前阶段：Lv.' + effectiveReqLevel(tree, node) +
+          (node.reqLevel > 0 ? '（手动覆盖）' : '（按阶段自动）');
+      }
+      renderCanvas();
+    }, {});
     bindText(prefix('nodeData'), function (v) { node.cost.data = Math.max(0, num(v, 0)); renderCanvas(); }, {});
     const elGrid = el.inspector.querySelectorAll('[data-el]');
     for (let i = 0; i < elGrid.length; i++) {
@@ -1734,7 +1785,7 @@ const TechEditor = (function () {
             issues.push({ level: 'warn', treeId: tree.id, nodeId: n.id, text: '科技节点直接挂在原点下，通常应先建立分支' });
           }
           if (!n.effects.length) issues.push({ level: 'warn', treeId: tree.id, nodeId: n.id, text: '科技节点没有效果绑定，会被标记未实现' });
-          if (n.reqLevel > tree.maxLevel) issues.push({ level: 'error', treeId: tree.id, nodeId: n.id, text: '熟练度门槛超过树最高等级' });
+          if (effectiveReqLevel(tree, n) > tree.maxLevel) issues.push({ level: 'error', treeId: tree.id, nodeId: n.id, text: '熟练度门槛超过树最高等级' });
           if (n.cost.data < 0) issues.push({ level: 'error', treeId: tree.id, nodeId: n.id, text: '数据消耗不能为负' });
           if (n.effects.length) {
             const seen = {};

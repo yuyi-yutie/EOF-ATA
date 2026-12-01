@@ -420,6 +420,26 @@ const G = (function () {
   function bindInput() {
     window.addEventListener('keydown', function (e) {
       keys[e.code] = true;
+      /* 作弊码：Ctrl + 1，五类武器熟练度与躯体各升一级 */
+      if ((e.ctrlKey || e.metaKey) && (e.code === 'Digit1' || e.key === '1')) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.repeat && typeof Progression !== 'undefined' && Progression.levelUpAll) {
+          const r = Progression.levelUpAll();
+          let msg = r.weapons.length
+            ? '作弊：' + r.weapons.length + ' 类武器熟练度 +1'
+            : '作弊：武器熟练度已满级';
+          if (r.body) msg += ' · 躯体 Lv.' + r.body.after;
+          else msg += ' · 躯体已满级';
+          if (typeof HUD !== 'undefined' && HUD.toast) HUD.toast(msg, 'good');
+          else if (typeof UI !== 'undefined' && UI.toast) UI.toast(msg, 'good');
+          if (typeof Lobby !== 'undefined' && Lobby.refresh) Lobby.refresh();
+          if (typeof Shop !== 'undefined' && Shop.refresh) Shop.refresh();
+          if (typeof Armory !== 'undefined' && Armory.refresh) Armory.refresh();
+          if (typeof HUD !== 'undefined' && HUD.updateSlots) HUD.updateSlots(player);
+        }
+        return;
+      }
       if (e.code === 'F8' && typeof AIDebug !== 'undefined' && AIDebug.enabled) {
         e.preventDefault();
         AIDebug.dump();

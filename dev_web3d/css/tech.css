@@ -40,7 +40,7 @@
 
 .view-in > .tech-view,
 .view-in.tech-view,
-.view-in .tech-view {
+.view-in > .tree-host {
   animation: techViewIn .34s cubic-bezier(.2,.8,.2,1) both;
 }
 
