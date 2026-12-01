@@ -7,7 +7,7 @@
 <title>EOFATA 科技树编辑器</title>
 <link rel="icon" href="data:," />
 <link rel="stylesheet" href="css/editor.css?v=20261130a2" />
-<link rel="stylesheet" href="css/techtree_editor.css?v=20261130a3" />
+<link rel="stylesheet" href="css/techtree_editor.css?v=20261201a1" />
 </head>
 <body>
 <div id="edApp" class="tt-app">
@@ -49,20 +49,28 @@
   </main>
 
   <aside class="ed-side" id="ttSide">
-    <div class="ed-panel">
-      <div class="ed-panel-head">属性 <em id="ttSelKind">设计稿</em></div>
-      <div class="ed-inspector" id="ttInspector"></div>
+    <div class="tt-side-tabs">
+      <button type="button" class="tt-side-tab on" data-side-tab="inspect">属性</button>
+      <button type="button" class="tt-side-tab" data-side-tab="todo">未实现 <em id="ttTodoTabCount">0</em></button>
     </div>
-    <div class="ed-panel grow">
-      <div class="ed-panel-head">未实现 <em id="ttTodoCount">0</em></div>
-      <div class="tt-todo-actions">
-        <button type="button" class="ed-btn small" id="ttOnlyTodo">只看未实现</button>
-        <button type="button" class="ed-btn small" id="ttCopyTodo">复制任务 JSON</button>
+    <section class="tt-side-pane on" data-side-pane="inspect">
+      <div class="ed-panel">
+        <div class="ed-panel-head">属性 <em id="ttSelKind">设计稿</em></div>
+        <div class="ed-inspector" id="ttInspector"></div>
       </div>
-      <div class="tt-todo-list" id="ttTodoList"></div>
-      <div class="ed-panel-head" style="margin-top:8px">校验 <em id="ttValidState">OK</em></div>
-      <div class="ed-issues" id="ttIssues"></div>
-    </div>
+    </section>
+    <section class="tt-side-pane" data-side-pane="todo">
+      <div class="ed-panel grow">
+        <div class="ed-panel-head">未实现 <em id="ttTodoCount">0</em></div>
+        <div class="tt-todo-actions">
+          <button type="button" class="ed-btn small" id="ttOnlyTodo">只看未实现</button>
+          <button type="button" class="ed-btn small" id="ttCopyTodo">复制任务 JSON</button>
+        </div>
+        <div class="tt-todo-list" id="ttTodoList"></div>
+        <div class="ed-panel-head" style="margin-top:8px">校验 <em id="ttValidState">OK</em></div>
+        <div class="ed-issues" id="ttIssues"></div>
+      </div>
+    </section>
   </aside>
 
   <footer class="ed-status">
@@ -77,10 +85,11 @@
 <input type="file" id="ttFile" accept=".json,application/json" hidden />
 <div id="ttToast" class="ed-toast"></div>
 
-<script src="js/config.js?v=20261130a3"></script>
-<script src="js/items.js?v=20261130a3"></script>
-<script src="js/techcatalog.js?v=20261130a3"></script>
-<script src="js/mastery.js?v=20261130a3"></script>
-<script src="js/techtree_editor.js?v=20261130a3"></script>
+<script src="js/config.js?v=20261201a5"></script>
+<script src="js/items.js?v=20261201a5"></script>
+<script src="js/techcatalog.js?v=20261201a5"></script>
+<script src="js/techdesign_builtin.js?v=20261201a5"></script>
+<script src="js/mastery.js?v=20261201a5"></script>
+<script src="js/techtree_editor.js?v=20261201a5"></script>
 </body>
 </html>

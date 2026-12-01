@@ -81,6 +81,102 @@ const TECH_EFFECT_CATALOG = [
     ],
     note: '提高弹夹容量，初始弹夹与换弹后满夹都会使用新容量。'
   },
+  {
+    key: 'spare', label: '备弹夹上限', unit: 'int', scope: 'weapon', implemented: true,
+    codeRefs: [
+      { file: 'js/mastery.js', fn: 'weaponMaxSpare' },
+      { file: 'js/inventory.js', fn: 'tryCraft' }
+    ],
+    note: '增加武器可携带的备用弹夹上限。'
+  },
+
+  {
+    key: 'shieldDr', label: '先锋盾免伤', unit: 'pct', scope: 'body', implemented: true,
+    codeRefs: [
+      { file: 'js/mastery.js', fn: 'bodyShieldDr' },
+      { file: 'js/game.js', fn: 'damagePlayer' }
+    ],
+    note: '提高先锋盾的伤害减免；护盾耗尽后仍然生效。'
+  },
+  {
+    key: 'shieldSlot', label: '先锋盾插槽', unit: 'int', scope: 'body', implemented: true,
+    codeRefs: [
+      { file: 'js/mastery.js', fn: 'bodyShieldSlots' },
+      { file: 'js/store.js', fn: 'shieldProfileFor' }
+    ],
+    note: '增加先锋盾的躯体芯片插槽数量。'
+  },
+  {
+    key: 'exoUnlock', label: '解锁外骨骼', unit: 'int', scope: 'body', implemented: true,
+    codeRefs: [
+      { file: 'js/mastery.js', fn: 'shieldUnlocked' },
+      { file: 'js/lobby.js', fn: 'renderShields' }
+    ],
+    note: '点亮后才能在传送台选择外骨骼。'
+  },
+  {
+    key: 'vanguardUnlock', label: '解锁先锋盾', unit: 'int', scope: 'body', implemented: true,
+    codeRefs: [
+      { file: 'js/mastery.js', fn: 'shieldUnlocked' }
+    ],
+    note: '先锋盾默认可用；该节点用于躯体树前置与标记。'
+  },
+  {
+    key: 'exoMax', label: '外骨骼上限', unit: 'flat', scope: 'body', implemented: true,
+    codeRefs: [
+      { file: 'js/mastery.js', fn: 'bodyExoMax' },
+      { file: 'js/store.js', fn: 'shieldProfileFor' }
+    ],
+    note: '增加外骨骼的固定耐久。'
+  },
+  {
+    key: 'exoDr', label: '外骨骼免伤', unit: 'pct', scope: 'body', implemented: true,
+    codeRefs: [
+      { file: 'js/mastery.js', fn: 'bodyExoDr' },
+      { file: 'js/game.js', fn: 'damagePlayer' }
+    ],
+    note: '提高外骨骼的伤害减免。'
+  },
+  {
+    key: 'exoSlot', label: '外骨骼插槽', unit: 'int', scope: 'body', implemented: true,
+    codeRefs: [
+      { file: 'js/mastery.js', fn: 'bodyExoSlots' },
+      { file: 'js/store.js', fn: 'shieldProfileFor' }
+    ],
+    note: '增加外骨骼的躯体芯片插槽数量。'
+  },
+  {
+    key: 'lootSpeed', label: '搜刮速度', unit: 'pct', scope: 'body', implemented: true,
+    codeRefs: [
+      { file: 'js/mastery.js', fn: 'bodyLootSpeedMul' },
+      { file: 'js/inventory.js', fn: 'updateChestSearch' }
+    ],
+    note: '缩短容器搜索每件物品的耗时。'
+  },
+  {
+    key: 'dismantleSpeed', label: '分解速度', unit: 'pct', scope: 'body', implemented: true,
+    codeRefs: [
+      { file: 'js/mastery.js', fn: 'bodyDismantleSpeedMul' },
+      { file: 'js/inventory.js', fn: 'startAction' }
+    ],
+    note: '缩短分解物品所需时间，不改变分解收益。'
+  },
+  {
+    key: 'healSpeed', label: '血量恢复速度', unit: 'pct', scope: 'body', implemented: true,
+    codeRefs: [
+      { file: 'js/mastery.js', fn: 'bodyHealTimeMul' },
+      { file: 'js/inventory.js', fn: 'tryHeal' }
+    ],
+    note: '缩短背包治疗动作的耗时。'
+  },
+  {
+    key: 'healCost', label: '血量恢复消耗', unit: 'pct', scope: 'body', implemented: true,
+    codeRefs: [
+      { file: 'js/mastery.js', fn: 'bodyHealCostMul' },
+      { file: 'js/inventory.js', fn: 'tryHeal' }
+    ],
+    note: '降低背包治疗消耗的数据。'
+  },
 
   {
     key: 'hp', label: '生命上限', unit: 'flat', scope: 'body', implemented: true,
@@ -91,12 +187,12 @@ const TECH_EFFECT_CATALOG = [
     note: '增加玩家最大生命。'
   },
   {
-    key: 'shield', label: '护盾上限', unit: 'flat', scope: 'body', implemented: true,
+    key: 'shield', label: '先锋盾上限', unit: 'flat', scope: 'body', implemented: true,
     codeRefs: [
       { file: 'js/mastery.js', fn: 'bodyEffect' },
-      { file: 'js/store.js', fn: 'maxShield' }
+      { file: 'js/store.js', fn: 'shieldProfileFor' }
     ],
-    note: '增加玩家最大护盾。'
+    note: '增加先锋盾的最大耐久。'
   },
   {
     key: 'dr', label: '伤害抗性', unit: 'pct', scope: 'body', implemented: true,

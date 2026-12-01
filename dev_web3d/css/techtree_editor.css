@@ -256,7 +256,56 @@
 
 /* ---------- 右侧属性 ---------- */
 .tt-app .ed-side { width: auto; }
-.tt-app .ed-inspector { max-height: 54vh; }
+.tt-side-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 4px;
+  padding-bottom: 1px;
+}
+.tt-side-tab {
+  flex: 1 1 0;
+  padding: 7px 6px;
+  font: 9px var(--mono);
+  letter-spacing: .08em;
+  color: var(--dim);
+  background: rgba(8, 11, 14, .7);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.tt-side-tab:hover { color: var(--txt); border-color: var(--line2); }
+.tt-side-tab.on {
+  color: var(--amber);
+  border-color: rgba(240, 176, 76, .55);
+  background: rgba(240, 176, 76, .08);
+}
+.tt-side-tab em {
+  font-style: normal;
+  margin-left: 4px;
+  color: var(--red);
+  font-size: 8px;
+}
+.tt-side-pane {
+  display: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.tt-side-pane.on { display: flex; flex-direction: column; }
+.tt-side-pane > .ed-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.tt-side-pane .ed-inspector {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+}
+.tt-side-pane .tt-todo-list { flex: 1 1 auto; min-height: 40px; }
+.tt-app .ed-inspector { max-height: none; }
 .tt-section-title {
   margin: 9px 0 6px;
   font: 8px var(--mono);
@@ -324,6 +373,33 @@
 .tt-status-line.partial { border-left: 2px solid var(--amber); color: var(--amber); }
 .tt-status-line.todo { border-left: 2px solid var(--red); color: #f0a59a; }
 .tt-status-line .tt-status-note { margin-left: auto; color: var(--dim2); font-size: 8px; }
+
+.tt-parent-list { display: flex; flex-direction: column; gap: 4px; }
+.tt-parent-empty { font: 8px var(--mono); color: var(--dim2); padding: 2px 0; }
+.tt-parent-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22px;
+  gap: 4px;
+  align-items: center;
+}
+.tt-parent-item select {
+  width: 100%; min-width: 0; padding: 4px 5px;
+  background: rgba(5, 7, 9, .72); border: 1px solid var(--line);
+  color: var(--txt); font-size: 9.5px; outline: none;
+}
+.tt-parent-item select:focus { border-color: var(--amber); }
+.tt-parent-del {
+  width: 22px; height: 25px; padding: 0;
+  background: rgba(226,96,79,.08); border: 1px solid rgba(226,96,79,.3);
+  color: #d9a29b; cursor: pointer; font-size: 12px;
+}
+.tt-parent-del:hover { border-color: var(--red); color: #ff8f80; }
+.tt-add-parent {
+  width: 100%; padding: 4px;
+  background: rgba(240,176,76,.05); border: 1px dashed rgba(240,176,76,.35);
+  color: var(--amber); cursor: pointer; font: 9px var(--mono);
+}
+.tt-add-parent:hover { background: rgba(240,176,76,.12); }
 
 .tt-fx-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 5px; }
 .tt-fx-row {

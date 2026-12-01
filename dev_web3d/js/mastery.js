@@ -499,10 +499,18 @@ const Progression = (function () {
     return true;
   }
 
+  function nodeParents(node) {
+    if (node && Array.isArray(node.parents) && node.parents.length) return node.parents;
+    return (node && node.parent) ? [node.parent] : [];
+  }
+
   function techState(node) {
     if (!node) return 'locked';
     if (techUnlocked(node.id)) return 'unlocked';
-    if (node.parent && !techUnlocked(node.parent)) return 'locked-prereq';
+    const parents = nodeParents(node);
+    for (let i = 0; i < parents.length; i++) {
+      if (!techUnlocked(parents[i])) return 'locked-prereq';
+    }
     if (node.reqLevel && nodeLevel(node) < node.reqLevel) return 'locked-level';
     if (!canAfford(node.cost)) return 'locked-cost';
     return 'available';
@@ -523,7 +531,10 @@ const Progression = (function () {
     const node = TECH_NODE_BY_ID[id];
     if (!node) return { ok: false, msg: '未知科技节点' };
     if (techUnlocked(id)) return { ok: false, msg: '该节点已激活' };
-    if (node.parent && !techUnlocked(node.parent)) return { ok: false, msg: '需要先激活前置节点' };
+    const parents = nodeParents(node);
+    for (let i = 0; i < parents.length; i++) {
+      if (!techUnlocked(parents[i])) return { ok: false, msg: '需要先激活全部前置节点' };
+    }
     if (node.reqLevel && nodeLevel(node) < node.reqLevel) {
       return { ok: false, msg: '熟练度不足 · 需要 Lv.' + node.reqLevel };
     }
@@ -550,6 +561,13 @@ const Progression = (function () {
   function weaponNodeList(wi) {
     const out = [];
     WEAPON_TREES.forEach(function (tree) {
+      if (Array.isArray(tree.flatNodes)) {
+        tree.flatNodes.forEach(function (node) {
+          if (!node || node.kind !== 'tech') return;
+          if (node.wi === wi || (Array.isArray(node.wiList) && node.wiList.indexOf(wi) >= 0)) out.push(node);
+        });
+        return;
+      }
       tree.branches.forEach(function (b) {
         if (b.wi === wi) {
           for (let i = 0; i < b.nodes.length; i++) out.push(b.nodes[i]);
@@ -571,7 +589,8 @@ const Progression = (function () {
       zoneR: sumEffects(list, 'zoneR'),
       pierce: sumEffects(list, 'pierce'),
       chain: sumEffects(list, 'chain'),
-      mag: sumEffects(list, 'mag')
+      mag: sumEffects(list, 'mag'),
+      spare: sumEffects(list, 'spare')
     };
   }
 
@@ -585,6 +604,7 @@ const Progression = (function () {
     m.pierce = Math.min(3, m.pierce);
     m.chain = Math.min(3, m.chain);
     m.mag = Math.min(0.5, m.mag);
+    m.spare = Math.min(3, m.spare);
     return m;
   }
 
@@ -592,6 +612,25 @@ const Progression = (function () {
     const w = WEAPONS[wi];
     if (!w) return 0;
     return Math.max(1, Math.round(w.mag * (1 + Math.min(0.5, weaponMods(wi).mag))));
+  }
+
+  function weaponMaxSpare(wi) {
+    const w = WEAPONS[wi];
+    if (!w) return 0;
+    return Math.max(0, (w.maxSpare || 0) + Math.round(weaponMods(wi).spare || 0));
+  }
+
+  function weaponChipSlots(wi) {
+    for (let i = 0; i < WEAPON_TREES.length; i++) {
+      const branches = WEAPON_TREES[i].branches || [];
+      for (let k = 0; k < branches.length; k++) {
+        if (branches[k].wi !== wi) continue;
+        const root = branches[k].root;
+        const n = root && root.chipSlots !== undefined ? Number(root.chipSlots) : 3;
+        return Math.max(0, Math.min(3, isFinite(n) ? n : 3));
+      }
+    }
+    return 3;
   }
 
   function bodyEffect(key) {
@@ -643,6 +682,48 @@ const Progression = (function () {
     return Math.max(0, Math.round(bodyEffect('invRow')));
   }
 
+  function bodyShieldDr() {
+    return Math.max(0, Math.min(0.60, bodyEffect('shieldDr')));
+  }
+
+  function bodyShieldSlots() {
+    return Math.max(0, Math.round(bodyEffect('shieldSlot')));
+  }
+
+  function bodyExoMax() {
+    return Math.max(0, Math.round(bodyEffect('exoMax')));
+  }
+
+  function bodyExoDr() {
+    return Math.max(0, Math.min(0.45, bodyEffect('exoDr')));
+  }
+
+  function bodyExoSlots() {
+    return Math.max(0, Math.round(bodyEffect('exoSlot')));
+  }
+
+  function bodyLootSpeedMul() {
+    return 1 + Math.max(0, Math.min(0.8, bodyEffect('lootSpeed')));
+  }
+
+  function bodyDismantleSpeedMul() {
+    return 1 + Math.max(0, Math.min(0.8, bodyEffect('dismantleSpeed')));
+  }
+
+  function bodyHealTimeMul() {
+    return Math.max(0.3, 1 - Math.max(0, Math.min(0.7, bodyEffect('healSpeed'))));
+  }
+
+  function bodyHealCostMul() {
+    return Math.max(0.2, 1 - Math.max(0, Math.min(0.8, bodyEffect('healCost'))));
+  }
+
+  function shieldUnlocked(id) {
+    if (id === 'standard' || id === 'vanguard') return true;
+    if (id === 'exoskeleton') return bodyEffect('exoUnlock') > 0;
+    return true;
+  }
+
   /* ---------------- 展示 ---------------- */
   function badgeHtml(wi, opts) {
     opts = opts || {};
@@ -684,17 +765,30 @@ const Progression = (function () {
   }
 
   function bodyOverview() {
+    let branches = BODY_TREE.branches.map(function (b) {
+      return {
+        id: b.id,
+        def: b.def,
+        active: b.nodes.filter(function (n) { return techUnlocked(n.id); }).length,
+        total: b.nodes.length
+      };
+    });
+    /* 新躯体树是扁平结构，没有 branch 节点；给商店总览一个合成分支 */
+    if (!branches.length && Array.isArray(BODY_TREE.flatNodes)) {
+      const tech = BODY_TREE.flatNodes.filter(function (n) {
+        return n && n.kind === 'tech';
+      });
+      branches = [{
+        id: 'body',
+        def: { id: 'body', name: '躯体', color: '#f0b04c', desc: '核心躯体科技' },
+        active: tech.filter(function (n) { return techUnlocked(n.id); }).length,
+        total: tech.length
+      }];
+    }
     return {
       info: bodyLevelInfo(),
       runXp: runBody,
-      branches: BODY_TREE.branches.map(function (b) {
-        return {
-          id: b.id,
-          def: b.def,
-          active: b.nodes.filter(function (n) { return techUnlocked(n.id); }).length,
-          total: b.nodes.length
-        };
-      })
+      branches: branches
     };
   }
 
@@ -740,7 +834,7 @@ const Progression = (function () {
       name: tree.root.name,
       kicker: tree.root.kicker || 'CLASS ORIGIN',
       desc: tree.root.desc || '',
-      parent: null,
+      parents: [],
       x: 0, y: 20,
       initial: true,
       color: cls.color,
@@ -759,10 +853,11 @@ const Progression = (function () {
         name: b.root.name,
         kicker: b.root.kicker || 'WEAPON BRANCH',
         desc: b.root.desc || '',
-        parent: tree.root.id,
+        parents: [tree.root.id],
         x: bx, y: 154,
         initial: true,
         weaponId: b.wi,
+        chipSlots: b.root && b.root.chipSlots !== undefined ? b.root.chipSlots : 3,
         color: b.def.color,
         reqLevel: 0,
         cost: { data: 0, elements: {} },
@@ -778,7 +873,7 @@ const Progression = (function () {
           name: n.name,
           kicker: n.kicker || ('STAGE ' + (i + 1)),
           desc: n.desc || '',
-          parent: n.parent,
+          parents: Array.isArray(n.parents) && n.parents.length ? n.parents.slice() : (n.parent ? [n.parent] : []),
           x: bx + (i % 2 ? 42 : -42),
           y: 286 + i * 122,
           initial: false,
@@ -816,7 +911,7 @@ const Progression = (function () {
       name: BODY_ROOT.name,
       kicker: 'BODY ORIGIN',
       desc: BODY_ROOT.desc || '',
-      parent: null,
+      parents: [],
       x: 0, y: 20,
       initial: true,
       color: '#f0b04c',
@@ -837,7 +932,7 @@ const Progression = (function () {
         name: b.root.name,
         kicker: b.root.kicker || 'BODY BRANCH',
         desc: b.root.desc || '',
-        parent: BODY_ROOT.id,
+        parents: [BODY_ROOT.id],
         x: bx, y: 154,
         initial: true,
         branchId: b.id,
@@ -856,7 +951,7 @@ const Progression = (function () {
           name: n.name,
           kicker: n.kicker || ('STAGE ' + (i + 1)),
           desc: n.desc || '',
-          parent: n.parent,
+          parents: Array.isArray(n.parents) && n.parents.length ? n.parents.slice() : (n.parent ? [n.parent] : []),
           x: bx + (i % 2 ? 34 : -34),
           y: 286 + i * 122,
           initial: false,
@@ -889,6 +984,7 @@ const Progression = (function () {
     return {
       schema: 'eofata3d.techdesign',
       version: 1,
+      revision: DESIGN_REVISION,
       name: 'EOFATA 科技树设计稿',
       generatedFrom: 'mastery.js',
       generatedAt: new Date().toISOString(),
@@ -906,6 +1002,7 @@ const Progression = (function () {
      - 找不到有效原点、节点 ID 重复等异常时回退到内置默认树
      ------------------------------------------------- */
   const DESIGN_KEY = 'eofata3d.techdesign.v1';
+  const DESIGN_REVISION = '20261201-1052';
   let designApplied = false;
 
   function catalogEffect(key) {
@@ -960,13 +1057,19 @@ const Progression = (function () {
       if (!raw || typeof raw !== 'object') continue;
       const id = String(raw.id || '').trim();
       if (!id || byId[id]) return null;
+      const srcParents = Array.isArray(raw.parents) ? raw.parents : (raw.parent ? [raw.parent] : []);
+      const parents = [];
+      srcParents.forEach(function (pid) {
+        const value = String(pid == null ? '' : pid);
+        if (value && value !== id && parents.indexOf(value) < 0) parents.push(value);
+      });
       const node = {
         id: id,
         kind: String(raw.kind || 'tech'),
         name: String(raw.name || '未命名'),
         kicker: String(raw.kicker || ''),
         desc: String(raw.desc || ''),
-        parent: raw.parent == null ? null : String(raw.parent),
+        parents: parents,
         initial: !!raw.initial,
         color: String(raw.color || ''),
         reqLevel: Math.max(0, Number(raw.reqLevel) || 0),
@@ -977,6 +1080,7 @@ const Progression = (function () {
         implOverride: raw.implOverride === 'todo' ? 'todo' : (raw.implOverride === 'done' ? 'done' : ''),
         weaponId: raw.weaponId == null ? null : Number(raw.weaponId),
         branchId: raw.branchId == null ? '' : String(raw.branchId),
+        chipSlots: raw.chipSlots == null ? null : Number(raw.chipSlots),
         classId: raw.classId,
         x: isFinite(Number(raw.x)) ? Number(raw.x) : 0,
         y: isFinite(Number(raw.y)) ? Number(raw.y) : 0,
@@ -993,43 +1097,64 @@ const Progression = (function () {
     if (!origin) return null;
 
     list.forEach(function (node) {
-      if (node.kind === 'origin') { node.parent = null; return; }
-      if (!node.parent || node.parent === node.id || !byId[node.parent]) node._badParent = true;
+      if (node.kind === 'origin') { node.parents = []; return; }
+      if (!node.parents.length) node._badParent = true;
+      node.parents.forEach(function (pid) {
+        if (pid === node.id || !byId[pid]) node._badParent = true;
+      });
       node._baseValid = !node._badParent && designNodeBaseValid(node, treeKind);
     });
 
-    const children = {};
-    list.forEach(function (node) {
-      if (!node.parent || node.kind === 'origin') return;
-      if (!children[node.parent]) children[node.parent] = [];
-      children[node.parent].push(node);
-    });
-
+    /* 多父节点：只有全部父节点都已被保留时，子节点才保留 */
     const kept = {};
     const meta = {};
     kept[origin.id] = true;
-    meta[origin.id] = { wi: null, branchId: '' };
-    function walk(parent, branchWi, branchId) {
-      const kids = children[parent.id] || [];
-      kids.forEach(function (child) {
-        if (!child._baseValid || kept[child.id]) return;
-        let nextWi = branchWi;
-        let nextBranch = branchId;
-        if (treeKind === 'weapon') {
-          if (child.kind === 'branch') return;
-          if (child.kind === 'weapon') nextWi = Number(child.weaponId);
-          if (child.kind === 'tech' && (nextWi === null || nextWi === undefined)) return;
-        } else {
-          if (child.kind === 'weapon') return;
-          if (child.kind === 'branch') nextBranch = String(child.branchId);
-          if (child.kind === 'tech' && !nextBranch) return;
+    meta[origin.id] = { wi: null, branchId: treeKind === 'body' ? 'body' : '' };
+    let changed = true;
+    while (changed) {
+      changed = false;
+      list.forEach(function (node) {
+        if (kept[node.id] || !node._baseValid || node.kind === 'origin') return;
+        if (!node.parents.length) return;
+        for (let i = 0; i < node.parents.length; i++) {
+          if (!kept[node.parents[i]]) return;
         }
-        kept[child.id] = true;
-        meta[child.id] = { wi: nextWi, branchId: nextBranch };
-        walk(child, nextWi, nextBranch);
+        let wi = null;
+        let branchId = '';
+        let wiList = [];
+        let branchIdList = [];
+        if (treeKind === 'weapon') {
+          if (node.kind === 'branch') return;
+          if (node.kind === 'weapon') {
+            wi = Number(node.weaponId);
+            wiList = [wi];
+          } else {
+            for (let i = 0; i < node.parents.length; i++) {
+              const pm = meta[node.parents[i]];
+              if (pm && pm.wi !== null && pm.wi !== undefined && wiList.indexOf(pm.wi) < 0) wiList.push(pm.wi);
+            }
+            if (!wiList.length) return;
+            wi = wiList[0];
+          }
+        } else {
+          if (node.kind === 'weapon') return;
+          if (node.kind === 'branch') {
+            branchId = String(node.branchId);
+            branchIdList = [branchId];
+          } else {
+            for (let i = 0; i < node.parents.length; i++) {
+              const pm = meta[node.parents[i]];
+              if (pm && pm.branchId && branchIdList.indexOf(pm.branchId) < 0) branchIdList.push(pm.branchId);
+            }
+            if (!branchIdList.length) return;
+            branchId = branchIdList[0];
+          }
+        }
+        kept[node.id] = true;
+        meta[node.id] = { wi: wi, branchId: branchId, wiList: wiList, branchIdList: branchIdList };
+        changed = true;
       });
     }
-    walk(origin, null, '');
 
     const runtime = {};
     list.forEach(function (node) {
@@ -1043,7 +1168,8 @@ const Progression = (function () {
         name: node.name,
         kicker: node.kicker,
         desc: node.desc,
-        parent: node.parent || null,
+        parents: node.parents.slice(),
+        parent: node.parents[0] || null,
         root: isRoot,
         initial: isRoot ? true : !!node.initial,
         color: node.color,
@@ -1054,7 +1180,11 @@ const Progression = (function () {
         effect: effect || {},
         effects: effectList(effect || {}),
         wi: node.kind === 'weapon' ? Number(node.weaponId) : m.wi,
+        wiList: node.kind === 'weapon' ? [Number(node.weaponId)] : (m.wiList || []),
         bodyBranch: node.kind === 'branch' ? String(node.branchId) : m.branchId,
+        chipSlots: node.kind === 'weapon'
+          ? Math.max(0, Math.min(3, isFinite(node.chipSlots) ? Number(node.chipSlots) : 3))
+          : undefined,
         x: node.x,
         y: node.y,
         classId: node.classId
@@ -1089,6 +1219,15 @@ const Progression = (function () {
       branches.push(branch);
     });
     if (duplicateBranch) return null;
+    /* 新躯体树没有 branch 节点：为商店总览补一个合成核心分支 */
+    if (treeKind === 'body' && !branches.length) {
+      branches.push({
+        id: 'body',
+        def: { id: 'body', name: '躯体', color: root.color || '#f0b04c', desc: '核心躯体科技', tag: 'BODY' },
+        root: root,
+        nodes: []
+      });
+    }
 
     list.forEach(function (node) {
       if (!kept[node.id] || node.kind !== 'tech') return;
@@ -1147,8 +1286,10 @@ const Progression = (function () {
 
   function removeTreeNodes(tree) {
     if (!tree) return;
+    const list = Array.isArray(tree.flatNodes) ? tree.flatNodes.slice() : [];
     [tree.root].concat((tree.branches || []).map(function (b) { return b.root; }))
       .concat((tree.branches || []).reduce(function (out, b) { return out.concat(b.nodes || []); }, []))
+      .concat(list)
       .forEach(function (node) { if (node && node.id) delete TECH_NODE_BY_ID[node.id]; });
   }
 
@@ -1163,12 +1304,7 @@ const Progression = (function () {
       .forEach(function (node) { if (node && node.id) TECH_NODE_BY_ID[node.id] = node; });
   }
 
-  function applyDesignOverride() {
-    let raw = null;
-    try { raw = localStorage.getItem(DESIGN_KEY); } catch (e) { raw = null; }
-    if (!raw) return false;
-    let design = null;
-    try { design = JSON.parse(raw); } catch (e) { return false; }
+  function applyDesignObject(design) {
     if (!design || !Array.isArray(design.trees)) return false;
     let applied = false;
 
@@ -1210,10 +1346,30 @@ const Progression = (function () {
     return applied;
   }
 
-  /* 只有游戏运行页接入设计稿；编辑器页不读设计稿，避免把设计稿当成默认树 */
-  if (typeof document !== 'undefined' && document.getElementById('hud') &&
+  function applyBuiltinDesign() {
+    if (typeof BUILTIN_TECH_DESIGN === 'undefined' || !BUILTIN_TECH_DESIGN) return false;
+    return applyDesignObject(BUILTIN_TECH_DESIGN);
+  }
+
+  function applyDesignOverride() {
+    let raw = null;
+    try { raw = localStorage.getItem(DESIGN_KEY); } catch (e) { raw = null; }
+    if (!raw) return false;
+    let design = null;
+    try { design = JSON.parse(raw); } catch (e) { return false; }
+    /* 只接受当前修订版；旧版设计稿不再覆盖内置科技树 */
+    if (!design || !Array.isArray(design.trees) || design.revision !== DESIGN_REVISION) return false;
+    return applyDesignObject(design);
+  }
+
+  /* 内置当前科技树；编辑器保存的同修订版设计稿可覆盖。
+     ?selftest=1 / ?nodesign=1 仍跳过设计稿，方便测试默认树。 */
+  if (typeof document !== 'undefined' &&
       !(typeof QS !== 'undefined' && (QS.get('selftest') === '1' || QS.get('nodesign') === '1'))) {
-    try { applyDesignOverride(); } catch (e) {
+    try {
+      applyBuiltinDesign();
+      applyDesignOverride();
+    } catch (e) {
       if (typeof console !== 'undefined') console.warn('tech design apply failed', e);
     }
   }
@@ -1258,6 +1414,8 @@ const Progression = (function () {
     weaponMods: weaponMods,
     clampMods: clampMods,
     weaponMag: weaponMag,
+    weaponMaxSpare: weaponMaxSpare,
+    weaponChipSlots: weaponChipSlots,
     bodyEffect: bodyEffect,
     bodyDamageMul: bodyDamageMul,
     bodyMoveMul: bodyMoveMul,
@@ -1269,6 +1427,16 @@ const Progression = (function () {
     bodyStamRegenMul: bodyStamRegenMul,
     bodyShieldRegenMul: bodyShieldRegenMul,
     bodyShieldDelay: bodyShieldDelay,
+    bodyShieldDr: bodyShieldDr,
+    bodyShieldSlots: bodyShieldSlots,
+    bodyExoMax: bodyExoMax,
+    bodyExoDr: bodyExoDr,
+    bodyExoSlots: bodyExoSlots,
+    bodyLootSpeedMul: bodyLootSpeedMul,
+    bodyDismantleSpeedMul: bodyDismantleSpeedMul,
+    bodyHealTimeMul: bodyHealTimeMul,
+    bodyHealCostMul: bodyHealCostMul,
+    shieldUnlocked: shieldUnlocked,
     bodyInvRows: bodyInvRows,
     badgeHtml: badgeHtml,
     masteryLine: masteryLine,

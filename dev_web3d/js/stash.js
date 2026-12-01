@@ -420,13 +420,18 @@ const Stash = (function () {
       (def
         ? '<div class="dt-line"><span>芯片效果</span><b style="color:' + def.color + '">' + def.desc + '</b></div>' +
           '<div class="dt-line"><span>数据价值</span><b>' + it.value + ' NB</b></div>' +
-          '<div class="dt-line"><span>品质 / 类型</span><b>' + t.name + ' · ' + (def.forTag ? def.forTag + '专属芯片' : '通用芯片') + '</b></div>' +
-          (def.forTag ? '<div class="dt-line"><span>安装限制</span><b style="color:' + def.color + '">仅限 ' + def.forTag + ' 武器</b></div>' : '')
+          '<div class="dt-line"><span>品质 / 类型</span><b>' + t.name + ' · ' +
+            (def.forShield ? '躯体芯片' : (def.forTag ? def.forTag + '专属芯片' : '通用芯片')) + '</b></div>' +
+          (def.forShield
+            ? '<div class="dt-line"><span>安装限制</span><b style="color:' + def.color + '">护盾插槽 · 局内不可更换</b></div>'
+            : (def.forTag ? '<div class="dt-line"><span>安装限制</span><b style="color:' + def.color + '">仅限 ' + def.forTag + ' 武器</b></div>' : ''))
         : '<div class="dt-line"><span>' + t.name + ' · 数据载体</span><b>' + it.value + ' NB</b></div>') +
       elementLine(it) +
       '<div class="dt-line"><span>尺寸</span><b>' + d.w + '×' + d.h + '</b></div>' +
       '<div class="dt-line"><span>分解耗时</span><b>仓库内瞬发</b></div>' +
-      '<div class="dt-hint">' + (def ? '在机库「配装」页点芯片槽装备' : '[右键] 立即分解为数据 + 元素') + '</div>' +
+      '<div class="dt-hint">' + (def
+        ? (def.forShield ? '在传送台「护盾」区装入插槽' : '在机库「配装」页点芯片槽装备')
+        : '[右键] 立即分解为数据 + 元素') + '</div>' +
       '<div class="dt-touch"><button type="button" class="dt-btn danger" data-stash-act="dismantle">分解</button></div>';
   }
 
@@ -489,8 +494,10 @@ const Stash = (function () {
     const eq = Store.loadout().weapons[slot];
     if (!eq) return { valid: false, slot: -1, wi: -1 };
     const chips = Store.weaponChips(slot);
+    const maxChips = (typeof Progression !== 'undefined' && Progression.weaponChipSlots)
+      ? Progression.weaponChipSlots(eq.weaponId) : 3;
     return {
-      valid: ITEMS.chipFitsWeapon(it, eq.weaponId) && chips.length < 3,
+      valid: ITEMS.chipFitsWeapon(it, eq.weaponId) && chips.length < maxChips,
       slot: slot,
       wi: eq.weaponId
     };

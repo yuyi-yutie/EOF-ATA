@@ -313,6 +313,39 @@ const Inventory = (function () {
     el.chestCap.textContent = chestCols() * chestRows();
   }
 
+  function bodyMul(name, fallback) {
+    if (typeof Progression !== 'undefined' && Progression[name]) return Progression[name]();
+    return fallback;
+  }
+
+  function chipMul(key) {
+    return (typeof Store !== 'undefined' && Store.bodyChipMul) ? Store.bodyChipMul(key) : 1;
+  }
+
+  function chipTimeMul(key) {
+    return (typeof Store !== 'undefined' && Store.bodyChipTimeMul) ? Store.bodyChipTimeMul(key) : 1;
+  }
+
+  function searchTime() {
+    return CFG.CHEST_SEARCH_TIME / Math.max(0.2, bodyMul('bodyLootSpeedMul', 1) * chipMul('lootSpeed'));
+  }
+
+  function searchGap() {
+    return CFG.CHEST_SEARCH_GAP / Math.max(0.2, bodyMul('bodyLootSpeedMul', 1) * chipMul('lootSpeed'));
+  }
+
+  function healTime() {
+    return CFG.HEAL_TIME * bodyMul('bodyHealTimeMul', 1) * chipTimeMul('healSpeed');
+  }
+
+  function healCost() {
+    return Math.max(0, Math.round(CFG.HEAL_COST * bodyMul('bodyHealCostMul', 1) * chipTimeMul('healCost')));
+  }
+
+  function dismantleTime(it) {
+    return Math.max(0.15, (it.time || 1) / (bodyMul('bodyDismantleSpeedMul', 1) * chipMul('dismantleSpeed')));
+  }
+
   /* 开箱搜索：保留已搜索过的物品；已全部搜索过则直接显示，不重播动画 */
   function initChestSearch(c) {
     const s = {
@@ -372,7 +405,7 @@ const Inventory = (function () {
     const it = s.order[s.idx];
     if (!it) { finishChestSearch(); return; }
     s.t += dt;
-    if (!it.found && s.t >= CFG.CHEST_SEARCH_TIME) {
+    if (!it.found && s.t >= searchTime()) {
       it.found = true;
       it.foundAt = nowSec();
       s.lastFound = it;
@@ -382,7 +415,7 @@ const Inventory = (function () {
       hideChestLens();
       updateChestStatus();
     }
-    if (s.t >= CFG.CHEST_SEARCH_TIME + CFG.CHEST_SEARCH_GAP) {
+    if (s.t >= searchTime() + searchGap()) {
       nextChestItem();
     } else if (!it.found) {
       updateChestLens(it, s);
@@ -519,8 +552,10 @@ const Inventory = (function () {
       const w = WEAPONS[it.weaponId] || { name: it.name, color: '#9aa4ad' };
       card.style.setProperty('--wc', w.color);
       const chips = (it.chips || []);
+      const maxChips = (typeof Progression !== 'undefined' && Progression.weaponChipSlots)
+        ? Progression.weaponChipSlots(it.weaponId) : 3;
       let chipSlots = '';
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < maxChips; i++) {
         const c = chips[i];
         const def = c ? CHIP_BY_ID[c.chipId] : null;
         chipSlots += '<span class="iw-slot' + (def ? ' on' : '') + '">' +
@@ -879,11 +914,13 @@ const Inventory = (function () {
       const wi = item.weaponId;
       const w = WEAPONS[wi];
       const list = item.chips || [];
+      const maxChips = (typeof Progression !== 'undefined' && Progression.weaponChipSlots)
+        ? Progression.weaponChipSlots(wi) : 3;
       const card = UI.el('div', 'iw-card');
       card.dataset.wslot = String(s);
       card.style.setProperty('--wc', w.color);
       let slots = '';
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < maxChips; i++) {
         const c = list[i];
         const def = c ? CHIP_BY_ID[c.chipId] : null;
         slots += '<button type="button" class="iw-slot' + (def ? ' on' : '') + '"' +
@@ -1317,16 +1354,20 @@ const Inventory = (function () {
       const w = WEAPONS[wi];
       const spare = p.spares[s] || 0;
       const chipN = (p.carried[s].chips || []).length;
+      const maxSpare = (typeof Progression !== 'undefined' && Progression.weaponMaxSpare)
+        ? Progression.weaponMaxSpare(wi) : w.maxSpare;
+      const chipSlots = (typeof Progression !== 'undefined' && Progression.weaponChipSlots)
+        ? Progression.weaponChipSlots(wi) : 3;
       const row = UI.el('div', 'craft-row');
       row.style.setProperty('--wc', w.color);
-      const full = spare >= w.maxSpare;
+      const full = spare >= maxSpare;
       const poor = p.data < w.cost;
       row.className += full || poor ? ' dis' : '';
       row.innerHTML =
         '<span class="cw">' + (s + 1) + '</span>' +
         '<span class="cn">' + w.name + '</span>' +
-        '<span class="cx">芯 ' + chipN + '/3</span>' +
-        '<span class="cs">' + spare + '/' + w.maxSpare + ' 夹</span>' +
+        '<span class="cx">芯 ' + chipN + '/' + chipSlots + '</span>' +
+        '<span class="cs">' + spare + '/' + maxSpare + ' 夹</span>' +
         '<span class="cc">' + w.cost + ' NB</span>';
       row.addEventListener('click', function () { tryCraft(s, wi); });
       el.craft.appendChild(row);
@@ -1336,11 +1377,12 @@ const Inventory = (function () {
 
   function renderHeal() {
     const p = P();
-    const canHeal = p.hp < p.maxHp && p.data >= CFG.HEAL_COST;
+    const cost = healCost();
+    const canHeal = p.hp < p.maxHp && p.data >= cost;
     el.heal.className = 'action-btn' + (canHeal ? '' : ' dis');
     el.heal.innerHTML =
-      '<span>数据治疗 · 回复全部生命</span><em>' + CFG.HEAL_COST + ' NB · ' +
-      CFG.HEAL_TIME.toFixed(1) + 's</em>';
+      '<span>数据治疗 · 回复全部生命</span><em>' + cost + ' NB · ' +
+      healTime().toFixed(1) + 's</em>';
   }
 
   function refresh() {
@@ -2137,8 +2179,8 @@ const Inventory = (function () {
     const p = P();
     const src = from || 'bag';
     const data = {
-      dismantle: { dur: it.time, label: '分解 ' + it.name },
-      heal: { dur: CFG.HEAL_TIME, label: '再生治疗' },
+      dismantle: { dur: dismantleTime(it), label: '分解 ' + it.name },
+      heal: { dur: healTime(), label: '再生治疗' },
       mag: { dur: CFG.MAG_TIME, label: '压制弹夹' }
     }[type];
     if (!data) return;
@@ -2168,7 +2210,9 @@ const Inventory = (function () {
     }
     const w = WEAPONS[wi];
     if (slot < 0 || !p.carried[slot] || p.carried[slot].weaponId !== wi) { HUD.toast('未携带该武器', 'warn'); return; }
-    if ((p.spares[slot] || 0) >= w.maxSpare) { HUD.toast('备弹已满（' + w.maxSpare + ' 夹）', 'warn'); return; }
+    const maxSpare = (typeof Progression !== 'undefined' && Progression.weaponMaxSpare)
+      ? Progression.weaponMaxSpare(wi) : w.maxSpare;
+    if ((p.spares[slot] || 0) >= maxSpare) { HUD.toast('备弹已满（' + maxSpare + ' 夹）', 'warn'); return; }
     if (p.data < w.cost) { HUD.toast('数据不足 · 需要 ' + w.cost + ' NB', 'warn'); return; }
     action = { type: 'mag', slot: slot, weapon: wi, t: 0, dur: CFG.MAG_TIME, label: '压制 ' + w.name + ' 弹夹' };
     el.prog.classList.remove('hidden');
@@ -2180,8 +2224,9 @@ const Inventory = (function () {
     const p = P();
     if (!isOpen() || busy()) return;
     if (p.hp >= p.maxHp) { HUD.toast('生命值已满', 'warn'); return; }
-    if (p.data < CFG.HEAL_COST) { HUD.toast('数据不足 · 需要 ' + CFG.HEAL_COST + ' NB', 'warn'); return; }
-    action = { type: 'heal', t: 0, dur: CFG.HEAL_TIME, label: '再生治疗' };
+    const cost = healCost();
+    if (p.data < cost) { HUD.toast('数据不足 · 需要 ' + cost + ' NB', 'warn'); return; }
+    action = { type: 'heal', t: 0, dur: healTime(), cost: cost, label: '再生治疗' };
     el.prog.classList.remove('hidden');
     el.progFill.style.width = '0%';
     el.progLabel.textContent = action.label + ' · 0%';
@@ -2224,15 +2269,18 @@ const Inventory = (function () {
       if (!w) return;
       if (p.data < w.cost) { HUD.toast('数据不足', 'warn'); return; }
       p.data -= w.cost;
-      p.spares[a.slot] = Math.min(w.maxSpare, (p.spares[a.slot] || 0) + 1);
+      const maxSpare = (typeof Progression !== 'undefined' && Progression.weaponMaxSpare)
+        ? Progression.weaponMaxSpare(a.weapon) : w.maxSpare;
+      p.spares[a.slot] = Math.min(maxSpare, (p.spares[a.slot] || 0) + 1);
       if (typeof Progression !== 'undefined') Progression.awardRunBody('craft', 1);
       HUD.toast('弹夹压装完成 · ' + w.name, 'good');
       if (a.slot === p.slot) HUD.mag(p.weapon);
       HUD.updateSlots(p);
       refresh();
     } else if (a.type === 'heal') {
-      if (p.data < CFG.HEAL_COST) { HUD.toast('数据不足', 'warn'); return; }
-      p.data -= CFG.HEAL_COST;
+      const cost = a.cost === undefined ? healCost() : a.cost;
+      if (p.data < cost) { HUD.toast('数据不足', 'warn'); return; }
+      p.data -= cost;
       p.hp = p.maxHp;
       if (typeof Progression !== 'undefined') Progression.awardRunBody('heal', 1);
       HUD.toast('生命值已回复', 'good');

@@ -8,7 +8,7 @@
    ============================================================ */
 
 const G = (function () {
-  window.__gameBuild = window.__build || '20261130a3';
+  window.__gameBuild = window.__build || '20261130a4';
   if (typeof console !== 'undefined') console.info('EOFATA game ' + window.__gameBuild);
   if (typeof document !== 'undefined') {
     document.title = 'EOFATA 3D — End of Future : ATA · ' + window.__gameBuild;
@@ -76,6 +76,8 @@ const G = (function () {
     swayT: 0, moveBlend: 0, gunCarryMix: 0, sprintBlend: 0,
     hp: CFG.PLAYER.hp, maxHp: CFG.PLAYER.hp,
     shield: CFG.PLAYER.shield, maxShield: CFG.PLAYER.shield,
+    shieldId: 'standard', shieldReduction: 0, shieldPenetration: 0, shieldRegen: true,
+    chipMoveMul: 1, chipStamMax: 0, chipStamRegenMul: 1, chipGadgetCdMul: 1,
     stam: CFG.PLAYER.stam, moving: false, animT: 0, sprinting: false,
     weapon: 0, slot: 0, carried: [], cool: 0, reload: 0, recoil: 0,
     /* 后坐力 / 移动枪口摆动：recoilTarget 是目标偏移，recoilYaw 是当前枪口角度；
@@ -740,7 +742,7 @@ const G = (function () {
   /* ---------- 武器芯片 ---------- */
   const EMPTY_MODS = {
     dmg: 0, rate: 0, reload: 0, recoil: 0,
-    coneRange: 0, bounce: 0, zoneR: 0, pierce: 0, chain: 0, mag: 0
+    coneRange: 0, bounce: 0, zoneR: 0, pierce: 0, chain: 0, mag: 0, spare: 0
   };
 
   function modsOf(slot) { return player.weaponMods[slot] || EMPTY_MODS; }
@@ -749,7 +751,7 @@ const G = (function () {
     const out = {
       dmg: base.dmg || 0, rate: base.rate || 0, reload: base.reload || 0, recoil: base.recoil || 0,
       coneRange: base.coneRange || 0, bounce: base.bounce || 0, zoneR: base.zoneR || 0,
-      pierce: base.pierce || 0, chain: base.chain || 0, mag: 0
+      pierce: base.pierce || 0, chain: base.chain || 0, mag: 0, spare: 0
     };
     if (typeof Progression !== 'undefined' && Progression.weaponMods) {
       const tech = Progression.weaponMods(wi);
@@ -773,6 +775,12 @@ const G = (function () {
     return w ? w.mag : 0;
   }
 
+  function weaponMaxSpareOf(wi) {
+    if (typeof Progression !== 'undefined' && Progression.weaponMaxSpare) return Progression.weaponMaxSpare(wi);
+    const w = WEAPONS[wi];
+    return w ? w.maxSpare : 0;
+  }
+
   function weaponChipList(slot) {
     const it = player.carried[slot];
     return it && Array.isArray(it.chips) ? it.chips : [];
@@ -787,7 +795,9 @@ const G = (function () {
     const carried = player.carried[slot];
     if (!carried) return false;
     const list = carried.chips || (carried.chips = []);
-    if (list.length >= 3) return false;
+    const maxSlots = (typeof Progression !== 'undefined' && Progression.weaponChipSlots)
+      ? Progression.weaponChipSlots(carried.weaponId) : 3;
+    if (list.length >= maxSlots) return false;
     const entry = ITEMS.chipEntry(item);
     if (!entry) return false;
     if (!ITEMS.chipFitsWeapon(entry, carried.weaponId)) return false;
@@ -1450,7 +1460,8 @@ const G = (function () {
 
     player.data -= g.cost;
     /* 训练场不进入冷却 */
-    const cdMul = typeof Progression !== 'undefined' ? Progression.bodyGadgetCdMul() : 1;
+    const cdMul = (typeof Progression !== 'undefined' ? Progression.bodyGadgetCdMul() : 1) *
+      (player.chipGadgetCdMul || 1);
     player.gadgetCd[slot] = testMap ? 0 : g.cooldown * cdMul;
     player.gadgetCdMax[slot] = testMap ? 1 : g.cooldown * cdMul;
     if (g.id === 'knife') throwKnife(g);
@@ -2019,13 +2030,25 @@ const G = (function () {
   function damagePlayer(dmg) {
     if (player.dead || player.extracted || ended || mode !== 'mission') return;
     if (typeof Progression !== 'undefined') dmg *= Progression.bodyDamageMul();
+    /* 外骨骼免伤在躯体减伤之后结算；即使耐久耗尽，外骨骼本体仍保留免伤 */
+    if (player.shieldReduction > 0) dmg *= (1 - player.shieldReduction);
     shake = Math.min(1.6, shake + 0.5);
     HUD.damage();
     if (player.shield > 0) {
-      player.shield -= dmg;
-      player.shieldTimer = Math.max(0.8, CFG.PLAYER.shieldDelay +
-        (typeof Progression !== 'undefined' ? Progression.bodyShieldDelay() : 0));
-      if (player.shield < 0) { player.hp += player.shield; player.shield = 0; }
+      /* 外骨骼不是全额抵免：按穿透比例把一部分伤害直接打到躯体，
+         剩余部分扣护盾；护盾不足时溢出部分也打到躯体。 */
+      const penetrate = Math.max(0, Math.min(1, player.shieldPenetration || 0));
+      let toHp = dmg * penetrate;
+      let toShield = dmg - toHp;
+      player.shield -= toShield;
+      if (player.shield < 0) { toHp += -player.shield; player.shield = 0; }
+      player.hp -= toHp;
+      if (player.shieldRegen) {
+        player.shieldTimer = Math.max(0.8, CFG.PLAYER.shieldDelay +
+          (typeof Progression !== 'undefined' ? Progression.bodyShieldDelay() : 0));
+      } else {
+        player.shieldTimer = 0;
+      }
     } else {
       player.hp -= dmg;
     }
@@ -4382,6 +4405,7 @@ const G = (function () {
 
     let speed = player.sprinting ? CFG.PLAYER.run : CFG.PLAYER.walk;
     if (typeof Progression !== 'undefined') speed *= Progression.bodyMoveMul();
+    speed *= player.chipMoveMul || 1;
     if (player.dead) speed = 0;
     if (mag > 0) { ix /= mag; iz /= mag; }
 
@@ -4422,7 +4446,8 @@ const G = (function () {
       player.stamTimer = Math.max(0, player.stamTimer - dt);
       if (player.stamTimer <= 0) {
         const regen = CFG.PLAYER.stamRegen *
-          (typeof Progression !== 'undefined' ? Progression.bodyStamRegenMul() : 1);
+          (typeof Progression !== 'undefined' ? Progression.bodyStamRegenMul() : 1) *
+          (player.chipStamRegenMul || 1);
         player.stam = Math.min(stamMax, player.stam + regen * dt);
       }
     }
@@ -4451,7 +4476,7 @@ const G = (function () {
     player.sprintBlend += ((player.sprinting ? 1 : 0) - player.sprintBlend) * (1 - Math.exp(-14 * dt));
 
     player.shieldTimer = Math.max(0, player.shieldTimer - dt);
-    if (player.shieldTimer <= 0 && player.shield < player.maxShield && !player.dead) {
+    if (player.shieldRegen && player.shieldTimer <= 0 && player.shield < player.maxShield && !player.dead) {
       const rate = CFG.PLAYER.shieldRate *
         (typeof Progression !== 'undefined' ? Progression.bodyShieldRegenMul() : 1);
       player.shield = Math.min(player.maxShield, player.shield + rate * dt);
@@ -6679,10 +6704,21 @@ const G = (function () {
     }
 
     const aug = Store.augments();
+    const shieldProfile = Store.shieldProfile();
+    player.shieldId = shieldProfile.id;
+    player.shieldReduction = shieldProfile.reduction || 0;
+    player.shieldPenetration = shieldProfile.penetration || 0;
+    player.shieldRegen = shieldProfile.regen !== false;
+    /* 躯体芯片在出击时锁定，局内不提供更换入口 */
+    player.chipMoveMul = Store.bodyChipMul('move');
+    player.chipStamMax = Store.bodyChipBonus('stamMax');
+    player.chipStamRegenMul = Store.bodyChipMul('stamRegen');
+    player.chipGadgetCdMul = Store.bodyChipTimeMul('gadgetCd');
     player.maxHp = Store.maxHp();
     player.maxShield = Store.maxShield();
     player.maxStam = CFG.PLAYER.stam +
-      (typeof Progression !== 'undefined' ? Progression.bodyStamMax() : 0);
+      (typeof Progression !== 'undefined' ? Progression.bodyStamMax() : 0) +
+      player.chipStamMax;
     player.hp = player.maxHp;
     player.shield = player.maxShield;
     if (QS.get('god') === '1') {
@@ -6720,7 +6756,7 @@ const G = (function () {
         const w = WEAPONS[wi];
         const n = clamp(entries[e].mags | 0, 0, CFG.CARRY_MAX_MAGS);
         player.mags[e] = n > 0 ? weaponMagOf(wi) : 0;
-        player.spares[e] = n > 0 ? Math.min(w.maxSpare, n - 1) : 0;
+        player.spares[e] = n > 0 ? Math.min(weaponMaxSpareOf(wi), n - 1) : 0;
       }
     }
     player.infiniteData = isTest;
@@ -7361,6 +7397,7 @@ const G = (function () {
     devGo: devGo,
     debug: {
       tick: function (dt) { if (mode === 'mission' && !paused) update(dt); },
+      damage: damagePlayer,
       pickup: tryLoot,
       teleport: function (x, z) { player.x = x; player.z = z; },
       clearEnemies: function () { enemies.length = 0; },

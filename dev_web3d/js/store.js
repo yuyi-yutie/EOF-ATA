@@ -37,7 +37,11 @@ const Store = (function () {
       },
       history: [],
       char: 0,
-      loadout: { weapons: [null, null], mags: [0, 0], carry: 0, gadgets: ['knife', 'grenade'] },
+      loadout: {
+        weapons: [null, null], mags: [0, 0], carry: 0,
+        gadgets: ['knife', 'grenade'], shield: 'standard',
+        shieldChips: { standard: [], exoskeleton: [] }
+      },
       settings: { pitch: CFG.CAM.PITCH }
     };
   }
@@ -62,8 +66,9 @@ const Store = (function () {
       if (!w) return null;
       const wt = TIER_BY_ID[w.tierId] || TIER_BY_ID.rare;
       const chips = [];
+      const maxChips = chipSlotsFor(raw.weaponId);
       if (Array.isArray(raw.chips)) {
-        for (let i = 0; i < raw.chips.length && chips.length < 3; i++) {
+        for (let i = 0; i < raw.chips.length && chips.length < maxChips; i++) {
           const c = sanitizeChipEntry(raw.chips[i]);
           if (c) chips.push(c);
         }
@@ -130,6 +135,37 @@ const Store = (function () {
     };
   }
 
+  function chipSlotsFor(wi) {
+    if (typeof Progression !== 'undefined' && Progression.weaponChipSlots) {
+      return Math.max(0, Math.min(3, Progression.weaponChipSlots(wi)));
+    }
+    return 3;
+  }
+
+  function makeExtraChipItems(eq, out) {
+    if (!eq || eq.kind !== 'weapon') return;
+    const max = chipSlotsFor(eq.weaponId);
+    if (!Array.isArray(eq.chips) || eq.chips.length <= max) return;
+    const extra = eq.chips.splice(max);
+    for (let i = 0; i < extra.length; i++) {
+      const item = ITEMS.makeChipItem(extra[i]);
+      if (item) out.push(item);
+    }
+  }
+
+  function returnExtraChips() {
+    const extra = [];
+    for (let i = 0; i < data.stash.length; i++) makeExtraChipItems(data.stash[i], extra);
+    for (let i = 0; i < data.loadout.weapons.length; i++) makeExtraChipItems(data.loadout.weapons[i], extra);
+    if (!extra.length) return false;
+    for (let i = 0; i < extra.length; i++) {
+      const item = extra[i];
+      if (Grid.autoPlace(data.stash, item, CFG.STASH_COLS, CFG.STASH_ROWS)) data.stash.push(item);
+      else addBank(item.value || 0);
+    }
+    return true;
+  }
+
   function sanitizeEquippedWeapon(raw, legacyChips) {
     let base = raw;
     if (typeof raw === 'number') {
@@ -142,6 +178,7 @@ const Store = (function () {
     if (!w) return null;
     const wt = TIER_BY_ID[w.tierId] || TIER_BY_ID.rare;
     const chips = [];
+    /* 先保留最多 3 块芯片；超出当前武器槽数的部分由 returnExtraChips 退回仓库 */
     if (Array.isArray(base.chips)) {
       for (let i = 0; i < base.chips.length && chips.length < 3; i++) {
         const c = sanitizeChipEntry(base.chips[i]);
@@ -296,6 +333,8 @@ const Store = (function () {
     }
 
     const lo = raw.loadout || {};
+    data.loadout.shield = shieldDef(lo.shield).id;
+    data.loadout.shieldChips = sanitizeShieldChips(lo.shieldChips);
     const src = Array.isArray(lo.weapons) ? lo.weapons : [];
     const eq = [null, null];
     for (let i = 0; i < src.length && i < 2; i++) {
@@ -305,6 +344,7 @@ const Store = (function () {
       if (typeof s === 'number' && Array.isArray(raw.weaponChips)) {
         const old = raw.weaponChips[s] || [];
         legacy = [];
+        /* 先保留最多 3 块旧芯片，载入后再按武器实际槽数退回仓库 */
         for (let k = 0; k < old.length && legacy.length < 3; k++) {
           const c = sanitizeChipEntry(old[k]);
           if (c) legacy.push(c);
@@ -326,6 +366,7 @@ const Store = (function () {
     data.settings.pitch = clampInt(raw.settings && raw.settings.pitch, 30, 90, CFG.CAM.PITCH);
     /* v5：默认俯角统一回到 70°（旧档曾被迁移成 80°） */
     if (!raw.version || raw.version < 5) data.settings.pitch = 70;
+    if (returnExtraChips()) save();
 
     return true;
   }
@@ -569,6 +610,9 @@ const Store = (function () {
     ];
     data.loadout.carry = Math.max(0, Math.floor((lo && lo.carry || 0) / CFG.CARRY_UNIT) * CFG.CARRY_UNIT);
     if (lo && Array.isArray(lo.gadgets)) data.loadout.gadgets = sanitizeGadgets(lo.gadgets);
+    if (lo && lo.shield) data.loadout.shield = shieldDef(lo.shield).id;
+    if (lo && lo.shieldChips) data.loadout.shieldChips = sanitizeShieldChips(lo.shieldChips);
+    returnExtraChips();
     save();
   }
 
@@ -591,6 +635,7 @@ const Store = (function () {
     if (!eq) return { ok: false, msg: '无法装备该武器' };
     data.stash.splice(at, 1);
     data.loadout.weapons[slot] = eq;
+    returnExtraChips();
     save();
     return { ok: true, msg: w.name + ' 已装备' };
   }
@@ -631,10 +676,13 @@ const Store = (function () {
     if (!eq) return { ok: false, msg: '该武器尚未装备' };
     const wi = eq.weaponId;
     const list = eq.chips || (eq.chips = []);
-    if (list.length >= 3) return { ok: false, msg: '芯片槽已满（最多 3 个）' };
+    const maxSlots = chipSlotsFor(wi);
+    if (list.length >= maxSlots) return { ok: false, msg: '芯片槽已满（最多 ' + maxSlots + ' 个）' };
     const entry = ITEMS.chipEntry(item);
     if (!entry) return { ok: false, msg: '这不是芯片' };
     if (!ITEMS.chipFitsWeapon(entry, wi)) {
+      const def = CHIP_BY_ID[entry.chipId];
+      if (def && def.forShield) return { ok: false, msg: '该芯片只能装入护盾插槽' };
       const tag = ITEMS.chipRestriction(entry);
       return { ok: false, msg: '该芯片只能装在「' + tag + '」武器上' };
     }
@@ -752,14 +800,167 @@ const Store = (function () {
   function char() { return data.char; }
   function setChar(i) { data.char = clampInt(i, 0, CHAR_COUNT - 1, 0); save(); }
 
+  /* ---------------- 护盾 ---------------- */
+  function shieldDef(id) {
+    const list = CFG.SHIELDS || [];
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].id === id) return list[i];
+    }
+    return list[0] || {
+      id: 'standard', name: '标准护盾', short: 'SHD', color: '#6fd8ef',
+      max: null, regen: true, reduction: 0, penetration: 0
+    };
+  }
+
+  function shieldUnlocked(id) {
+    if (typeof Progression !== 'undefined' && Progression.shieldUnlocked) {
+      return Progression.shieldUnlocked(id);
+    }
+    return true;
+  }
+
+  function bodyVal(key) {
+    return (typeof Progression !== 'undefined' && Progression.bodyEffect)
+      ? Progression.bodyEffect(key) : 0;
+  }
+
+  function shieldProfileFor(id) {
+    const def = shieldDef(id);
+    const out = {};
+    for (const k in def) out[k] = def[k];
+    const chip = shieldChipMods(def.id);
+    if (def.id === 'exoskeleton') {
+      out.max = 180 + Math.max(0, Math.round(bodyVal('exoMax'))) + Math.max(0, Math.round(chip.shield || 0));
+      out.reduction = Math.max(0, Math.min(0.75, 0.30 + bodyVal('exoDr') + (chip.shieldDr || 0)));
+      out.penetration = 0.30;
+      out.slots = 1 + Math.max(0, Math.round(bodyVal('exoSlot')));
+      out.regen = false;
+    } else {
+      out.max = CFG.PLAYER.shield + aug('armor') * 12 + bodyVal('shield') + Math.max(0, Math.round(chip.shield || 0));
+      out.reduction = Math.max(0, Math.min(0.60, bodyVal('shieldDr') + (chip.shieldDr || 0)));
+      out.penetration = 0;
+      out.slots = Math.max(0, Math.round(bodyVal('shieldSlot')));
+      out.regen = true;
+    }
+    out.locked = !shieldUnlocked(def.id);
+    return out;
+  }
+
+  function shieldProfile() {
+    const def = shieldDef(data.loadout && data.loadout.shield);
+    if (!shieldUnlocked(def.id)) return shieldProfileFor('standard');
+    return shieldProfileFor(def.id);
+  }
+
+  function shield() {
+    return shieldProfile().id;
+  }
+
+  function setShield(id) {
+    const def = shieldDef(id);
+    if (!shieldUnlocked(def.id)) return shield();
+    data.loadout.shield = def.id;
+    save();
+    return data.loadout.shield;
+  }
+
+  function sanitizeShieldChips(raw) {
+    const out = {};
+    const list = CFG.SHIELDS || [];
+    for (let i = 0; i < list.length; i++) {
+      const id = list[i].id;
+      out[id] = [];
+      const src = raw && Array.isArray(raw[id]) ? raw[id] : [];
+      for (let k = 0; k < src.length; k++) {
+        const c = sanitizeChipEntry(src[k]);
+        if (c && ITEMS.chipFitsShield(c, id)) out[id].push(c);
+      }
+    }
+    return out;
+  }
+
+  function shieldChips(id) {
+    const key = shieldDef(id).id;
+    if (!data.loadout.shieldChips) data.loadout.shieldChips = sanitizeShieldChips(null);
+    if (!Array.isArray(data.loadout.shieldChips[key])) data.loadout.shieldChips[key] = [];
+    return data.loadout.shieldChips[key];
+  }
+
+  function shieldChipMods(id) {
+    const key = shieldDef(id === undefined ? shield() : id).id;
+    const out = {};
+    const list = shieldChips(key);
+    for (let i = 0; i < list.length; i++) {
+      const def = CHIP_BY_ID[list[i].chipId];
+      if (!def || !def.bonus) continue;
+      for (const k in def.bonus) {
+        out[k] = (out[k] || 0) + (Number(def.bonus[k]) || 0);
+      }
+    }
+    return out;
+  }
+
+  function bodyChipBonus(key, id) {
+    return Math.max(0, Number((shieldChipMods(id) || {})[key]) || 0);
+  }
+
+  function bodyChipMul(key, id) {
+    return 1 + Math.max(0, Math.min(0.6, bodyChipBonus(key, id)));
+  }
+
+  function bodyChipTimeMul(key, id) {
+    return Math.max(0.35, 1 - Math.max(0, Math.min(0.6, bodyChipBonus(key, id))));
+  }
+
+  function shieldChipSlots(id) {
+    return shieldProfileFor(id).slots;
+  }
+
+  function installShieldChip(id, item) {
+    if (typeof G !== 'undefined' && G.mode === 'mission') {
+      return { ok: false, msg: '局内不能更换躯体芯片' };
+    }
+    const key = shieldDef(id).id;
+    if (!shieldUnlocked(key)) return { ok: false, msg: '该护盾尚未解锁' };
+    const list = shieldChips(key);
+    const slots = shieldChipSlots(key);
+    if (list.length >= slots) return { ok: false, msg: '护盾插槽已满（最多 ' + slots + ' 个）' };
+    const entry = ITEMS.chipEntry(item);
+    if (!entry) return { ok: false, msg: '这不是芯片' };
+    if (!ITEMS.chipFitsShield(entry, key)) return { ok: false, msg: '该芯片不能装入这个护盾' };
+    const at = data.stash.indexOf(item);
+    if (at < 0) return { ok: false, msg: '芯片不在仓库中' };
+    data.stash.splice(at, 1);
+    list.push(entry);
+    save();
+    const def = CHIP_BY_ID[entry.chipId];
+    return { ok: true, msg: (def ? def.name : '芯片') + ' 已装入护盾' };
+  }
+
+  function uninstallShieldChip(id, chipSlot) {
+    if (typeof G !== 'undefined' && G.mode === 'mission') {
+      return { ok: false, msg: '局内不能更换躯体芯片' };
+    }
+    const key = shieldDef(id).id;
+    const list = shieldChips(key);
+    if (!list[chipSlot]) return { ok: false, msg: '该槽位没有芯片' };
+    const item = ITEMS.makeChipItem(list[chipSlot]);
+    if (!item || !Grid.autoPlace(data.stash, item, CFG.STASH_COLS, CFG.STASH_ROWS)) {
+      return { ok: false, msg: '仓库已满 · 无法卸下芯片' };
+    }
+    data.stash.push(item);
+    list.splice(chipSlot, 1);
+    save();
+    return { ok: true, msg: '芯片已卸回仓库', item: item };
+  }
+
   /* ---------------- 派生数值 ---------------- */
   function maxHp() {
     const body = typeof Progression !== 'undefined' ? Progression.bodyEffect('hp') : 0;
-    return CFG.PLAYER.hp + aug('vitality') * 12 + body;
+    return CFG.PLAYER.hp + aug('vitality') * 12 + body + Math.round(bodyChipBonus('hp'));
   }
   function maxShield() {
-    const body = typeof Progression !== 'undefined' ? Progression.bodyEffect('shield') : 0;
-    return CFG.PLAYER.shield + aug('armor') * 12 + body;
+    return shieldProfile().max;
   }
   function invRows() {
     const body = typeof Progression !== 'undefined' ? Progression.bodyInvRows() : 0;
@@ -767,7 +968,7 @@ const Store = (function () {
   }
   function reloadMul() {
     const body = typeof Progression !== 'undefined' ? Progression.bodyReloadMul() : 1;
-    return (1 - aug('loader') * 0.08) * body;
+    return (1 - aug('loader') * 0.08) * body * bodyChipTimeMul('reload');
   }
 
   /* ---------------- 战绩 ---------------- */
@@ -846,6 +1047,8 @@ const Store = (function () {
     data.loadout.mags = [1, 0];
     data.loadout.carry = 100;
     data.loadout.gadgets = ['knife', 'grenade'];
+    data.loadout.shield = 'standard';
+    data.loadout.shieldChips = { standard: [], exoskeleton: [] };
     data.mastery = defaultMastery();
     data.mastery.weapons.acoustic.xp = 4200;
     data.mastery.weapons.optical.xp = 2600;
@@ -879,6 +1082,12 @@ const Store = (function () {
     weaponMods: weaponMods, modsSummary: modsSummary,
     aug: aug, augments: function () { return data.augments; },
     char: char, setChar: setChar,
+    shield: shield, setShield: setShield, shieldProfile: shieldProfile,
+    shieldProfileFor: shieldProfileFor, shieldUnlocked: shieldUnlocked,
+    shieldChipSlots: shieldChipSlots, shieldChips: shieldChips,
+    shieldChipMods: shieldChipMods, bodyChipBonus: bodyChipBonus,
+    bodyChipMul: bodyChipMul, bodyChipTimeMul: bodyChipTimeMul,
+    installShieldChip: installShieldChip, uninstallShieldChip: uninstallShieldChip,
     maxHp: maxHp, maxShield: maxShield, invRows: invRows, reloadMul: reloadMul,
     recordRun: recordRun, stats: stats, history: history, best: best,
     contracts: contracts, setContracts: setContracts,

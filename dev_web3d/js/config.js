@@ -78,6 +78,35 @@ const CFG = {
     headTurnLerp: 18      // 奔跑时头部跟随鼠标的缓动速度
   },
 
+  /* 出击护盾：传送台选择，写入存档 loadout.shield。
+     standard 沿用原有护盾公式与恢复；exoskeleton 固定耐久、免伤、穿透、局内不恢复。 */
+  SHIELDS: [
+    {
+      id: 'standard',
+      name: '先锋盾',
+      short: 'VGD',
+      color: '#6fd8ef',
+      max: null,
+      regen: true,
+      reduction: 0,
+      penetration: 0,
+      desc: '基础先锋盾，脱战后自动恢复；插槽需要通过躯体科技解锁。',
+      stats: '自动恢复 · 初始 0 插槽'
+    },
+    {
+      id: 'exoskeleton',
+      name: '外骨骼',
+      short: 'EXO',
+      color: '#d7b36a',
+      max: 180,
+      regen: false,
+      reduction: 0.30,
+      penetration: 0.30,
+      desc: '高耐久外骨骼护盾，自带 30% 免伤；30% 伤害穿透到躯体，局内不恢复。',
+      stats: '180 耐久 · 30% 免伤 · 30% 穿透 · 不恢复'
+    }
+  ],
+
   ENEMY: {
     zombie: { name: '僵尸', hp: 45, speed: 3.3, dmg: 8, r: 0.45, color: 'zombie', cd: 0.85 },
     spitter: { name: '喷吐僵尸', hp: 95, speed: 2.2, dmg: 12, r: 0.48, color: 'spitter', cd: 2.2 },
@@ -175,6 +204,7 @@ const CFG = {
   WEAPON_CHEST_ROWS: 2,
   WEAPON_CHEST_COUNT: 2,
   WEAPON_CHEST_R: 0.72,
+  WEAPON_CHEST_WEAPON_CHANCE: 0.10,   // 每个武器箱出武器的概率
   CHEST_PRY_TIME: 1.6,
   CHEST_OPEN_DELAY: 0.55,
   CHEST_SEARCH_TIME: 0.34,

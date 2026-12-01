@@ -30,8 +30,8 @@
     if (standalone) document.documentElement.classList.add('standalone');
   })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=20261130a1" />
-<link rel="stylesheet" href="css/tech.css?v=20261130a3" />
+<link rel="stylesheet" href="css/app.css?v=20261201a4" />
+<link rel="stylesheet" href="css/tech.css?v=20261201a3" />
 </head>
 <body>
 <div id="app">
@@ -48,7 +48,7 @@
     <div class="star-layer" id="starLayer"></div>
     <div class="speech-layer hidden" id="speechLayer"></div>
     <div class="hud-tl">
-      <div class="vbar shd"><i id="shdFill"></i><span class="lab">SHD</span><span class="num" id="shdNum">60</span></div>
+      <div class="vbar shd"><i id="shdFill"></i><span class="lab" id="shdLabel">VGD</span><span class="num" id="shdNum">60</span></div>
       <div class="vbar hp"><i id="hpFill"></i><span class="lab">VIT</span><span class="num" id="hpNum">100</span></div>
       <div class="vbar sta"><i id="staFill"></i></div>
     </div>
@@ -159,6 +159,14 @@
           <div class="gadget-line" id="lobbyGadgets"></div>
         </div>
 
+        <div class="panel-sec shield-sec" id="lobbyShieldSec">
+          <div class="sec-head">护盾 <em>出击前选择</em></div>
+          <div class="shield-list" id="lobbyShields"></div>
+          <div class="shield-hint" id="lobbyShieldHint"></div>
+          <div class="shield-chips" id="lobbyShieldChips"></div>
+          <div class="shield-chip-hint" id="lobbyShieldChipHint"></div>
+        </div>
+
         <div class="panel-sec tele-manifest" id="teleManifest">
           <div class="sec-head">出击清单 <em id="teleManifestState">待命</em></div>
           <div class="tm-list">
@@ -166,6 +174,7 @@
             <div class="tm-row"><span>主武器</span><b id="tmWeapon1">未配置</b></div>
             <div class="tm-row"><span>副武器</span><b id="tmWeapon2">未配置</b></div>
             <div class="tm-row"><span>战术道具</span><b id="tmGadgets">未配置</b></div>
+            <div class="tm-row"><span>护盾</span><b id="tmShield">标准护盾</b></div>
             <div class="tm-row"><span>弹夹配给</span><b id="tmAmmo">0 匣</b></div>
             <div class="tm-row"><span>战局地图</span><b id="tmMap">随机设施</b></div>
             <div class="tm-row"><span>预计消耗</span><b id="tmCost">0 NB</b></div>
@@ -292,9 +301,9 @@
             <div class="pane-tip">武器为 3×1 收集物，制造后可在仓库装备；阵亡会丢失已装备武器。</div>
           </div>
           <div class="shop-col">
-            <div class="sec-head">通用芯片 <em>任意武器可用</em></div>
+            <div class="sec-head">通用 / 躯体芯片 <em>武器通用 / 护盾插槽</em></div>
             <div class="shop-list" id="craftGeneric"></div>
-            <div class="pane-tip">制造消耗账户数据，成品直接进入仓库。<br>芯片固定 1×1，分解可获得其数据价值。</div>
+            <div class="pane-tip">通用芯片装武器芯片槽，躯体芯片装护盾插槽。<br>芯片固定 1×1，分解可获得其数据价值。</div>
           </div>
           <div class="shop-col">
             <div class="sec-head">系列专属芯片 <em>仅限对应系别武器</em></div>
@@ -670,7 +679,7 @@
 
 <script>
   window.__errs = [];
-  window.__build = '20261130a3';
+  window.__build = '20261201a5';
   console.info('EOFATA build ' + window.__build);
   document.title = 'EOFATA 3D — End of Future : ATA · ' + window.__build;
   window.addEventListener('error', function (e) {
@@ -682,7 +691,7 @@
   /* 开发页：每次加载给脚本一个唯一查询串，避免 file:// / 静态服务缓存旧 JS。 */
   (function () {
     var files = [
-      'config', 'items', 'techcatalog', 'mastery', 'grid', 'store', 'mapstore', 'animdata', 'charmodels', 'weaponmodels', 'models', 'weaponview', 'weapondrag',
+      'config', 'items', 'techcatalog', 'techdesign_builtin', 'mastery', 'grid', 'store', 'mapstore', 'animdata', 'charmodels', 'weaponmodels', 'models', 'weaponview', 'weapondrag',
       'world', 'hangar', 'hall', 'gl', 'asset', 'ui', 'mobile', 'minimap', 'hud', 'mapscreen',
       'itemtip', 'inventory', 'stash', 'techtree', 'shop', 'chipshop', 'contracts', 'comms',
       'startmenu', 'armory', 'lobby', 'dialogue', 'speech', 'aidebug', 'touch', 'game', 'selftest'

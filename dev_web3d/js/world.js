@@ -103,24 +103,24 @@ const World = (function () {
     return ch;
   }
 
-  /* 武器箱：3×2，只出武器和芯片 */
+  /* 武器箱：3×2，只出武器和芯片。
+     武器不再是必出：每个箱子约 10% 概率出 1 把武器，其余情况填芯片。 */
   function fillWeaponCrate(ch, rnd) {
     const r = rnd || Math.random;
-    const twoWeapons = r() < 0.35;
-    const weaponCount = twoWeapons ? 2 : 1;
-    for (let i = 0; i < weaponCount; i++) {
+    const chance = isFinite(CFG.WEAPON_CHEST_WEAPON_CHANCE)
+      ? CFG.WEAPON_CHEST_WEAPON_CHANCE : 0.10;
+    const hasWeapon = r() < chance;
+    if (hasWeapon) {
       const wi = Math.floor(r() * WEAPONS.length) % WEAPONS.length;
       const it = ITEMS.makeWeaponItem(wi, { found: true });
       if (it && Grid.autoPlace(ch.inv, it, ch.cols, ch.rows)) ch.inv.push(it);
     }
-    if (!twoWeapons) {
-      const chipN = 1 + Math.floor(r() * 3);
-      for (let i = 0; i < chipN; i++) {
-        const chip = ITEMS.rollChip(r, 0.7);
-        if (chip && Grid.autoPlace(ch.inv, chip, ch.cols, ch.rows)) ch.inv.push(chip);
-      }
+    const chipN = hasWeapon ? (1 + Math.floor(r() * 3)) : (2 + Math.floor(r() * 4));
+    for (let i = 0; i < chipN; i++) {
+      const chip = ITEMS.rollChip(r, 0.7);
+      if (chip && Grid.autoPlace(ch.inv, chip, ch.cols, ch.rows)) ch.inv.push(chip);
     }
-    /* 极端情况下武器没放下：至少塞一块芯片 */
+    /* 极端情况下武器没放下或芯片都没放下：至少塞一块芯片 */
     if (!ch.inv.length) {
       const chip = ITEMS.rollChip(r, 0.7);
       if (chip && Grid.autoPlace(ch.inv, chip, ch.cols, ch.rows)) ch.inv.push(chip);

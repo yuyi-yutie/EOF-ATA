@@ -120,9 +120,10 @@ const AUGMENTS = [
   }
 ];
 
-/* 芯片：通用芯片 + 系列专属芯片，1×1，每把最多 3 个。
-   - 通用芯片用 stat/pct 做加法叠加
-   - 系列芯片用 forTag 限定武器系别，用 bonus 提供独特加成 */
+/* 芯片：武器通用 / 系列专属 / 躯体芯片，1×1。
+   - 武器通用芯片用 stat/pct 做加法叠加
+   - 系列芯片用 forTag 限定武器系别，用 bonus 提供独特加成
+   - 躯体芯片用 forShield 限定护盾插槽，bonus 提供生命 / 护盾 / 移动等加成 */
 const CHIP_TYPES = [
   { id: 'power', name: '火力芯片', stat: 'dmg', pct: 0.10, short: '伤+10%', color: '#ff8155', desc: '伤害 +10%', weight: 10, tierId: 'fine', value: 90, price: 180 },
   { id: 'cycle', name: '循环芯片', stat: 'rate', pct: 0.10, short: '速+10%', color: '#ffd166', desc: '射速 +10%', weight: 10, tierId: 'fine', value: 80, price: 160 },
@@ -133,7 +134,19 @@ const CHIP_TYPES = [
   { id: 'laser_prism', name: '光学棱镜芯片', short: '反射+1', color: '#8fe3f2', forTag: '光学', bonus: { bounce: 1 }, elements: { optical: 22 }, desc: '光学专属 · 激光反射次数 +1', weight: 3, tierId: 'rare', value: 220, price: 440 },
   { id: 'thermal_spread', name: '热学扩散芯片', short: '燃域+25%', color: '#f0703c', forTag: '热学', bonus: { zoneR: 0.25 }, elements: { thermal: 21 }, desc: '热学专属 · 燃烧区域半径 +25%', weight: 3, tierId: 'rare', value: 210, price: 420 },
   { id: 'kinetic_pierce', name: '力学穿甲芯片', short: '穿透+1', color: '#dde3ea', forTag: '力学', bonus: { pierce: 1 }, elements: { kinetic: 28 }, desc: '力学专属 · 子弹额外穿透 1 个目标', weight: 3, tierId: 'epic', value: 260, price: 520 },
-  { id: 'voltaic_relay', name: '电学导流芯片', short: '链+1', color: '#b491f0', forTag: '电学', bonus: { chain: 1 }, elements: { voltaic: 30 }, desc: '电学专属 · 电弧额外跳 1 个目标', weight: 3, tierId: 'epic', value: 280, price: 560 }
+  { id: 'voltaic_relay', name: '电学导流芯片', short: '链+1', color: '#b491f0', forTag: '电学', bonus: { chain: 1 }, elements: { voltaic: 30 }, desc: '电学专属 · 电弧额外跳 1 个目标', weight: 3, tierId: 'epic', value: 280, price: 560 },
+
+  /* 躯体芯片：只能装入护盾插槽，可在传送台安装 / 卸下，局内不可更换。 */
+  { id: 'body_shield', name: '护盾扩容芯片', short: '盾+20', color: '#6fd8ef', forShield: 'any', bonus: { shield: 20 }, desc: '护盾上限 +20', weight: 4, tierId: 'fine', value: 110, price: 220 },
+  { id: 'body_vital', name: '生命强化芯片', short: '生+15', color: '#e2604f', forShield: 'any', bonus: { hp: 15 }, desc: '生命上限 +15', weight: 4, tierId: 'fine', value: 110, price: 220 },
+  { id: 'body_mobility', name: '机动芯片', short: '移+2%', color: '#5ad46a', forShield: 'any', bonus: { move: 0.02 }, desc: '移动速度 +2%', weight: 4, tierId: 'common', value: 80, price: 160 },
+  { id: 'body_stamina', name: '耐力芯片', short: '耐+10', color: '#ffd166', forShield: 'any', bonus: { stamMax: 10, stamRegen: 0.08 }, desc: '耐力上限 +10 · 耐力恢复 +8%', weight: 4, tierId: 'fine', value: 110, price: 220 },
+  { id: 'body_reload', name: '快装芯片', short: '装+8%', color: '#8fe3f2', forShield: 'any', bonus: { reload: 0.08 }, desc: '换弹速度 +8%', weight: 4, tierId: 'fine', value: 120, price: 240 },
+  { id: 'body_loot', name: '搜刮芯片', short: '搜+15%', color: '#d7b36a', forShield: 'any', bonus: { lootSpeed: 0.15 }, desc: '搜刮速度 +15%', weight: 3, tierId: 'rare', value: 150, price: 300 },
+  { id: 'body_dismantle', name: '分解芯片', short: '解+15%', color: '#9aa4ad', forShield: 'any', bonus: { dismantleSpeed: 0.15 }, desc: '分解速度 +15%', weight: 3, tierId: 'rare', value: 150, price: 300 },
+  { id: 'body_heal', name: '治疗芯片', short: '疗+15%', color: '#5ad46a', forShield: 'any', bonus: { healSpeed: 0.15, healCost: 0.10 }, desc: '血量恢复速度 +15% · 治疗消耗 -10%', weight: 2, tierId: 'rare', value: 170, price: 340 },
+  { id: 'body_gadget', name: '冷却芯片', short: '冷-8%', color: '#b491f0', forShield: 'any', bonus: { gadgetCd: 0.08 }, desc: '道具冷却 -8%', weight: 2, tierId: 'rare', value: 170, price: 340 },
+  { id: 'body_shield_dr', name: '护盾减伤芯片', short: '盾免+3%', color: '#8fe3f2', forShield: 'any', bonus: { shieldDr: 0.03 }, desc: '护盾免伤 +3%', weight: 2, tierId: 'epic', value: 240, price: 480 }
 ];
 const CHIP_BY_ID = {};
 CHIP_TYPES.forEach(function (c) { CHIP_BY_ID[c.id] = c; });
@@ -363,6 +376,7 @@ const ITEMS = (function () {
   function chipFitsWeapon(chip, wi) {
     const def = chipDef(chip && chip.chipId);
     if (!def) return false;
+    if (def.forShield) return false;
     if (!def.forTag) return true;
     return !!(WEAPONS[wi] && WEAPONS[wi].tag === def.forTag);
   }
@@ -370,6 +384,16 @@ const ITEMS = (function () {
   function chipRestriction(chip) {
     const def = chipDef(chip && chip.chipId);
     return def && def.forTag ? def.forTag : '';
+  }
+
+  /* 躯体芯片：未来芯片定义 forShield（'any' / 'standard' / 'exoskeleton'）。
+     当前没有躯体芯片，所以所有现有芯片都不会装进护盾。 */
+  function chipFitsShield(chip, shieldId) {
+    const def = chipDef(chip && chip.chipId);
+    if (!def || !def.forShield) return false;
+    if (def.forShield === 'any') return true;
+    if (def.forShield === shieldId) return true;
+    return shieldId === 'standard' && def.forShield === 'vanguard';
   }
 
   /* 武器修正：通用芯片 stat/pct + 系列芯片 bonus，全部加法叠加 */
@@ -428,6 +452,7 @@ const ITEMS = (function () {
     rollChip: rollChip,
     chipDef: chipDef,
     chipFitsWeapon: chipFitsWeapon,
+    chipFitsShield: chipFitsShield,
     chipRestriction: chipRestriction,
     computeMods: computeMods,
     makeChipItem: makeChipItem,

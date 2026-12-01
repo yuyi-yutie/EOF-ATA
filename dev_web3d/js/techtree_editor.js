@@ -13,6 +13,7 @@ const TechEditor = (function () {
   const KEY = 'eofata3d.techdesign.v1';
   const SCHEMA = 'eofata3d.techdesign';
   const VERSION = 1;
+  const REVISION = '20261201-1052';
   const SNAP = 20;
   const NODE_W = 224, NODE_H = 110, ROOT_W = 174, ROOT_H = 66;
   const COLORS = ['#f0b04c', '#e2604f', '#6fd8ef', '#b491f0', '#5ad46a', '#9fe6ff'];
@@ -73,6 +74,7 @@ const TechEditor = (function () {
   let treeId = '';
   let selection = { treeId: '', nodeId: null };
   let tool = 'select';
+  let sideTab = 'inspect';
   let view = { x: 0, y: 0, s: 0.8 };
   const viewByTree = {};
   let drag = null;
@@ -118,6 +120,10 @@ const TechEditor = (function () {
 
   /* ================= 数据 ================= */
   function seedDesign() {
+    /* 优先使用内置当前科技树，保留设计稿里的 x / y 布局与芯片槽配置 */
+    if (typeof BUILTIN_TECH_DESIGN !== 'undefined' && BUILTIN_TECH_DESIGN) {
+      return normalizeDesign(BUILTIN_TECH_DESIGN);
+    }
     if (typeof Progression !== 'undefined' && Progression.designSnapshot) {
       return normalizeDesign(Progression.designSnapshot());
     }
@@ -128,7 +134,7 @@ const TechEditor = (function () {
     return {
       id: uid('origin'),
       kind: 'origin', name: name || '原点', kicker: 'ORIGIN',
-      desc: '科技树原点', parent: null, x: 0, y: 20,
+      desc: '科技树原点', parents: [], x: 0, y: 20,
       initial: true, color: color || '#f0b04c',
       reqLevel: 0, cost: { data: 0, elements: {} }, effects: [],
       implOverride: '', implNote: '', aiHint: ''
@@ -194,13 +200,19 @@ const TechEditor = (function () {
     }
     idCount[id] = true;
     const kind = ['origin', 'weapon', 'branch', 'tech'].indexOf(raw.kind) >= 0 ? raw.kind : 'tech';
+    const srcParents = Array.isArray(raw.parents) ? raw.parents : (raw.parent ? [raw.parent] : []);
+    const parents = [];
+    srcParents.forEach(function (p) {
+      const pid = String(p == null ? '' : p);
+      if (pid && pid !== id && parents.indexOf(pid) < 0) parents.push(pid);
+    });
     const out = {
       id: id,
       kind: kind,
       name: String(raw.name || (kind === 'origin' ? (tree.name || '原点') : '新科技')).slice(0, 48),
       kicker: String(raw.kicker || (kind === 'origin' ? 'ORIGIN' : (kind === 'weapon' ? 'WEAPON BRANCH' : (kind === 'branch' ? 'BODY BRANCH' : 'TECH NODE')))).slice(0, 40),
       desc: String(raw.desc || '').slice(0, 240),
-      parent: raw.parent == null ? null : String(raw.parent),
+      parents: parents,
       x: isFinite(Number(raw.x)) ? Number(raw.x) : NaN,
       y: isFinite(Number(raw.y)) ? Number(raw.y) : NaN,
       initial: !!raw.initial,
@@ -215,6 +227,9 @@ const TechEditor = (function () {
       aiHint: String(raw.aiHint || '').slice(0, 800),
       weaponId: raw.weaponId === null || raw.weaponId === undefined ? null : int(raw.weaponId, -1),
       branchId: String(raw.branchId || '').slice(0, 48),
+      chipSlots: kind === 'weapon'
+        ? Math.max(0, Math.min(3, int(raw.chipSlots, 3)))
+        : undefined,
       classId: raw.classId ? String(raw.classId) : undefined
     };
     if (out.weaponId !== null && (!isFinite(out.weaponId) || !WEAPONS[out.weaponId])) out.weaponId = null;
@@ -230,6 +245,7 @@ const TechEditor = (function () {
     const out = {
       schema: SCHEMA,
       version: VERSION,
+      revision: REVISION,
       name: String(raw.name || '未命名科技树设计稿').slice(0, 48),
       runtime: { unimplemented: 'hide' },
       generatedFrom: raw.generatedFrom || 'editor',
@@ -268,8 +284,11 @@ const TechEditor = (function () {
       const ids = {};
       tree.nodes.forEach(function (n) { ids[n.id] = n; });
       tree.nodes.forEach(function (n) {
-        if (n.kind === 'origin') { n.parent = null; return; }
-        if (!n.parent || n.parent === n.id || !ids[n.parent]) n.parent = origin.id;
+        if (n.kind === 'origin') { n.parents = []; return; }
+        n.parents = (n.parents || []).filter(function (pid) {
+          return pid && pid !== n.id && !!ids[pid];
+        }).filter(function (pid, i, all) { return all.indexOf(pid) === i; });
+        /* 不再自动挂到原点：无父节点由校验器报错，避免静默修正设计稿 */
       });
       if (tree.nodes.some(function (n) { return !isFinite(n.x) || !isFinite(n.y); })) {
         autoLayout(tree);
@@ -290,6 +309,10 @@ const TechEditor = (function () {
     return tree.nodes.filter(function (n) { return n.id === id; })[0] || null;
   }
 
+  function parentsOf(node) {
+    return node && Array.isArray(node.parents) ? node.parents : [];
+  }
+
   function activeNode() {
     const tree = activeTree();
     return tree && selection.nodeId ? nodeById(tree, selection.nodeId) : null;
@@ -304,12 +327,13 @@ const TechEditor = (function () {
   }
 
   function parentOf(tree, node) {
-    return node && node.parent ? nodeById(tree, node.parent) : null;
+    const parents = parentsOf(node);
+    return parents.length ? nodeById(tree, parents[0]) : null;
   }
 
   function childrenOf(tree, node) {
     if (!tree || !node) return [];
-    return tree.nodes.filter(function (n) { return n.parent === node.id; });
+    return tree.nodes.filter(function (n) { return parentsOf(n).indexOf(node.id) >= 0; });
   }
 
   function descendantsOf(tree, node) {
@@ -317,7 +341,7 @@ const TechEditor = (function () {
     if (!tree || !node) return out;
     const walk = function (id) {
       tree.nodes.forEach(function (n) {
-        if (n.parent === id && !out[n.id]) { out[n.id] = true; walk(n.id); }
+        if (parentsOf(n).indexOf(id) >= 0 && !out[n.id]) { out[n.id] = true; walk(n.id); }
       });
     };
     walk(node.id);
@@ -429,14 +453,15 @@ const TechEditor = (function () {
       if (!node) return 0;
       if (depth[node.id] !== undefined) return depth[node.id];
       if (stack[node.id]) return 0;
-      if (!node.parent || !map[node.parent] || node.parent === node.id) {
-        depth[node.id] = 0;
-        return 0;
-      }
       stack[node.id] = true;
-      depth[node.id] = depthOf(map[node.parent], stack) + 1;
+      let d = 0;
+      parentsOf(node).forEach(function (pid) {
+        const parent = map[pid];
+        if (parent && parent.id !== node.id) d = Math.max(d, depthOf(parent, stack) + 1);
+      });
       delete stack[node.id];
-      return depth[node.id];
+      depth[node.id] = d;
+      return d;
     }
     tree.nodes.forEach(function (n) { depthOf(n, {}); });
     if (origin) depth[origin.id] = 0;
@@ -728,7 +753,12 @@ const TechEditor = (function () {
           reason: info.reason || '',
           implNote: node.implNote || '',
           aiHint: node.aiHint || '',
-          parentId: node.parent || null,
+          parentIds: parentsOf(node).slice(),
+          parentNames: parentsOf(node).map(function (pid) {
+            const p = nodeById(tree, pid);
+            return p ? p.name : pid;
+          }),
+          parentId: parentsOf(node)[0] || null,
           reqLevel: node.reqLevel || 0,
           cost: clone(node.cost || { data: 0, elements: {} }),
           effects: effects,
@@ -767,6 +797,7 @@ const TechEditor = (function () {
     const out = clone(design);
     out.schema = SCHEMA;
     out.version = VERSION;
+    out.revision = REVISION;
     out.name = design.name;
     out.exportedAt = new Date().toISOString();
     out.runtime = { unimplemented: 'hide' };
@@ -921,17 +952,19 @@ const TechEditor = (function () {
     tree.nodes.forEach(function (n) { map[n.id] = n; });
     let html = '';
     tree.nodes.forEach(function (n) {
-      if (!n.parent || n.parent === n.id) return;
-      const p = map[n.parent];
-      if (!p) return;
-      const x1 = p.x, y1 = p.y + nodeH(p);
-      const x2 = n.x, y2 = n.y;
-      const midY = y1 + Math.max(18, (y2 - y1) * 0.46);
-      const d = x1 === x2
-        ? 'M ' + x1 + ' ' + y1 + ' L ' + x1 + ' ' + y2
-        : 'M ' + x1 + ' ' + y1 + ' L ' + x1 + ' ' + midY + ' L ' + x2 + ' ' + midY + ' L ' + x2 + ' ' + y2;
       const info = nodeImpl(tree, n);
-      html += '<path class="tt-link ' + statusClass(info) + '" d="' + d + '"></path>';
+      parentsOf(n).forEach(function (pid) {
+        if (!pid || pid === n.id) return;
+        const p = map[pid];
+        if (!p) return;
+        const x1 = p.x, y1 = p.y + nodeH(p);
+        const x2 = n.x, y2 = n.y;
+        const midY = y1 + Math.max(18, (y2 - y1) * 0.46);
+        const d = x1 === x2
+          ? 'M ' + x1 + ' ' + y1 + ' L ' + x1 + ' ' + y2
+          : 'M ' + x1 + ' ' + y1 + ' L ' + x1 + ' ' + midY + ' L ' + x2 + ' ' + midY + ' L ' + x2 + ' ' + y2;
+        html += '<path class="tt-link ' + statusClass(info) + '" d="' + d + '"></path>';
+      });
     });
     return html;
   }
@@ -1017,6 +1050,35 @@ const TechEditor = (function () {
     return '<div class="tt-field-row"><label' + (id ? ' for="' + id + '"' : '') + '>' + esc(label) + '</label><div>' + body + '</div></div>';
   }
 
+  function parentOptionsHtml(tree, node, current) {
+    const banned = descendantsOf(tree, node);
+    const used = parentsOf(node);
+    let opts = '<option value="">— 选择 —</option>';
+    tree.nodes.forEach(function (n) {
+      if (n.id === node.id || banned[n.id]) return;
+      const usedElsewhere = used.indexOf(n.id) >= 0 && n.id !== current;
+      opts += '<option value="' + esc(n.id) + '"' +
+        (usedElsewhere ? ' disabled' : '') +
+        (current === n.id ? ' selected' : '') + '>' +
+        esc(n.name + ' · ' + n.id) + '</option>';
+    });
+    return opts;
+  }
+
+  function parentRowsHtml(tree, node) {
+    const ps = parentsOf(node);
+    let html = '<div class="tt-parent-list">';
+    if (!ps.length) html += '<div class="tt-parent-empty">没有父节点</div>';
+    ps.forEach(function (pid, i) {
+      html += '<div class="tt-parent-item">' +
+        '<select data-parent-index="' + i + '">' + parentOptionsHtml(tree, node, pid) + '</select>' +
+        '<button type="button" class="tt-parent-del" data-parent-del="' + i + '" title="移除父节点">×</button>' +
+      '</div>';
+    });
+    html += '<button type="button" class="tt-add-parent" data-add-parent>＋ 添加父节点</button></div>';
+    return html;
+  }
+
   function prefix(id) { return 'ttF_' + id; }
 
   function colorSelectHtml(id, current) {
@@ -1083,19 +1145,14 @@ const TechEditor = (function () {
 
     const info = nodeImpl(tree, node);
     let html = '<div class="tt-section-title">节点标识</div>';
-    html += '<div class="tt-code">' + esc(node.id) + '\nparent: ' + esc(node.parent || '—') + '</div>';
+    html += '<div class="tt-code">' + esc(node.id) +
+      '\nparents: ' + esc(parentsOf(node).join(', ') || '—') + '</div>';
     html += '<div class="tt-section-title">基础</div>';
     html += field('名称', '<input id="' + prefix('nodeName') + '" type="text" maxlength="48" value="' + esc(node.name) + '">');
     html += field('Kicker', kickerSelectHtml(prefix('nodeKicker'), node.kicker));
     html += field('描述', '<textarea id="' + prefix('nodeDesc') + '">' + esc(node.desc) + '</textarea>');
     if (node.kind !== 'origin') {
-      let opts = '<option value="">— 未指定 —</option>';
-      const banned = descendantsOf(tree, node);
-      tree.nodes.forEach(function (n) {
-        if (n.id === node.id || banned[n.id]) return;
-        opts += '<option value="' + esc(n.id) + '"' + (n.parent === node.id ? '' : '') + (node.parent === n.id ? ' selected' : '') + '>' + esc(n.name) + ' · ' + esc(n.id) + '</option>';
-      });
-      html += field('父节点', '<select id="' + prefix('nodeParent') + '">' + opts + '</select>');
+      html += field('父节点', parentRowsHtml(tree, node));
     }
     html += field('颜色', colorSelectHtml(prefix('nodeColor'), node.color || tree.color));
     if (node.kind === 'weapon') {
@@ -1104,6 +1161,7 @@ const TechEditor = (function () {
         wopts += '<option value="' + wi + '"' + (node.weaponId === wi ? ' selected' : '') + '>' + esc(w.name + ' · ' + w.tag) + '</option>';
       });
       html += field('武器绑定', '<select id="' + prefix('nodeWeapon') + '">' + wopts + '</select>');
+      html += field('芯片槽', '<input id="' + prefix('nodeChipSlots') + '" type="number" min="0" max="3" value="' + (node.chipSlots === undefined ? 3 : node.chipSlots) + '">');
     }
     if (node.kind === 'branch') {
       html += field('分支 ID', '<input id="' + prefix('nodeBranch') + '" type="text" maxlength="48" value="' + esc(node.branchId) + '">');
@@ -1213,14 +1271,12 @@ const TechEditor = (function () {
     bindSelect(prefix('nodeKicker'), function (v) { node.kicker = v; });
     bindText(prefix('nodeDesc'), function (v) { node.desc = String(v).slice(0, 240); renderCanvas(); }, {});
     bindSelect(prefix('nodeColor'), function (v) { node.color = v; });
-    bindSelect(prefix('nodeParent'), function (v) {
-      node.parent = v || null;
-      renderAll();
-    });
+    bindParentRows(tree, node);
     bindSelect(prefix('nodeWeapon'), function (v) {
       node.weaponId = v === '' ? null : int(v, -1);
       renderAll();
     });
+    bindText(prefix('nodeChipSlots'), function (v) { node.chipSlots = Math.max(0, Math.min(3, int(v, 3))); renderCanvas(); }, {});
     bindText(prefix('nodeBranch'), function (v) { node.branchId = String(v).slice(0, 48); renderCanvas(); }, {});
     bindCheck(prefix('nodeInitial'), function (v) { node.initial = !!v; renderCanvas(); renderTreeTabs(); });
     bindText(prefix('nodeStage'), function (v) { node.stage = Math.max(1, int(v, 1)); renderCanvas(); }, {});
@@ -1259,9 +1315,57 @@ const TechEditor = (function () {
     const addChild = $(prefix('nodeAddChild'));
     if (addChild) addChild.addEventListener('click', function () { addTechNode(node.id); });
     const addSibling = $(prefix('nodeAddSibling'));
-    if (addSibling) addSibling.addEventListener('click', function () { addTechNode(node.parent, node); });
+    if (addSibling) addSibling.addEventListener('click', function () { addTechNode(parentsOf(node), node); });
     const del = $(prefix('nodeDelete'));
     if (del) del.addEventListener('click', deleteSelectedNode);
+  }
+
+  function bindParentRows(tree, node) {
+    const rows = el.inspector.querySelectorAll('[data-parent-index]');
+    for (let i = 0; i < rows.length; i++) {
+      (function (select) {
+        const index = int(select.getAttribute('data-parent-index'), 0);
+        select.addEventListener('change', function () {
+          remember();
+          const value = select.value;
+          const list = parentsOf(node).slice();
+          if (!value) list.splice(index, 1);
+          else list[index] = value;
+          node.parents = list.filter(function (pid, k, all) {
+            return pid && pid !== node.id && all.indexOf(pid) === k;
+          });
+          markDirty();
+          renderAll();
+        });
+      })(rows[i]);
+    }
+    const delButtons = el.inspector.querySelectorAll('[data-parent-del]');
+    for (let i = 0; i < delButtons.length; i++) {
+      (function (btn) {
+        btn.addEventListener('click', function () {
+          const index = int(btn.getAttribute('data-parent-del'), 0);
+          remember();
+          const list = parentsOf(node).slice();
+          list.splice(index, 1);
+          node.parents = list;
+          markDirty();
+          renderAll();
+        });
+      })(delButtons[i]);
+    }
+    const add = el.inspector.querySelector('[data-add-parent]');
+    if (add) add.addEventListener('click', function () {
+      const banned = descendantsOf(tree, node);
+      const used = parentsOf(node);
+      const candidate = tree.nodes.filter(function (n) {
+        return n.id !== node.id && !banned[n.id] && used.indexOf(n.id) < 0;
+      })[0];
+      if (!candidate) { toast('没有可添加的父节点'); return; }
+      remember();
+      node.parents = used.concat(candidate.id);
+      markDirty();
+      renderAll();
+    });
   }
 
   function bindInputElement(input, apply, structural) {
@@ -1412,6 +1516,7 @@ const TechEditor = (function () {
     if (!el.todoList) return;
     tasks = buildAiTasks();
     if (el.todoCount) el.todoCount.textContent = tasks.length;
+    if (el.todoTabCount) el.todoTabCount.textContent = tasks.length;
     el.todoList.innerHTML = '';
     if (!tasks.length) {
       el.todoList.innerHTML = '<div class="tt-todo-empty">✓ 所有科技效果都已实现</div>';
@@ -1453,13 +1558,19 @@ const TechEditor = (function () {
         }
         globalIds[n.id] = true;
         if (n.kind === 'origin') return;
-        if (!n.parent) {
+        const parentIds = parentsOf(n);
+        if (!parentIds.length) {
           issues.push({ level: 'error', treeId: tree.id, nodeId: n.id, text: '缺少父节点' });
-        } else if (!nodeById(tree, n.parent)) {
-          issues.push({ level: 'error', treeId: tree.id, nodeId: n.id, text: '父节点不存在：' + n.parent });
-        } else if (n.parent === n.id) {
-          issues.push({ level: 'error', treeId: tree.id, nodeId: n.id, text: '不能以自己为父节点' });
+        } else {
+          parentIds.forEach(function (pid) {
+            if (pid === n.id) {
+              issues.push({ level: 'error', treeId: tree.id, nodeId: n.id, text: '不能以自己为父节点' });
+            } else if (!nodeById(tree, pid)) {
+              issues.push({ level: 'error', treeId: tree.id, nodeId: n.id, text: '父节点不存在：' + pid });
+            }
+          });
         }
+        const parentNodes = parentIds.map(function (pid) { return nodeById(tree, pid); }).filter(Boolean);
         if (n.kind === 'weapon') {
           if (n.weaponId == null || !WEAPONS[n.weaponId]) {
             issues.push({ level: 'error', treeId: tree.id, nodeId: n.id, text: '武器分支没有绑定有效武器' });
@@ -1473,19 +1584,22 @@ const TechEditor = (function () {
             }
           }
           weaponIds[n.weaponId] = true;
-          const p = nodeById(tree, n.parent);
-          if (p && p.kind !== 'origin') issues.push({ level: 'warn', treeId: tree.id, nodeId: n.id, text: '武器分支通常应挂在原点下' });
+          if (parentNodes.length && !parentNodes.some(function (p) { return p.kind === 'origin'; })) {
+            issues.push({ level: 'warn', treeId: tree.id, nodeId: n.id, text: '武器分支通常应挂在原点下' });
+          }
         }
         if (n.kind === 'branch') {
           if (!n.branchId) issues.push({ level: 'warn', treeId: tree.id, nodeId: n.id, text: '躯体分支缺少 branchId' });
           else if (branchIds[n.branchId]) issues.push({ level: 'warn', treeId: tree.id, nodeId: n.id, text: '躯体分支 ID 重复：' + n.branchId });
           branchIds[n.branchId] = true;
-          const p = nodeById(tree, n.parent);
-          if (p && p.kind !== 'origin') issues.push({ level: 'warn', treeId: tree.id, nodeId: n.id, text: '躯体分支通常应挂在原点下' });
+          if (parentNodes.length && !parentNodes.some(function (p) { return p.kind === 'origin'; })) {
+            issues.push({ level: 'warn', treeId: tree.id, nodeId: n.id, text: '躯体分支通常应挂在原点下' });
+          }
         }
         if (n.kind === 'tech') {
-          const p = nodeById(tree, n.parent);
-          if (p && p.kind === 'origin') issues.push({ level: 'warn', treeId: tree.id, nodeId: n.id, text: '科技节点直接挂在原点下，通常应先建立分支' });
+          if (tree.kind !== 'body' && parentNodes.length && parentNodes.every(function (p) { return p.kind === 'origin'; })) {
+            issues.push({ level: 'warn', treeId: tree.id, nodeId: n.id, text: '科技节点直接挂在原点下，通常应先建立分支' });
+          }
           if (!n.effects.length) issues.push({ level: 'warn', treeId: tree.id, nodeId: n.id, text: '科技节点没有效果绑定，会被标记未实现' });
           if (n.reqLevel > tree.maxLevel) issues.push({ level: 'error', treeId: tree.id, nodeId: n.id, text: '熟练度门槛超过树最高等级' });
           if (n.cost.data < 0) issues.push({ level: 'error', treeId: tree.id, nodeId: n.id, text: '数据消耗不能为负' });
@@ -1506,9 +1620,9 @@ const TechEditor = (function () {
           }
         }
       });
-      /* cycle detection */
+      /* cycle detection：沿父节点方向遍历 */
       const state = {};
-      function visit(n, stack) {
+      function visitParents(n) {
         if (!n) return;
         if (state[n.id] === 2) return;
         if (state[n.id] === 1) {
@@ -1516,10 +1630,12 @@ const TechEditor = (function () {
           return;
         }
         state[n.id] = 1;
-        tree.nodes.forEach(function (c) { if (c.parent === n.id) visit(c, stack); });
+        parentsOf(n).forEach(function (pid) {
+          visitParents(nodeById(tree, pid));
+        });
         state[n.id] = 2;
       }
-      tree.nodes.forEach(function (n) { visit(n); });
+      tree.nodes.forEach(function (n) { visitParents(n); });
     });
     return issues;
   }
@@ -1567,12 +1683,32 @@ const TechEditor = (function () {
     }
   }
 
+  function renderSideTabs() {
+    if (el.sideTabs) {
+      for (let i = 0; i < el.sideTabs.length; i++) {
+        el.sideTabs[i].classList.toggle('on', el.sideTabs[i].getAttribute('data-side-tab') === sideTab);
+      }
+    }
+    if (el.sidePanes) {
+      for (let i = 0; i < el.sidePanes.length; i++) {
+        el.sidePanes[i].classList.toggle('on', el.sidePanes[i].getAttribute('data-side-pane') === sideTab);
+      }
+    }
+    if (el.todoTabCount) el.todoTabCount.textContent = tasks.length;
+  }
+
+  function setSideTab(tab) {
+    sideTab = tab === 'todo' ? 'todo' : 'inspect';
+    renderSideTabs();
+  }
+
   function renderAll() {
     renderTreeTabs();
     renderCanvas();
     renderInspector();
     renderTodoList();
     validateAndRender();
+    renderSideTabs();
     renderTools();
     updateHint();
     updateStatus();
@@ -1601,6 +1737,7 @@ const TechEditor = (function () {
     if (!tree) return;
     const node = nodeById(tree, nid);
     if (!node) return;
+    setSideTab('inspect');
     if (tid !== treeId) {
       treeId = tid;
       view = viewByTree[tid] ? { x: viewByTree[tid].x, y: viewByTree[tid].y, s: viewByTree[tid].s } : { x: 0, y: 0, s: 0.8 };
@@ -1620,6 +1757,7 @@ const TechEditor = (function () {
   function selectTreeOnly() {
     selection = { treeId: treeId, nodeId: null };
     clearNodeSelectionDom();
+    setSideTab('inspect');
     renderInspector();
     updateStatus();
   }
@@ -1637,24 +1775,23 @@ const TechEditor = (function () {
     }
   }
 
-  function addTechNode(parentId, afterNode) {
+  function addTechNode(parentIds, afterNode) {
     const tree = activeTree();
     if (!tree) return;
     const origin = tree.nodes.filter(function (n) { return n.kind === 'origin'; })[0];
-    let parent = parentId ? nodeById(tree, parentId) : origin;
-    if (!parent && origin) parent = origin;
-    if (afterNode && parent && afterNode.parent === parent.id) {
-      /* 同级：找到最后一个同级的位置 */
-    }
+    let ids = Array.isArray(parentIds) ? parentIds.slice() : (parentIds ? [parentIds] : []);
+    ids = ids.filter(function (pid) { return !!nodeById(tree, pid); });
+    if (!ids.length && origin) ids = [origin.id];
+    const parent = nodeById(tree, ids[0]) || origin;
     remember();
     const siblings = parent ? childrenOf(tree, parent) : [];
     const node = {
       id: (tree.id || 'tree') + '_n' + Date.now().toString(36),
       kind: 'tech',
       name: '新科技',
-      kicker: 'STAGE ?',
+      kicker: 'STAGE I',
       desc: '',
-      parent: parent ? parent.id : null,
+      parents: ids,
       x: parent ? parent.x + (siblings.length % 2 ? 90 : -90) : 0,
       y: parent ? parent.y + 154 : 40,
       initial: false,
@@ -1670,6 +1807,7 @@ const TechEditor = (function () {
     };
     tree.nodes.push(node);
     selection = { treeId: tree.id, nodeId: node.id };
+    setSideTab('inspect');
     markDirty();
     renderAll();
     setTimeout(function () {
@@ -1688,9 +1826,9 @@ const TechEditor = (function () {
       id: (tree.id || 'tree') + '_n' + Date.now().toString(36),
       kind: 'tech',
       name: '新科技',
-      kicker: 'STAGE ?',
+      kicker: 'STAGE I',
       desc: '',
-      parent: parent ? parent.id : null,
+      parents: parent ? [parent.id] : [],
       x: snapVal(x),
       y: snapVal(y),
       initial: false,
@@ -1706,6 +1844,7 @@ const TechEditor = (function () {
     };
     tree.nodes.push(node);
     selection = { treeId: tree.id, nodeId: node.id };
+    setSideTab('inspect');
     markDirty();
     renderAll();
     setTimeout(function () {
@@ -1738,7 +1877,7 @@ const TechEditor = (function () {
       name: w ? w.name : '新武器分支',
       kicker: 'WEAPON BRANCH',
       desc: w ? '已激活 · 可在制造台制造' : '待实现：未来武器分支',
-      parent: origin.id,
+      parents: [origin.id],
       x: origin.x + (branches.length % 2 ? -1 : 1) * (180 + Math.floor(branches.length / 2) * 220),
       y: origin.y + 154,
       initial: true,
@@ -1755,6 +1894,7 @@ const TechEditor = (function () {
     };
     tree.nodes.push(node);
     selection = { treeId: tree.id, nodeId: node.id };
+    setSideTab('inspect');
     markDirty();
     renderAll();
     fitView();
@@ -1773,7 +1913,7 @@ const TechEditor = (function () {
       name: '新躯体分支',
       kicker: 'BODY BRANCH',
       desc: '已激活 · 新的生体改造方向',
-      parent: origin.id,
+      parents: [origin.id],
       x: origin.x + (count - 1) * 140,
       y: origin.y + 154,
       initial: true,
@@ -1790,6 +1930,7 @@ const TechEditor = (function () {
     };
     tree.nodes.push(node);
     selection = { treeId: tree.id, nodeId: node.id };
+    setSideTab('inspect');
     markDirty();
     renderAll();
     fitView();
@@ -1808,7 +1949,7 @@ const TechEditor = (function () {
     remove[node.id] = true;
     Object.keys(desc).forEach(function (id) { remove[id] = true; });
     tree.nodes = tree.nodes.filter(function (n) { return !remove[n.id]; });
-    selection = { treeId: tree.id, nodeId: node.parent || null };
+    selection = { treeId: tree.id, nodeId: parentsOf(node)[0] || null };
     markDirty();
     renderAll();
   }
@@ -2064,6 +2205,11 @@ const TechEditor = (function () {
       copyText(JSON.stringify(buildExport().implementation, null, 2), '已复制未实现任务 JSON');
     });
     $('ttSideToggle').addEventListener('click', function () { $('edApp').classList.toggle('side-open'); });
+    for (let i = 0; i < el.sideTabs.length; i++) {
+      el.sideTabs[i].addEventListener('click', function () {
+        setSideTab(el.sideTabs[i].getAttribute('data-side-tab'));
+      });
+    }
     el.file.addEventListener('change', function () {
       const f = el.file.files && el.file.files[0];
       importFile(f);
@@ -2111,13 +2257,19 @@ const TechEditor = (function () {
     el.toast = $('ttToast');
     el.file = $('ttFile');
     el.onlyBtn = $('ttOnlyTodo');
+    el.sideTabs = document.querySelectorAll('[data-side-tab]');
+    el.sidePanes = document.querySelectorAll('[data-side-pane]');
+    el.todoTabCount = $('ttTodoTabCount');
 
     if (el.app) el.app.classList.add('tool-select');
     let raw = null;
     try { raw = localStorage.getItem(KEY); } catch (e) {}
     if (raw) {
-      try { design = normalizeDesign(JSON.parse(raw)); }
-      catch (e) { design = seedDesign(); }
+      try {
+        const saved = JSON.parse(raw);
+        /* 只载入当前修订版；旧设计稿回退到内置当前科技树 */
+        design = saved && saved.revision === REVISION ? normalizeDesign(saved) : seedDesign();
+      } catch (e) { design = seedDesign(); }
     } else {
       design = seedDesign();
     }

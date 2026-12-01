@@ -2989,6 +2989,45 @@ body.menu-open #gl { cursor: default; }
 #lobby.device-teleporter #gotoStash { display: none !important; }
 #lobby.device-teleporter .lobby-left { gap: 8px; }
 
+/* 传送台护盾选择 */
+.shield-sec { display: none; }
+#lobby.device-mode.device-teleporter #lobbyShieldSec { display: block; }
+.shield-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.shield-card {
+  min-width: 0; padding: 7px 8px; text-align: left; cursor: pointer;
+  color: #d9d3c6; background: rgba(9, 12, 15, .78);
+  border: 1px solid var(--line); border-left: 2px solid var(--sc, var(--line2));
+  transition: border-color .16s var(--ui-fast), background .16s var(--ui-fast), transform .16s var(--ui-fast);
+}
+.shield-card:hover { border-color: var(--line2); background: rgba(14, 18, 22, .9); }
+.shield-card:active { transform: scale(.985); }
+.shield-card.on {
+  border-color: var(--sc, var(--amber));
+  background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(0,0,0,0));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
+}
+.shield-card .sc-top { display: flex; align-items: baseline; gap: 6px; }
+.shield-card .sc-top b { font-size: 12px; color: #efe9dc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shield-card .sc-top em { margin-left: auto; font: 8px var(--mono); font-style: normal; letter-spacing: .1em; color: var(--sc, var(--dim)); }
+.shield-card .sc-stats { display: block; margin-top: 3px; font: 8.5px var(--mono); color: var(--dim); }
+.shield-card .sc-desc { display: block; margin-top: 3px; font-size: 9px; line-height: 1.35; color: var(--dim2); }
+.shield-card .sc-lock {
+  margin-left: auto; font: 8px var(--mono); letter-spacing: .08em; color: #8c6a5f;
+}
+.shield-card.locked { opacity: .48; cursor: not-allowed; }
+.shield-hint { margin-top: 5px; font-size: 9px; line-height: 1.45; color: var(--dim2); }
+.shield-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 6px; }
+.shield-chip-slot {
+  width: 30px; height: 30px; padding: 1px; cursor: pointer;
+  color: var(--dim); background: rgba(5, 7, 9, .62);
+  border: 1px solid var(--line2); display: flex; align-items: center; justify-content: center;
+}
+.shield-chip-slot:hover { border-color: var(--amber-dim); color: var(--amber); }
+.shield-chip-slot.on { border-color: #d7b36a; }
+.shield-chip-slot .plus { font: 14px var(--mono); color: var(--dim2); }
+.shield-chip-hint { margin-top: 4px; font-size: 8.5px; line-height: 1.4; color: var(--dim2); }
+.shield-chip-picker { width: 100%; max-height: 160px; overflow-y: auto; margin-top: 5px; padding-right: 2px; }
+
 /* 躯体打印机：补给站页只保留永久强化 */
 #lobby.device-printer #paneShop .shop-body > .shop-col:first-child { display: none; }
 #lobby.device-printer #paneShop .shop-body { gap: 0; }

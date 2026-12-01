@@ -84,7 +84,8 @@ const ChipShop = (function () {
     row.innerHTML =
       '<div class="sc-head">' +
         '<span class="sc-name"><i class="chip-type-dot" style="--cc:' + def.color + '"></i>' + def.name + '</span>' +
-        '<span class="sc-tag">' + tier.name + ' · ' + (def.forTag ? def.forTag + '专属' : '通用') + '</span>' +
+        '<span class="sc-tag">' + tier.name + ' · ' +
+          (def.forShield ? '躯体' : (def.forTag ? def.forTag + '专属' : '通用')) + '</span>' +
       '</div>' +
       '<div class="sc-desc">' + def.desc + '</div>' +
       '<div class="chip-facts">' +

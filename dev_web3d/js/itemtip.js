@@ -104,16 +104,21 @@ const ItemTip = (function () {
     node.innerHTML =
       '<div class="it-name">' + UI.esc(item.name) + '</div>' +
       '<div class="it-tags"><i></i><span>' + tier.name + '</span><em>' +
-        (weapon ? (wdef ? wdef.tag + ' · 武器' : '武器') : (chip ? (def && def.forTag ? def.forTag + '专属' : '通用芯片') : '物资')) + '</em></div>' +
+        (weapon ? (wdef ? wdef.tag + ' · 武器' : '武器')
+          : (chip ? (def && def.forShield ? '躯体芯片 · 护盾插槽' : (def && def.forTag ? def.forTag + '专属' : '通用芯片')) : '物资')) + '</em></div>' +
       (chip ? chipHtml(item, tier, def) : (weapon ? weaponHtml(item) : materialHtml(item, tier))) +
       (showElements ? elementsHtml(item) : '') +
       '<div class="it-line"><span>数据价值</span><b>' + (item.value || 0) + ' NB</b></div>' +
       '<div class="it-grid">' +
         '<div><span>尺寸</span><b>' + d.w + '×' + d.h + '</b></div>' +
-        '<div><span>分解耗时</span><b>' + (item.time || 1).toFixed(1) + 's</b></div>' +
+        '<div><span>分解耗时</span><b>' + ((item.time || 1) /
+          ((typeof Progression !== 'undefined' && Progression.bodyDismantleSpeedMul
+            ? Progression.bodyDismantleSpeedMul() : 1) *
+           (typeof Store !== 'undefined' && Store.bodyChipMul ? Store.bodyChipMul('dismantleSpeed') : 1))).toFixed(1) + 's</b></div>' +
       '</div>' +
       (weapon ? '<div class="it-foot">可在仓库装备 · 分解获得' + dismantleGain + elementRaidNote + '</div>'
-        : (chip ? '<div class="it-foot">可装入武器芯片槽 · 分解获得' + dismantleGain + elementRaidNote + '</div>'
+        : (chip ? '<div class="it-foot">' + (def && def.forShield ? '可装入护盾插槽 · 局内不可更换' : '可装入武器芯片槽') +
+            ' · 分解获得' + dismantleGain + elementRaidNote + '</div>'
                 : '<div class="it-foot">右键 / 分解按钮可提取' + dismantleGain + elementRaidNote + '</div>'));
 
     node.style.display = 'block';

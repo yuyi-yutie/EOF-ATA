@@ -38,6 +38,7 @@ const Lobby = (function () {
   let character = 0;
   let chipPicker = -1;
   let weaponPicker = -1;
+  let shieldChipPick = -1;
   let gadgetPick = -1;
   let mapPickTouched = false;
   let msgTimer = 0;
@@ -88,6 +89,10 @@ const Lobby = (function () {
     el.deviceSubtabs = UI.$('deviceSubtabs');
     el.deviceClose = UI.$('deviceClose');
     el.deviceBank = UI.$('deviceBank');
+    el.shields = UI.$('lobbyShields');
+    el.shieldHint = UI.$('lobbyShieldHint');
+    el.shieldChips = UI.$('lobbyShieldChips');
+    el.shieldChipHint = UI.$('lobbyShieldChipHint');
     el.teleBriefType = UI.$('teleBriefType');
     el.teleBriefMap = UI.$('teleBriefMap');
     el.teleBriefFacts = UI.$('teleBriefFacts');
@@ -95,6 +100,7 @@ const Lobby = (function () {
     el.tmWeapon1 = UI.$('tmWeapon1');
     el.tmWeapon2 = UI.$('tmWeapon2');
     el.tmGadgets = UI.$('tmGadgets');
+    el.tmShield = UI.$('tmShield');
     el.tmAmmo = UI.$('tmAmmo');
     el.tmMap = UI.$('tmMap');
     el.tmCost = UI.$('tmCost');
@@ -672,6 +678,7 @@ const Lobby = (function () {
     }
     setTab(def.tab);
     if (kind === 'teleporter') {
+      shieldChipPick = -1;
       refreshMapPick();
       refreshTeleporterBrief();
       refresh();
@@ -739,6 +746,9 @@ const Lobby = (function () {
 
     renderLoadout(list);
     renderSummary(list);
+    renderShields();
+    renderShieldChips();
+    if (el.tmShield) el.tmShield.textContent = Store.shieldProfile().name;
 
     const cap = maxCarry();
     if (carry > cap) carry = cap;
@@ -845,7 +855,7 @@ const Lobby = (function () {
               '</div>' +
               '<div class="lr-chips">' +
                 '<span class="lr-chiplabel">芯片</span>' +
-                chipSlotsHtml(chips) +
+                chipSlotsHtml(chips, wi) +
                 '<span class="lr-modtext">' + Store.modsSummary(slot) + '</span>' +
               '</div>' +
             '</div>' +
@@ -922,15 +932,140 @@ const Lobby = (function () {
       }
       const w = WEAPONS[item.weaponId];
       const chips = Store.weaponChips(slot);
+      const maxChips = (typeof Progression !== 'undefined' && Progression.weaponChipSlots)
+        ? Progression.weaponChipSlots(item.weaponId) : 3;
       html += '<div class="summary-row" style="--wc:' + w.color + '">' +
         '<span class="sr-slot">' + (slot + 1) + '</span>' +
         '<span class="sr-art">' + (typeof WeaponView !== 'undefined' ? WeaponView.svg(item.weaponId) : '') + '</span>' +
         '<span class="sr-w">' + w.name + '</span>' +
         (typeof Progression !== 'undefined' ? Progression.badgeHtml(item.weaponId, { compact: true }) : '') +
-        '<span class="sr-c">芯 ' + chips.length + '/3</span>' +
+        '<span class="sr-c">芯 ' + chips.length + '/' + maxChips + '</span>' +
       '</div>';
     }
     el.summary.innerHTML = html;
+  }
+
+  function renderShields() {
+    if (!el.shields) return;
+    const current = Store.shield();
+    const list = CFG.SHIELDS || [];
+    el.shields.innerHTML = '';
+    list.forEach(function (s) {
+      const profile = Store.shieldProfileFor(s.id);
+      const unlocked = Store.shieldUnlocked(s.id);
+      const b = UI.el('button', 'shield-card' + (s.id === current ? ' on' : '') + (unlocked ? '' : ' locked'));
+      b.type = 'button';
+      b.style.setProperty('--sc', s.color || '#6fd8ef');
+      b.setAttribute('aria-pressed', s.id === current ? 'true' : 'false');
+      b.disabled = !unlocked;
+      b.title = unlocked ? (s.desc || '') : '需要在躯体科技树解锁「' + s.name + '」';
+      let stats = profile.max + ' 耐久 · ' + profile.slots + ' 插槽';
+      if (profile.reduction > 0) stats += ' · 免伤 ' + Math.round(profile.reduction * 100) + '%';
+      if (profile.penetration > 0) stats += ' · 穿透 ' + Math.round(profile.penetration * 100) + '%';
+      stats += profile.regen ? ' · 自动恢复' : ' · 不恢复';
+      b.innerHTML =
+        '<span class="sc-top"><b>' + UI.esc(s.name) + '</b>' +
+          (unlocked ? '' : '<span class="sc-lock">未解锁</span>') +
+          '<em>' + UI.esc(s.short || '') + '</em></span>' +
+        '<span class="sc-stats">' + UI.esc(stats) + '</span>';
+      if (unlocked) {
+        b.addEventListener('click', function () {
+          const id = Store.setShield(s.id);
+          shieldChipPick = -1;
+          msg(id === 'exoskeleton' ? '已装备外骨骼 · 局内不恢复护盾' : '已装备先锋盾');
+          refresh();
+        });
+      }
+      el.shields.appendChild(b);
+    });
+    if (el.shieldHint) {
+      const p = Store.shieldProfile();
+      el.shieldHint.textContent = p.id === 'exoskeleton'
+        ? '外骨骼：30% 伤害穿透到躯体，局内不恢复。'
+        : '先锋盾：脱战后自动恢复；插槽需要通过躯体科技解锁。';
+    }
+  }
+
+  function shieldChipCompatible(id) {
+    return Store.stash().filter(function (it) {
+      return it.kind === 'chip' && ITEMS.chipFitsShield(it, id);
+    });
+  }
+
+  function renderShieldChips() {
+    if (!el.shieldChips) return;
+    const id = Store.shield();
+    const slots = Store.shieldChipSlots(id);
+    const chips = Store.shieldChips(id);
+    el.shieldChips.innerHTML = '';
+    if (slots <= 0) {
+      if (el.shieldChipHint) {
+        el.shieldChipHint.textContent = id === 'exoskeleton'
+          ? '外骨骼需要科技解锁插槽。'
+          : '先锋盾初始 0 插槽，需要在躯体科技树点出「先锋盾插槽+1」。';
+      }
+      return;
+    }
+    if (el.shieldChipHint) {
+      const compatible = shieldChipCompatible(id).length;
+      el.shieldChipHint.textContent = '护盾插槽 ' + chips.length + ' / ' + slots +
+        (compatible ? ' · 仓库有 ' + compatible + ' 块可装芯片' : ' · 当前没有可用的躯体芯片');
+    }
+    for (let i = 0; i < slots; i++) {
+      const c = chips[i];
+      const def = c ? CHIP_BY_ID[c.chipId] : null;
+      const b = UI.el('button', 'shield-chip-slot' + (def ? ' on' : ''));
+      b.type = 'button';
+      b.innerHTML = def ? UI.chipTile(c) : '<span class="plus">+</span>';
+      b.title = def ? '卸下护盾芯片' : '安装躯体芯片';
+      (function (slot) {
+        b.addEventListener('click', function () {
+          if (chips[slot]) {
+            const r = Store.uninstallShieldChip(id, slot);
+            msg(r.msg);
+            shieldChipPick = -1;
+            refresh();
+            return;
+          }
+          const list = shieldChipCompatible(id);
+          if (!list.length) {
+            msg('暂无可用躯体芯片 · 当前还没有设计躯体芯片');
+            return;
+          }
+          shieldChipPick = shieldChipPick === slot ? -1 : slot;
+          refresh();
+        });
+      })(i);
+      el.shieldChips.appendChild(b);
+    }
+    if (shieldChipPick >= 0 && shieldChipPick < slots) {
+      el.shieldChips.appendChild(buildShieldChipPicker(id));
+    }
+  }
+
+  function buildShieldChipPicker(id) {
+    const box = UI.el('div', 'chip-picker shield-chip-picker');
+    const list = shieldChipCompatible(id);
+    box.appendChild(UI.el('div', 'cp-head', '选择要装入护盾的躯体芯片'));
+    if (!list.length) {
+      box.appendChild(UI.el('div', 'cp-empty', '仓库里没有可安装的躯体芯片'));
+      return box;
+    }
+    list.forEach(function (it) {
+      const def = CHIP_BY_ID[it.chipId];
+      const b = UI.el('button', 'cp-item');
+      b.type = 'button';
+      b.innerHTML = UI.chipTile(it) + '<span class="cp-name">' + UI.esc(it.name) + '</span>';
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const r = Store.installShieldChip(id, it);
+        msg(r.msg);
+        if (r.ok) shieldChipPick = -1;
+        refresh();
+      });
+      box.appendChild(b);
+    });
+    return box;
   }
 
   /* ---------------- 战术道具配置 ---------------- */
@@ -1022,9 +1157,11 @@ const Lobby = (function () {
     }
   }
 
-  function chipSlotsHtml(chips) {
+  function chipSlotsHtml(chips, wi) {
+    const maxChips = (typeof Progression !== 'undefined' && Progression.weaponChipSlots)
+      ? Progression.weaponChipSlots(wi) : 3;
     let out = '';
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < maxChips; i++) {
       const c = chips[i];
       const def = c ? CHIP_BY_ID[c.chipId] : null;
       out += '<button type="button" class="lchip' + (def ? ' on' : '') + '"' +
@@ -1053,7 +1190,9 @@ const Lobby = (function () {
       b.innerHTML =
         '<span class="cp-weapon-art">' + (typeof WeaponView !== 'undefined' ? WeaponView.svg(it.weaponId) : '') + '</span>' +
         '<span class="cp-name">' + w.name + '</span>' +
-        '<span class="cp-desc">' + w.tag + ' · 芯片 ' + ((it.chips || []).length) + '/3</span>' +
+        '<span class="cp-desc">' + w.tag + ' · 芯片 ' + ((it.chips || []).length) + '/' +
+          ((typeof Progression !== 'undefined' && Progression.weaponChipSlots)
+            ? Progression.weaponChipSlots(it.weaponId) : 3) + '</span>' +
         '<span class="cp-val">' + it.value + ' NB</span>';
       b.addEventListener('click', function (e) {
         e.stopPropagation();

@@ -70,9 +70,11 @@ const TechTree = (function () {
     }
     nodes.forEach(function (item) {
       const n = item.node;
-      if (!n.parent) return;
-      const p = map[n.parent];
-      if (p) addLink(p, item);
+      const parents = Array.isArray(n.parents) && n.parents.length ? n.parents : (n.parent ? [n.parent] : []);
+      parents.forEach(function (pid) {
+        const p = map[pid];
+        if (p) addLink(p, item);
+      });
     });
     return { W: W, H: H, nodes: nodes, links: links, map: map };
   }

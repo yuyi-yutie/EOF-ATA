@@ -19,7 +19,7 @@ const HUD = (function () {
     el = {
       hud: $('hud'),
       hpFill: $('hpFill'), hpNum: $('hpNum'),
-      shdFill: $('shdFill'), shdNum: $('shdNum'),
+      shdFill: $('shdFill'), shdNum: $('shdNum'), shdLabel: $('shdLabel'),
       staFill: $('staFill'),
       wName: $('wName'), wTag: $('wTag'), wMag: $('wMag'), wRes: $('wRes'),
       kills: $('kills'), loot: $('loot'), timer: $('timer'),
@@ -289,6 +289,7 @@ const HUD = (function () {
     el.staFill.style.width = pct(p.stam, p.maxStam || CFG.PLAYER.stam) + '%';
     el.hpNum.textContent = Math.ceil(p.hp);
     el.shdNum.textContent = Math.ceil(p.shield);
+    if (el.shdLabel) el.shdLabel.textContent = p.shieldId === 'exoskeleton' ? 'EXO' : 'VGD';
   }
 
   function data(n) {
@@ -365,10 +366,13 @@ const HUD = (function () {
       }
       const chips = p.carried[s].chips || [];
       const dots = node.querySelectorAll('.s-chips i');
+      const maxChips = (typeof Progression !== 'undefined' && Progression.weaponChipSlots)
+        ? Progression.weaponChipSlots(p.carried[s].weaponId) : 3;
       for (let k = 0; k < dots.length; k++) {
         const c = chips[k];
         const def = c ? CHIP_BY_ID[c.chipId] : null;
         const tier = c ? ITEMS.tier(c.tierId) : null;
+        dots[k].style.display = k < maxChips ? '' : 'none';
         dots[k].className = def ? 'on' : '';
         dots[k].style.setProperty('--cc', tier ? tier.color : 'transparent');
       }
@@ -458,6 +462,7 @@ const HUD = (function () {
     objective('撤离点', false);
     el.hpNum.textContent = Math.ceil(p.maxHp);
     el.shdNum.textContent = Math.ceil(p.maxShield);
+    if (el.shdLabel) el.shdLabel.textContent = p.shieldId === 'exoskeleton' ? 'EXO' : 'VGD';
     updateSlots(p);
     buildGadgets(p);
   }

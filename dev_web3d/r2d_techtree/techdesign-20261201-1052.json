@@ -1,0 +1,5687 @@
+{
+  "schema": "eofata3d.techdesign",
+  "version": 1,
+  "revision": "20261201-0959",
+  "name": "EOFATA 科技树设计稿",
+  "runtime": {
+    "unimplemented": "hide"
+  },
+  "generatedFrom": "techdesign-20261201-0959.json",
+  "generatedAt": "2026-12-01T02:15:42.741Z",
+  "trees": [
+    {
+      "id": "acoustic",
+      "name": "声学",
+      "kind": "weapon",
+      "color": "#ffb648",
+      "masteryId": "acoustic",
+      "xpMul": 1.15,
+      "maxLevel": 20,
+      "description": "声学武器科技树",
+      "nodes": [
+        {
+          "id": "wclass:acoustic",
+          "kind": "origin",
+          "name": "声学系",
+          "kicker": "CLASS ORIGIN",
+          "desc": "五类武器科技分支原点",
+          "parents": [],
+          "x": 0,
+          "y": 20,
+          "initial": true,
+          "color": "#ffb648",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "wroot:0",
+          "kind": "weapon",
+          "name": "共振霰弹",
+          "kicker": "WEAPON BRANCH",
+          "desc": "已激活 · 可在制造台制造",
+          "parents": [
+            "wclass:acoustic"
+          ],
+          "x": 0,
+          "y": 154,
+          "initial": true,
+          "color": "#ffb648",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 0,
+          "branchId": "",
+          "chipSlots": 3
+        },
+        {
+          "id": "w0s1",
+          "kind": "tech",
+          "name": "校准 · 弹道校准",
+          "kicker": "STAGE I",
+          "desc": "伤害 +6%",
+          "parents": [
+            "wroot:0"
+          ],
+          "x": -42,
+          "y": 286,
+          "initial": false,
+          "color": "#ffb648",
+          "reqLevel": 3,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "dmg",
+              "value": 0.06,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 0,
+          "branchId": "",
+          "classId": "acoustic"
+        },
+        {
+          "id": "w0s2",
+          "kind": "tech",
+          "name": "循环 · 循环加速",
+          "kicker": "STAGE II",
+          "desc": "射速 +8%",
+          "parents": [
+            "w0s1"
+          ],
+          "x": 42,
+          "y": 408,
+          "initial": false,
+          "color": "#ffb648",
+          "reqLevel": 6,
+          "stage": 2,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "rate",
+              "value": 0.08,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 0,
+          "branchId": "",
+          "classId": "acoustic"
+        },
+        {
+          "id": "w0s3",
+          "kind": "tech",
+          "name": "供弹 · 供弹优化",
+          "kicker": "STAGE III",
+          "desc": "换弹时间 -10%",
+          "parents": [
+            "w0s2"
+          ],
+          "x": -42,
+          "y": 530,
+          "initial": false,
+          "color": "#ffb648",
+          "reqLevel": 9,
+          "stage": 3,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "reload",
+              "value": 0.1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 0,
+          "branchId": "",
+          "classId": "acoustic"
+        },
+        {
+          "id": "w0s4",
+          "kind": "tech",
+          "name": "专精 · 体系专精",
+          "kicker": "STAGE IV",
+          "desc": "声域范围 +12%",
+          "parents": [
+            "w0s3"
+          ],
+          "x": 42,
+          "y": 652,
+          "initial": false,
+          "color": "#ffb648",
+          "reqLevel": 12,
+          "stage": 4,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "coneRange",
+              "value": 0.12,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 0,
+          "branchId": "",
+          "classId": "acoustic"
+        }
+      ],
+      "todoCount": 0
+    },
+    {
+      "id": "optical",
+      "name": "光学",
+      "kind": "weapon",
+      "color": "#9fe6ff",
+      "masteryId": "optical",
+      "xpMul": 1,
+      "maxLevel": 20,
+      "description": "光学武器科技树",
+      "nodes": [
+        {
+          "id": "wclass:optical",
+          "kind": "origin",
+          "name": "光学系",
+          "kicker": "CLASS ORIGIN",
+          "desc": "五类武器科技分支原点",
+          "parents": [],
+          "x": 0,
+          "y": 20,
+          "initial": true,
+          "color": "#9fe6ff",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "wroot:1",
+          "kind": "weapon",
+          "name": "棱镜激光",
+          "kicker": "WEAPON BRANCH",
+          "desc": "已激活 · 可在制造台制造",
+          "parents": [
+            "wclass:optical"
+          ],
+          "x": 0,
+          "y": 154,
+          "initial": true,
+          "color": "#9fe6ff",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 1,
+          "branchId": "",
+          "chipSlots": 3
+        },
+        {
+          "id": "w1s1",
+          "kind": "tech",
+          "name": "校准 · 弹道校准",
+          "kicker": "STAGE I",
+          "desc": "伤害 +6%",
+          "parents": [
+            "wroot:1"
+          ],
+          "x": -42,
+          "y": 286,
+          "initial": false,
+          "color": "#9fe6ff",
+          "reqLevel": 3,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "dmg",
+              "value": 0.06,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 1,
+          "branchId": "",
+          "classId": "optical"
+        },
+        {
+          "id": "w1s2",
+          "kind": "tech",
+          "name": "循环 · 循环加速",
+          "kicker": "STAGE II",
+          "desc": "射速 +8%",
+          "parents": [
+            "w1s1"
+          ],
+          "x": 42,
+          "y": 408,
+          "initial": false,
+          "color": "#9fe6ff",
+          "reqLevel": 6,
+          "stage": 2,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "rate",
+              "value": 0.08,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 1,
+          "branchId": "",
+          "classId": "optical"
+        },
+        {
+          "id": "w1s3",
+          "kind": "tech",
+          "name": "供弹 · 供弹优化",
+          "kicker": "STAGE III",
+          "desc": "换弹时间 -10%",
+          "parents": [
+            "w1s2"
+          ],
+          "x": -42,
+          "y": 530,
+          "initial": false,
+          "color": "#9fe6ff",
+          "reqLevel": 9,
+          "stage": 3,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "reload",
+              "value": 0.1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 1,
+          "branchId": "",
+          "classId": "optical"
+        },
+        {
+          "id": "w1s4",
+          "kind": "tech",
+          "name": "专精 · 体系专精",
+          "kicker": "STAGE IV",
+          "desc": "激光反射次数 +1",
+          "parents": [
+            "w1s3"
+          ],
+          "x": 42,
+          "y": 652,
+          "initial": false,
+          "color": "#9fe6ff",
+          "reqLevel": 12,
+          "stage": 4,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "bounce",
+              "value": 1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 1,
+          "branchId": "",
+          "classId": "optical"
+        }
+      ],
+      "todoCount": 0
+    },
+    {
+      "id": "thermal",
+      "name": "热学",
+      "kind": "weapon",
+      "color": "#ff7043",
+      "masteryId": "thermal",
+      "xpMul": 1.05,
+      "maxLevel": 20,
+      "description": "热学武器科技树",
+      "nodes": [
+        {
+          "id": "wclass:thermal",
+          "kind": "origin",
+          "name": "热学系",
+          "kicker": "CLASS ORIGIN",
+          "desc": "五类武器科技分支原点",
+          "parents": [],
+          "x": 0,
+          "y": 20,
+          "initial": true,
+          "color": "#ff7043",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "wroot:2",
+          "kind": "weapon",
+          "name": "辐射投射器",
+          "kicker": "WEAPON BRANCH",
+          "desc": "已激活 · 可在制造台制造",
+          "parents": [
+            "wclass:thermal"
+          ],
+          "x": 0,
+          "y": 154,
+          "initial": true,
+          "color": "#ff7043",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 2,
+          "branchId": "",
+          "chipSlots": 3
+        },
+        {
+          "id": "w2s1",
+          "kind": "tech",
+          "name": "校准 · 弹道校准",
+          "kicker": "STAGE I",
+          "desc": "伤害 +6%",
+          "parents": [
+            "wroot:2"
+          ],
+          "x": -42,
+          "y": 286,
+          "initial": false,
+          "color": "#ff7043",
+          "reqLevel": 3,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "dmg",
+              "value": 0.06,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 2,
+          "branchId": "",
+          "classId": "thermal"
+        },
+        {
+          "id": "w2s2",
+          "kind": "tech",
+          "name": "循环 · 循环加速",
+          "kicker": "STAGE II",
+          "desc": "射速 +8%",
+          "parents": [
+            "w2s1"
+          ],
+          "x": 42,
+          "y": 408,
+          "initial": false,
+          "color": "#ff7043",
+          "reqLevel": 6,
+          "stage": 2,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "rate",
+              "value": 0.08,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 2,
+          "branchId": "",
+          "classId": "thermal"
+        },
+        {
+          "id": "w2s3",
+          "kind": "tech",
+          "name": "供弹 · 供弹优化",
+          "kicker": "STAGE III",
+          "desc": "换弹时间 -10%",
+          "parents": [
+            "w2s2"
+          ],
+          "x": -42,
+          "y": 530,
+          "initial": false,
+          "color": "#ff7043",
+          "reqLevel": 9,
+          "stage": 3,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "reload",
+              "value": 0.1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 2,
+          "branchId": "",
+          "classId": "thermal"
+        },
+        {
+          "id": "w2s4",
+          "kind": "tech",
+          "name": "专精 · 体系专精",
+          "kicker": "STAGE IV",
+          "desc": "燃烧区域半径 +15%",
+          "parents": [
+            "w2s3"
+          ],
+          "x": 42,
+          "y": 652,
+          "initial": false,
+          "color": "#ff7043",
+          "reqLevel": 12,
+          "stage": 4,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "zoneR",
+              "value": 0.15,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 2,
+          "branchId": "",
+          "classId": "thermal"
+        }
+      ],
+      "todoCount": 0
+    },
+    {
+      "id": "kinetic",
+      "name": "力学",
+      "kind": "weapon",
+      "color": "#e8e8e8",
+      "masteryId": "kinetic",
+      "xpMul": 0.95,
+      "maxLevel": 20,
+      "description": "力学武器科技树",
+      "nodes": [
+        {
+          "id": "wclass:kinetic",
+          "kind": "origin",
+          "name": "力学系",
+          "kicker": "CLASS ORIGIN",
+          "desc": "五类武器科技分支原点",
+          "parents": [],
+          "x": 0,
+          "y": 20,
+          "initial": true,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "wroot:3",
+          "kind": "weapon",
+          "name": "轨道步枪",
+          "kicker": "WEAPON BRANCH",
+          "desc": "已激活 · 可在制造台制造",
+          "parents": [
+            "wclass:kinetic"
+          ],
+          "x": -140,
+          "y": 160,
+          "initial": true,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "改为初始只有一个插槽",
+          "aiHint": "",
+          "weaponId": 3,
+          "branchId": "",
+          "chipSlots": 1
+        },
+        {
+          "id": "wroot:5",
+          "kind": "weapon",
+          "name": "压制重机枪",
+          "kicker": "WEAPON BRANCH",
+          "desc": "已激活 · 可在制造台制造",
+          "parents": [
+            "wclass:kinetic"
+          ],
+          "x": 460,
+          "y": 140,
+          "initial": true,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "改为初始只有1个插槽",
+          "aiHint": "",
+          "weaponId": 5,
+          "branchId": "",
+          "chipSlots": 1
+        },
+        {
+          "id": "kinetic_nmx400wdr",
+          "kind": "tech",
+          "name": "校准 · 枪管校准",
+          "kicker": "STAGE ?",
+          "desc": "修正轨道加速器的出膛偏差，提高单发伤害。",
+          "parents": [
+            "wroot:3"
+          ],
+          "x": -140,
+          "y": 320,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "dmg",
+              "value": 0.05,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx401g23",
+          "kind": "tech",
+          "name": "循环 · 快速复进",
+          "kicker": "STAGE I",
+          "desc": "缩短轨道复位时间，提高射击速度。",
+          "parents": [
+            "kinetic_nmx400wdr"
+          ],
+          "x": -140,
+          "y": 480,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "rate",
+              "value": 0.06,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx401tmn",
+          "kind": "tech",
+          "name": "供弹 · 备弹扩容",
+          "kicker": "STAGE I",
+          "desc": "增加可携带的备用弹夹数量。",
+          "parents": [
+            "kinetic_nmx401g23"
+          ],
+          "x": -140,
+          "y": 640,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "spare",
+              "value": 1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "是武器子弹后面的那个数字，默认为2，增加到3",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx403xkw",
+          "kind": "tech",
+          "name": "稳定 · 枪口制退",
+          "kicker": "STAGE ?",
+          "desc": "抑制连射时的枪口上跳。",
+          "parents": [
+            "wroot:3"
+          ],
+          "x": -460,
+          "y": 320,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "recoil",
+              "value": 0.08,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx404bir",
+          "kind": "tech",
+          "name": "维护 · 快速换弹",
+          "kicker": "STAGE I",
+          "desc": "优化弹夹卡榫，缩短换弹时间。",
+          "parents": [
+            "kinetic_nmx403xkw"
+          ],
+          "x": -460,
+          "y": 480,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "reload",
+              "value": 0.08,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx4067nr",
+          "kind": "tech",
+          "name": "弹药 · 高密度弹芯",
+          "kicker": "STAGE II",
+          "desc": "使用高密度合金弹芯，提高伤害。",
+          "parents": [
+            "kinetic_nmx401tmn"
+          ],
+          "x": -140,
+          "y": 800,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "dmg",
+              "value": 0.06,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx406r86",
+          "kind": "tech",
+          "name": "穿透 · 复合弹头",
+          "kicker": "STAGE III",
+          "desc": "复合弹头可额外穿透一个目标。",
+          "parents": [
+            "kinetic_nmx4067nr"
+          ],
+          "x": -140,
+          "y": 1120,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "pierce",
+              "value": 1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx4072p4",
+          "kind": "tech",
+          "name": "穿透 · 二级穿透",
+          "kicker": "STAGE IV",
+          "desc": "进一步优化弹头结构，再穿透一个目标。",
+          "parents": [
+            "kinetic_nmx406r86"
+          ],
+          "x": -140,
+          "y": 1340,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "pierce",
+              "value": 1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx407u76",
+          "kind": "tech",
+          "name": "弹匣 · 扩容弹匣",
+          "kicker": "STAGE III",
+          "desc": "增加弹夹容量。",
+          "parents": [
+            "kinetic_nmx4067nr"
+          ],
+          "x": -460,
+          "y": 1120,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "mag",
+              "value": 0.1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx408v0u",
+          "kind": "tech",
+          "name": "循环 · 过载复进",
+          "kicker": "STAGE II",
+          "desc": "提高轨道过载频率，提升射速。",
+          "parents": [
+            "kinetic_nmx401tmn"
+          ],
+          "x": -460,
+          "y": 800,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "rate",
+              "value": 0.06,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx40955e",
+          "kind": "tech",
+          "name": "瞄准 · 稳定枪身",
+          "kicker": "STAGE II",
+          "desc": "降低连续射击的后坐力。",
+          "parents": [
+            "kinetic_nmx401tmn"
+          ],
+          "x": 180,
+          "y": 800,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "recoil",
+              "value": 0.08,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx409udr",
+          "kind": "tech",
+          "name": "弹药 · 穿甲涂层",
+          "kicker": "STAGE III",
+          "desc": "弹芯表面涂层提高对装甲目标的伤害。",
+          "parents": [
+            "kinetic_nmx40955e"
+          ],
+          "x": 180,
+          "y": 1120,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "dmg",
+              "value": 0.06,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx40ak85",
+          "kind": "tech",
+          "name": "专精 · 轨道专精",
+          "kicker": "STAGE ?",
+          "desc": "轨道步枪专属调校，同时提高伤害与穿透。",
+          "parents": [
+            "kinetic_nmx409udr"
+          ],
+          "x": 180,
+          "y": 1340,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "dmg",
+              "value": 0.08,
+              "custom": false
+            },
+            {
+              "key": "pierce",
+              "value": 1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx40ef0m",
+          "kind": "tech",
+          "name": "供弹 · 弹链扩容",
+          "kicker": "STAGE I",
+          "desc": "加长弹链，提高弹夹容量。",
+          "parents": [
+            "wroot:5"
+          ],
+          "x": 780,
+          "y": 320,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "mag",
+              "value": 0.1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx40etw2",
+          "kind": "tech",
+          "name": "稳定 · 重型枪架",
+          "kicker": "STAGE ?",
+          "desc": "重型枪架显著降低后坐力。",
+          "parents": [
+            "wroot:5"
+          ],
+          "x": 460,
+          "y": 320,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "recoil",
+              "value": 0.1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx40g92l",
+          "kind": "tech",
+          "name": "循环 · 高速供弹",
+          "kicker": "STAGE I",
+          "desc": "提高供弹机转速，提升射速。",
+          "parents": [
+            "kinetic_nmx40etw2"
+          ],
+          "x": 460,
+          "y": 480,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "rate",
+              "value": 0.06,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx40i1t9",
+          "kind": "tech",
+          "name": "维护 · 快换枪管",
+          "kicker": "STAGE ?",
+          "desc": "缩短枪管更换与换弹时间。",
+          "parents": [
+            "kinetic_nmx40g92l"
+          ],
+          "x": 460,
+          "y": 800,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "reload",
+              "value": 0.08,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx40ic4g",
+          "kind": "tech",
+          "name": "弹药 · 重型弹头",
+          "kicker": "STAGE ?",
+          "desc": "重型弹头提高单发伤害。",
+          "parents": [
+            "kinetic_nmx40i1t9"
+          ],
+          "x": 460,
+          "y": 960,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "dmg",
+              "value": 0.06,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx40iyfg",
+          "kind": "tech",
+          "name": "供弹 · 双弹链",
+          "kicker": "STAGE III",
+          "desc": "增加可携带的备用弹夹数量。",
+          "parents": [
+            "kinetic_nmx40ic4g"
+          ],
+          "x": 460,
+          "y": 1120,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "spare",
+              "value": 1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx40j82a",
+          "kind": "tech",
+          "name": "穿透 · 压制穿透",
+          "kicker": "STAGE ?",
+          "desc": "压制弹可额外穿透一个目标。",
+          "parents": [
+            "kinetic_nmx40ic4g"
+          ],
+          "x": 760,
+          "y": 1120,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "pierce",
+              "value": 1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "kinetic_nmx40jhbb",
+          "kind": "tech",
+          "name": "专精 · 压制专精",
+          "kicker": "STAGE ?",
+          "desc": "重机枪专属调校，同时提高伤害与射速。",
+          "parents": [
+            "kinetic_nmx40iyfg"
+          ],
+          "x": 460,
+          "y": 1340,
+          "initial": false,
+          "color": "#e8e8e8",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "dmg",
+              "value": 0.08,
+              "custom": false
+            },
+            {
+              "key": "rate",
+              "value": 0.05,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        }
+      ],
+      "todoCount": 0
+    },
+    {
+      "id": "voltaic",
+      "name": "电学",
+      "kind": "weapon",
+      "color": "#b28cff",
+      "masteryId": "voltaic",
+      "xpMul": 1.1,
+      "maxLevel": 20,
+      "description": "电学武器科技树",
+      "nodes": [
+        {
+          "id": "wclass:voltaic",
+          "kind": "origin",
+          "name": "电学系",
+          "kicker": "CLASS ORIGIN",
+          "desc": "五类武器科技分支原点",
+          "parents": [],
+          "x": 0,
+          "y": 20,
+          "initial": true,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "wroot:4",
+          "kind": "weapon",
+          "name": "电弧枪",
+          "kicker": "WEAPON BRANCH",
+          "desc": "已激活 · 可在制造台制造\n改为初始只有两个插槽",
+          "parents": [
+            "wclass:voltaic"
+          ],
+          "x": 0,
+          "y": 154,
+          "initial": true,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": 4,
+          "branchId": "",
+          "chipSlots": 2
+        },
+        {
+          "id": "voltaic_nmx40lt2e",
+          "kind": "tech",
+          "name": "导线 · 超导线圈",
+          "kicker": "STAGE I",
+          "desc": "降低电弧传输损耗，提高伤害。",
+          "parents": [
+            "wroot:4"
+          ],
+          "x": 0,
+          "y": 340,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "dmg",
+              "value": 0.05,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "voltaic_nmx40m18v",
+          "kind": "tech",
+          "name": "循环 · 快速充能",
+          "kicker": "STAGE I",
+          "desc": "缩短电容充能间隔，提高射速。",
+          "parents": [
+            "wroot:4"
+          ],
+          "x": -240,
+          "y": 340,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "rate",
+              "value": 0.06,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "voltaic_nmx40mdgv",
+          "kind": "tech",
+          "name": "并联 · 双路电容",
+          "kicker": "STAGE I",
+          "desc": "双路放电可多连锁一个目标。",
+          "parents": [
+            "voltaic_nmx40lt2e",
+            "voltaic_nmx40m18v"
+          ],
+          "x": 0,
+          "y": 560,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "chain",
+              "value": 1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "voltaic_nmx40mtrm",
+          "kind": "tech",
+          "name": "传导 · 电弧聚焦",
+          "kicker": "STAGE II",
+          "desc": "聚焦电弧能量，提高伤害。",
+          "parents": [
+            "voltaic_nmx40mdgv"
+          ],
+          "x": 0,
+          "y": 720,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "dmg",
+              "value": 0.06,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "voltaic_nmx40nr77",
+          "kind": "tech",
+          "name": "稳定 · 绝缘握把",
+          "kicker": "STAGE II",
+          "desc": "绝缘握把降低放电后坐力。",
+          "parents": [
+            "wroot:4"
+          ],
+          "x": -240,
+          "y": 720,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "recoil",
+              "value": 0.08,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "voltaic_nmx40o8y5",
+          "kind": "tech",
+          "name": "供弹 · 电容扩容",
+          "kicker": "STAGE II",
+          "desc": "增加电容储量，提高弹夹容量。",
+          "parents": [
+            "wroot:4"
+          ],
+          "x": 240,
+          "y": 720,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "mag",
+              "value": 0.1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "voltaic_nmx40p184",
+          "kind": "tech",
+          "name": "连锁 · 跃迁电弧",
+          "kicker": "STAGE II",
+          "desc": "电弧可额外连锁一个目标。",
+          "parents": [
+            "voltaic_nmx40mtrm",
+            "voltaic_nmx40nr77"
+          ],
+          "x": 0,
+          "y": 900,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "chain",
+              "value": 1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "voltaic_nmx40pej0",
+          "kind": "tech",
+          "name": "传导 · 高压击穿",
+          "kicker": "STAGE III",
+          "desc": "提高放电电压，增加伤害。",
+          "parents": [
+            "voltaic_nmx40p184"
+          ],
+          "x": 0,
+          "y": 1080,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "dmg",
+              "value": 0.06,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "voltaic_nmx40pxwd",
+          "kind": "tech",
+          "name": "维护 · 快速放电",
+          "kicker": "STAGE III",
+          "desc": "优化电容泄放流程，缩短换弹时间。",
+          "parents": [
+            "voltaic_nmx40p184"
+          ],
+          "x": -240,
+          "y": 1080,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "reload",
+              "value": 0.08,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "voltaic_nmx40q775",
+          "kind": "tech",
+          "name": "循环 · 脉冲充能",
+          "kicker": "STAGE III",
+          "desc": "脉冲式充能提高射速。",
+          "parents": [
+            "voltaic_nmx40o8y5",
+            "voltaic_nmx40p184"
+          ],
+          "x": 240,
+          "y": 1080,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "rate",
+              "value": 0.06,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "voltaic_nmx40qgce",
+          "kind": "tech",
+          "name": "连锁 · 链式反应",
+          "kicker": "STAGE III",
+          "desc": "再增加一个电弧连锁目标。",
+          "parents": [
+            "voltaic_nmx40pej0"
+          ],
+          "x": 0,
+          "y": 1260,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "chain",
+              "value": 1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "voltaic_nmx40qq68",
+          "kind": "tech",
+          "name": "专精 · 电弧专精",
+          "kicker": "STAGE IV",
+          "desc": "电弧枪专属调校，同时提高伤害与连锁。",
+          "parents": [
+            "voltaic_nmx40qgce"
+          ],
+          "x": 0,
+          "y": 1440,
+          "initial": false,
+          "color": "#b28cff",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [
+            {
+              "key": "dmg",
+              "value": 0.08,
+              "custom": false
+            },
+            {
+              "key": "chain",
+              "value": 1,
+              "custom": false
+            }
+          ],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        }
+      ],
+      "todoCount": 0
+    },
+    {
+      "id": "body",
+      "name": "躯体",
+      "kind": "body",
+      "color": "#f0b04c",
+      "masteryId": "body",
+      "xpMul": 1,
+      "maxLevel": 30,
+      "description": "躯体打印机科技树",
+      "nodes": [
+        {
+          "id": "body:root",
+          "kind": "origin",
+          "name": "躯体",
+          "kicker": "BODY ORIGIN",
+          "desc": "生体打印协议原点",
+          "parents": [],
+          "x": 0,
+          "y": 20,
+          "initial": true,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 0,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": "",
+          "weaponId": null,
+          "branchId": ""
+        },
+        {
+          "id": "body_nmx439jt1",
+          "kind": "tech",
+          "name": "先锋盾",
+          "kicker": "STAGE I",
+          "desc": "解锁先锋盾，插槽初始为0",
+          "parents": [
+            "body:root"
+          ],
+          "x": 480,
+          "y": 220,
+          "initial": true,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43a52b",
+          "kind": "tech",
+          "name": "血量上限+",
+          "kicker": "STAGE I",
+          "desc": "",
+          "parents": [
+            "body_nmx439jt1"
+          ],
+          "x": -240,
+          "y": 380,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43ahm8",
+          "kind": "tech",
+          "name": "耐力+",
+          "kicker": "STAGE I",
+          "desc": "",
+          "parents": [
+            "body_nmx439jt1"
+          ],
+          "x": 0,
+          "y": 380,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "耐力指的是耐力上限和耐力恢复速度",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43b9ee",
+          "kind": "tech",
+          "name": "移动速度+",
+          "kicker": "STAGE I",
+          "desc": "",
+          "parents": [
+            "body_nmx439jt1"
+          ],
+          "x": 240,
+          "y": 380,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43bhlc",
+          "kind": "tech",
+          "name": "先锋盾上限+",
+          "kicker": "STAGE I",
+          "desc": "",
+          "parents": [
+            "body_nmx439jt1"
+          ],
+          "x": 480,
+          "y": 380,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43c0g8",
+          "kind": "tech",
+          "name": "血量恢复速度+",
+          "kicker": "STAGE I",
+          "desc": "",
+          "parents": [
+            "body_nmx43a52b"
+          ],
+          "x": -240,
+          "y": 540,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43c595",
+          "kind": "tech",
+          "name": "血量恢复消耗-",
+          "kicker": "STAGE I",
+          "desc": "",
+          "parents": [
+            "body_nmx43a52b"
+          ],
+          "x": -480,
+          "y": 540,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43cm60",
+          "kind": "tech",
+          "name": "背包容量+",
+          "kicker": "STAGE I",
+          "desc": "",
+          "parents": [
+            "body_nmx43ahm8"
+          ],
+          "x": 0,
+          "y": 540,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43cuk8",
+          "kind": "tech",
+          "name": "搜刮速度+",
+          "kicker": "STAGE I",
+          "desc": "",
+          "parents": [
+            "body_nmx43ahm8"
+          ],
+          "x": 240,
+          "y": 540,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43d4wp",
+          "kind": "tech",
+          "name": "先锋盾恢复速度+",
+          "kicker": "STAGE I",
+          "desc": "",
+          "parents": [
+            "body_nmx43bhlc"
+          ],
+          "x": 480,
+          "y": 540,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43da7j",
+          "kind": "tech",
+          "name": "先锋盾免伤+",
+          "kicker": "STAGE I",
+          "desc": "",
+          "parents": [
+            "body_nmx43bhlc"
+          ],
+          "x": 720,
+          "y": 540,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43dpnn",
+          "kind": "tech",
+          "name": "道具冷却",
+          "kicker": "STAGE I",
+          "desc": "",
+          "parents": [
+            "body_nmx43c0g8"
+          ],
+          "x": -240,
+          "y": 700,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43e0nh",
+          "kind": "tech",
+          "name": "背包容量+",
+          "kicker": "STAGE I",
+          "desc": "",
+          "parents": [
+            "body_nmx43cm60"
+          ],
+          "x": 0,
+          "y": 700,
+          "initial": true,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43ei8i",
+          "kind": "tech",
+          "name": "分解速度+",
+          "kicker": "STAGE I",
+          "desc": "",
+          "parents": [
+            "body_nmx43cuk8"
+          ],
+          "x": 240,
+          "y": 700,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43fufd",
+          "kind": "tech",
+          "name": "血量恢复速度+",
+          "kicker": "STAGE II",
+          "desc": "",
+          "parents": [
+            "body_nmx43dpnn"
+          ],
+          "x": -240,
+          "y": 860,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43gh5i",
+          "kind": "tech",
+          "name": "耐力+",
+          "kicker": "STAGE II",
+          "desc": "",
+          "parents": [
+            "body_nmx43e0nh"
+          ],
+          "x": 0,
+          "y": 860,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43gqcn",
+          "kind": "tech",
+          "name": "道具冷却",
+          "kicker": "STAGE II",
+          "desc": "",
+          "parents": [
+            "body:root"
+          ],
+          "x": -480,
+          "y": 860,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43h5m1",
+          "kind": "tech",
+          "name": "先锋盾恢复速度+",
+          "kicker": "STAGE II",
+          "desc": "",
+          "parents": [
+            "body_nmx43d4wp",
+            "body_nmx43da7j"
+          ],
+          "x": 480,
+          "y": 860,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43hl4n",
+          "kind": "tech",
+          "name": "先锋盾插槽+1",
+          "kicker": "STAGE II",
+          "desc": "",
+          "parents": [
+            "body:root"
+          ],
+          "x": 720,
+          "y": 860,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43i82q",
+          "kind": "tech",
+          "name": "换弹速度+",
+          "kicker": "STAGE II",
+          "desc": "",
+          "parents": [
+            "body_nmx43gh5i"
+          ],
+          "x": 0,
+          "y": 1020,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43ifon",
+          "kind": "tech",
+          "name": "移动速度+",
+          "kicker": "STAGE II",
+          "desc": "",
+          "parents": [
+            "body_nmx43fufd",
+            "body_nmx43gqcn"
+          ],
+          "x": -240,
+          "y": 1020,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43jyww",
+          "kind": "tech",
+          "name": "外骨骼",
+          "kicker": "STAGE III",
+          "desc": "解锁外骨骼，初始插槽为1",
+          "parents": [
+            "body_nmx43ifon",
+            "body_nmx43kqjr"
+          ],
+          "x": 480,
+          "y": 1220,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43kqjr",
+          "kind": "tech",
+          "name": "背包容量+",
+          "kicker": "STAGE II",
+          "desc": "",
+          "parents": [
+            "body_nmx43h5m1"
+          ],
+          "x": 480,
+          "y": 1020,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43lglj",
+          "kind": "tech",
+          "name": "血量上限+",
+          "kicker": "STAGE III",
+          "desc": "",
+          "parents": [
+            "body:root"
+          ],
+          "x": -480,
+          "y": 1220,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43ltzb",
+          "kind": "tech",
+          "name": "移动速度+",
+          "kicker": "STAGE III",
+          "desc": "",
+          "parents": [
+            "body:root"
+          ],
+          "x": -240,
+          "y": 1220,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43mb39",
+          "kind": "tech",
+          "name": "背包容量+",
+          "kicker": "STAGE III",
+          "desc": "",
+          "parents": [
+            "body:root"
+          ],
+          "x": 0,
+          "y": 1220,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43mwy2",
+          "kind": "tech",
+          "name": "外骨骼免伤+",
+          "kicker": "STAGE III",
+          "desc": "",
+          "parents": [
+            "body_nmx43jyww"
+          ],
+          "x": 240,
+          "y": 1380,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43n2x7",
+          "kind": "tech",
+          "name": "外骨骼上限+",
+          "kicker": "STAGE III",
+          "desc": "",
+          "parents": [
+            "body_nmx43jyww"
+          ],
+          "x": 480,
+          "y": 1380,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43ne9i",
+          "kind": "tech",
+          "name": "外骨骼插槽+1",
+          "kicker": "STAGE IV",
+          "desc": "",
+          "parents": [
+            "body_nmx43mwy2"
+          ],
+          "x": 240,
+          "y": 1540,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43nsx4",
+          "kind": "tech",
+          "name": "搜刮速度+",
+          "kicker": "STAGE IV",
+          "desc": "",
+          "parents": [
+            "body_nmx43mb39"
+          ],
+          "x": 0,
+          "y": 1540,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43o2zx",
+          "kind": "tech",
+          "name": "耐力+",
+          "kicker": "STAGE III",
+          "desc": "",
+          "parents": [
+            "body_nmx43lglj"
+          ],
+          "x": -480,
+          "y": 1380,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43o82z",
+          "kind": "tech",
+          "name": "背包容量+",
+          "kicker": "STAGE III",
+          "desc": "",
+          "parents": [
+            "body_nmx43ltzb"
+          ],
+          "x": -240,
+          "y": 1380,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        },
+        {
+          "id": "body_nmx43of63",
+          "kind": "tech",
+          "name": "道具冷却-",
+          "kicker": "STAGE IV",
+          "desc": "",
+          "parents": [
+            "body_nmx43o2zx",
+            "body_nmx43o82z"
+          ],
+          "x": -240,
+          "y": 1540,
+          "initial": false,
+          "color": "#f0b04c",
+          "reqLevel": 0,
+          "stage": 1,
+          "maxStage": 4,
+          "cost": {
+            "data": 0,
+            "elements": {}
+          },
+          "effects": [],
+          "implOverride": "",
+          "implNote": "",
+          "aiHint": ""
+        }
+      ],
+      "todoCount": 33
+    }
+  ],
+  "updatedAt": 1796093510991,
+  "exportedAt": "2026-12-01T02:52:05.489Z",
+  "implementation": {
+    "catalogVersion": 1,
+    "runtimePolicy": "hide-unimplemented",
+    "effectCatalog": [
+      {
+        "key": "dmg",
+        "label": "伤害",
+        "unit": "pct",
+        "scope": "weapon",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "weaponMods"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "fire"
+          }
+        ],
+        "note": "按百分比增加武器单发/单层伤害。"
+      },
+      {
+        "key": "rate",
+        "label": "射速",
+        "unit": "pct",
+        "scope": "weapon",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "weaponMods"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "fire"
+          }
+        ],
+        "note": "降低射击间隔，最终射速受 clamp 限制。"
+      },
+      {
+        "key": "reload",
+        "label": "换弹速度",
+        "unit": "pct",
+        "scope": "both",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "weaponMods"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "startReload"
+          },
+          {
+            "file": "js/store.js",
+            "fn": "reloadMul"
+          }
+        ],
+        "note": "缩短换弹时间；武器科技与躯体科技都会汇入换弹倍率。"
+      },
+      {
+        "key": "coneRange",
+        "label": "声域范围",
+        "unit": "pct",
+        "scope": "weapon",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "weaponMods"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "fireCone"
+          }
+        ],
+        "note": "增加声学扇形冲击波距离。"
+      },
+      {
+        "key": "bounce",
+        "label": "激光反射",
+        "unit": "count",
+        "scope": "weapon",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "weaponMods"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "fireLaser"
+          }
+        ],
+        "note": "增加光学激光墙面反射次数。"
+      },
+      {
+        "key": "zoneR",
+        "label": "燃烧区半径",
+        "unit": "pct",
+        "scope": "weapon",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "weaponMods"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "spawnZone"
+          }
+        ],
+        "note": "增加热学燃烧区域半径。"
+      },
+      {
+        "key": "pierce",
+        "label": "穿透目标",
+        "unit": "count",
+        "scope": "weapon",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "weaponMods"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "hitBullet"
+          }
+        ],
+        "note": "力学子弹额外穿透目标数量。"
+      },
+      {
+        "key": "chain",
+        "label": "电弧连锁",
+        "unit": "count",
+        "scope": "weapon",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "weaponMods"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "voltaicChain"
+          }
+        ],
+        "note": "电学电弧额外连锁目标数量。"
+      },
+      {
+        "key": "mag",
+        "label": "弹夹容量",
+        "unit": "pct",
+        "scope": "weapon",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "weaponMag"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "finishReload"
+          }
+        ],
+        "note": "提高弹夹容量，初始弹夹与换弹后满夹都会使用新容量。"
+      },
+      {
+        "key": "spare",
+        "label": "备弹夹上限",
+        "unit": "int",
+        "scope": "weapon",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "weaponMaxSpare"
+          },
+          {
+            "file": "js/inventory.js",
+            "fn": "tryCraft"
+          }
+        ],
+        "note": "增加武器可携带的备用弹夹上限。"
+      },
+      {
+        "key": "hp",
+        "label": "生命上限",
+        "unit": "flat",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyEffect"
+          },
+          {
+            "file": "js/store.js",
+            "fn": "maxHp"
+          }
+        ],
+        "note": "增加玩家最大生命。"
+      },
+      {
+        "key": "shield",
+        "label": "护盾上限",
+        "unit": "flat",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyEffect"
+          },
+          {
+            "file": "js/store.js",
+            "fn": "maxShield"
+          }
+        ],
+        "note": "增加玩家最大护盾。"
+      },
+      {
+        "key": "dr",
+        "label": "伤害抗性",
+        "unit": "pct",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyDamageMul"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "damagePlayer"
+          }
+        ],
+        "note": "按百分比减少玩家受到的伤害。"
+      },
+      {
+        "key": "shieldRegen",
+        "label": "护盾恢复速度",
+        "unit": "pct",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyShieldRegenMul"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "update"
+          }
+        ],
+        "note": "提高脱战后护盾恢复速度。"
+      },
+      {
+        "key": "shieldDelay",
+        "label": "护盾恢复延迟",
+        "unit": "sec",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyShieldDelay"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "damagePlayer"
+          }
+        ],
+        "note": "负数表示缩短破盾后的恢复等待时间。"
+      },
+      {
+        "key": "recoil",
+        "label": "后坐力",
+        "unit": "pct",
+        "scope": "both",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyRecoilMul"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "fire"
+          }
+        ],
+        "note": "降低玩家射击后坐力。"
+      },
+      {
+        "key": "stamMax",
+        "label": "耐力上限",
+        "unit": "flat",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyStamMax"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "beginMission"
+          }
+        ],
+        "note": "增加玩家最大耐力。"
+      },
+      {
+        "key": "stamRegen",
+        "label": "耐力恢复",
+        "unit": "pct",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyStamRegenMul"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "update"
+          }
+        ],
+        "note": "提高耐力自然恢复速度。"
+      },
+      {
+        "key": "move",
+        "label": "移动速度",
+        "unit": "pct",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyMoveMul"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "update"
+          }
+        ],
+        "note": "提高玩家行走 / 奔跑速度。"
+      },
+      {
+        "key": "invRow",
+        "label": "背包行数",
+        "unit": "int",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyInvRows"
+          },
+          {
+            "file": "js/store.js",
+            "fn": "invRows"
+          }
+        ],
+        "note": "增加背包行数。"
+      },
+      {
+        "key": "dismantle",
+        "label": "分解数据",
+        "unit": "pct",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyDismantleMul"
+          },
+          {
+            "file": "js/store.js",
+            "fn": "stashDismantle"
+          },
+          {
+            "file": "js/inventory.js",
+            "fn": "complete"
+          }
+        ],
+        "note": "提高分解物品获得的数据。"
+      },
+      {
+        "key": "gadgetCd",
+        "label": "道具冷却缩减",
+        "unit": "pct",
+        "scope": "body",
+        "implemented": true,
+        "codeRefs": [
+          {
+            "file": "js/mastery.js",
+            "fn": "bodyGadgetCdMul"
+          },
+          {
+            "file": "js/game.js",
+            "fn": "useGadget"
+          }
+        ],
+        "note": "按百分比缩短战术道具冷却。"
+      }
+    ],
+    "codeAnchors": {
+      "dmg": {
+        "label": "伤害",
+        "scope": "weapon",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "weaponMods",
+          "fire"
+        ],
+        "note": "按百分比增加武器单发/单层伤害。"
+      },
+      "rate": {
+        "label": "射速",
+        "scope": "weapon",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "weaponMods",
+          "fire"
+        ],
+        "note": "降低射击间隔，最终射速受 clamp 限制。"
+      },
+      "reload": {
+        "label": "换弹速度",
+        "scope": "both",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js",
+          "js/store.js"
+        ],
+        "functions": [
+          "weaponMods",
+          "startReload",
+          "reloadMul"
+        ],
+        "note": "缩短换弹时间；武器科技与躯体科技都会汇入换弹倍率。"
+      },
+      "coneRange": {
+        "label": "声域范围",
+        "scope": "weapon",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "weaponMods",
+          "fireCone"
+        ],
+        "note": "增加声学扇形冲击波距离。"
+      },
+      "bounce": {
+        "label": "激光反射",
+        "scope": "weapon",
+        "unit": "count",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "weaponMods",
+          "fireLaser"
+        ],
+        "note": "增加光学激光墙面反射次数。"
+      },
+      "zoneR": {
+        "label": "燃烧区半径",
+        "scope": "weapon",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "weaponMods",
+          "spawnZone"
+        ],
+        "note": "增加热学燃烧区域半径。"
+      },
+      "pierce": {
+        "label": "穿透目标",
+        "scope": "weapon",
+        "unit": "count",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "weaponMods",
+          "hitBullet"
+        ],
+        "note": "力学子弹额外穿透目标数量。"
+      },
+      "chain": {
+        "label": "电弧连锁",
+        "scope": "weapon",
+        "unit": "count",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "weaponMods",
+          "voltaicChain"
+        ],
+        "note": "电学电弧额外连锁目标数量。"
+      },
+      "mag": {
+        "label": "弹夹容量",
+        "scope": "weapon",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "weaponMag",
+          "finishReload"
+        ],
+        "note": "提高弹夹容量，初始弹夹与换弹后满夹都会使用新容量。"
+      },
+      "spare": {
+        "label": "备弹夹上限",
+        "scope": "weapon",
+        "unit": "int",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/inventory.js"
+        ],
+        "functions": [
+          "weaponMaxSpare",
+          "tryCraft"
+        ],
+        "note": "增加武器可携带的备用弹夹上限。"
+      },
+      "hp": {
+        "label": "生命上限",
+        "scope": "body",
+        "unit": "flat",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/store.js"
+        ],
+        "functions": [
+          "bodyEffect",
+          "maxHp"
+        ],
+        "note": "增加玩家最大生命。"
+      },
+      "shield": {
+        "label": "护盾上限",
+        "scope": "body",
+        "unit": "flat",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/store.js"
+        ],
+        "functions": [
+          "bodyEffect",
+          "maxShield"
+        ],
+        "note": "增加玩家最大护盾。"
+      },
+      "dr": {
+        "label": "伤害抗性",
+        "scope": "body",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "bodyDamageMul",
+          "damagePlayer"
+        ],
+        "note": "按百分比减少玩家受到的伤害。"
+      },
+      "shieldRegen": {
+        "label": "护盾恢复速度",
+        "scope": "body",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "bodyShieldRegenMul",
+          "update"
+        ],
+        "note": "提高脱战后护盾恢复速度。"
+      },
+      "shieldDelay": {
+        "label": "护盾恢复延迟",
+        "scope": "body",
+        "unit": "sec",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "bodyShieldDelay",
+          "damagePlayer"
+        ],
+        "note": "负数表示缩短破盾后的恢复等待时间。"
+      },
+      "recoil": {
+        "label": "后坐力",
+        "scope": "both",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "bodyRecoilMul",
+          "fire"
+        ],
+        "note": "降低玩家射击后坐力。"
+      },
+      "stamMax": {
+        "label": "耐力上限",
+        "scope": "body",
+        "unit": "flat",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "bodyStamMax",
+          "beginMission"
+        ],
+        "note": "增加玩家最大耐力。"
+      },
+      "stamRegen": {
+        "label": "耐力恢复",
+        "scope": "body",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "bodyStamRegenMul",
+          "update"
+        ],
+        "note": "提高耐力自然恢复速度。"
+      },
+      "move": {
+        "label": "移动速度",
+        "scope": "body",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "bodyMoveMul",
+          "update"
+        ],
+        "note": "提高玩家行走 / 奔跑速度。"
+      },
+      "invRow": {
+        "label": "背包行数",
+        "scope": "body",
+        "unit": "int",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/store.js"
+        ],
+        "functions": [
+          "bodyInvRows",
+          "invRows"
+        ],
+        "note": "增加背包行数。"
+      },
+      "dismantle": {
+        "label": "分解数据",
+        "scope": "body",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/inventory.js"
+        ],
+        "functions": [
+          "bodyDismantleMul",
+          "stashDismantle",
+          "complete"
+        ],
+        "note": "提高分解物品获得的数据。"
+      },
+      "gadgetCd": {
+        "label": "道具冷却缩减",
+        "scope": "body",
+        "unit": "pct",
+        "implemented": true,
+        "files": [
+          "js/mastery.js",
+          "js/game.js"
+        ],
+        "functions": [
+          "bodyGadgetCdMul",
+          "useGadget"
+        ],
+        "note": "按百分比缩短战术道具冷却。"
+      }
+    },
+    "summary": {
+      "trees": 6,
+      "nodes": 90,
+      "done": 57,
+      "partial": 0,
+      "todo": 33,
+      "tasks": 33
+    },
+    "instructions": [
+      "优先阅读 implementation.tasks；每个 task 已包含树、节点、父节点、效果键、数值、建议文件 / 函数、搜索键与 rg 搜索命令。",
+      "若为未知效果键，先在 js/techcatalog.js 注册，再在 js/mastery.js 的 weaponMods / bodyEffect 或对应游戏系统读取。",
+      "实现后重新导入该 JSON，节点应自动通过效果目录判定为已实现。",
+      "游戏侧按 runtimePolicy 隐藏未实现节点，避免玩家花费资源后无效。"
+    ],
+    "tasks": [
+      {
+        "taskId": "body/body_nmx439jt1",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx439jt1",
+        "nodeName": "先锋盾",
+        "nodePath": [
+          "躯体",
+          "先锋盾"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body:root"
+        ],
+        "parentNames": [
+          "躯体"
+        ],
+        "parentId": "body:root",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx439jt1",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx439jt1\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43a52b",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43a52b",
+        "nodeName": "血量上限+",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "血量上限+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx439jt1"
+        ],
+        "parentNames": [
+          "先锋盾"
+        ],
+        "parentId": "body_nmx439jt1",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43a52b",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43a52b\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43ahm8",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43ahm8",
+        "nodeName": "耐力+",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "耐力+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "耐力指的是耐力上限和耐力恢复速度",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx439jt1"
+        ],
+        "parentNames": [
+          "先锋盾"
+        ],
+        "parentId": "body_nmx439jt1",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43ahm8",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43ahm8\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43b9ee",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43b9ee",
+        "nodeName": "移动速度+",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "移动速度+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx439jt1"
+        ],
+        "parentNames": [
+          "先锋盾"
+        ],
+        "parentId": "body_nmx439jt1",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43b9ee",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43b9ee\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43bhlc",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43bhlc",
+        "nodeName": "先锋盾上限+",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "先锋盾上限+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx439jt1"
+        ],
+        "parentNames": [
+          "先锋盾"
+        ],
+        "parentId": "body_nmx439jt1",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43bhlc",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43bhlc\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43c0g8",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43c0g8",
+        "nodeName": "血量恢复速度+",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "血量上限+",
+          "血量恢复速度+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43a52b"
+        ],
+        "parentNames": [
+          "血量上限+"
+        ],
+        "parentId": "body_nmx43a52b",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43c0g8",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43c0g8\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43c595",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43c595",
+        "nodeName": "血量恢复消耗-",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "血量上限+",
+          "血量恢复消耗-"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43a52b"
+        ],
+        "parentNames": [
+          "血量上限+"
+        ],
+        "parentId": "body_nmx43a52b",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43c595",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43c595\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43cm60",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43cm60",
+        "nodeName": "背包容量+",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "耐力+",
+          "背包容量+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43ahm8"
+        ],
+        "parentNames": [
+          "耐力+"
+        ],
+        "parentId": "body_nmx43ahm8",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43cm60",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43cm60\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43cuk8",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43cuk8",
+        "nodeName": "搜刮速度+",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "耐力+",
+          "搜刮速度+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43ahm8"
+        ],
+        "parentNames": [
+          "耐力+"
+        ],
+        "parentId": "body_nmx43ahm8",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43cuk8",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43cuk8\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43d4wp",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43d4wp",
+        "nodeName": "先锋盾恢复速度+",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "先锋盾上限+",
+          "先锋盾恢复速度+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43bhlc"
+        ],
+        "parentNames": [
+          "先锋盾上限+"
+        ],
+        "parentId": "body_nmx43bhlc",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43d4wp",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43d4wp\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43da7j",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43da7j",
+        "nodeName": "先锋盾免伤+",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "先锋盾上限+",
+          "先锋盾免伤+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43bhlc"
+        ],
+        "parentNames": [
+          "先锋盾上限+"
+        ],
+        "parentId": "body_nmx43bhlc",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43da7j",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43da7j\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43dpnn",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43dpnn",
+        "nodeName": "道具冷却",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "血量上限+",
+          "血量恢复速度+",
+          "道具冷却"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43c0g8"
+        ],
+        "parentNames": [
+          "血量恢复速度+"
+        ],
+        "parentId": "body_nmx43c0g8",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43dpnn",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43dpnn\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43e0nh",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43e0nh",
+        "nodeName": "背包容量+",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "耐力+",
+          "背包容量+",
+          "背包容量+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43cm60"
+        ],
+        "parentNames": [
+          "背包容量+"
+        ],
+        "parentId": "body_nmx43cm60",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43e0nh",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43e0nh\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43ei8i",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43ei8i",
+        "nodeName": "分解速度+",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "耐力+",
+          "搜刮速度+",
+          "分解速度+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43cuk8"
+        ],
+        "parentNames": [
+          "搜刮速度+"
+        ],
+        "parentId": "body_nmx43cuk8",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43ei8i",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43ei8i\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43fufd",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43fufd",
+        "nodeName": "血量恢复速度+",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "血量上限+",
+          "血量恢复速度+",
+          "道具冷却",
+          "血量恢复速度+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43dpnn"
+        ],
+        "parentNames": [
+          "道具冷却"
+        ],
+        "parentId": "body_nmx43dpnn",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43fufd",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43fufd\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43gh5i",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43gh5i",
+        "nodeName": "耐力+",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "耐力+",
+          "背包容量+",
+          "背包容量+",
+          "耐力+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43e0nh"
+        ],
+        "parentNames": [
+          "背包容量+"
+        ],
+        "parentId": "body_nmx43e0nh",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43gh5i",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43gh5i\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43gqcn",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43gqcn",
+        "nodeName": "道具冷却",
+        "nodePath": [
+          "躯体",
+          "道具冷却"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body:root"
+        ],
+        "parentNames": [
+          "躯体"
+        ],
+        "parentId": "body:root",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43gqcn",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43gqcn\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43h5m1",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43h5m1",
+        "nodeName": "先锋盾恢复速度+",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "先锋盾上限+",
+          "先锋盾恢复速度+",
+          "先锋盾恢复速度+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43d4wp",
+          "body_nmx43da7j"
+        ],
+        "parentNames": [
+          "先锋盾恢复速度+",
+          "先锋盾免伤+"
+        ],
+        "parentId": "body_nmx43d4wp",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43h5m1",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43h5m1\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43hl4n",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43hl4n",
+        "nodeName": "先锋盾插槽+1",
+        "nodePath": [
+          "躯体",
+          "先锋盾插槽+1"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body:root"
+        ],
+        "parentNames": [
+          "躯体"
+        ],
+        "parentId": "body:root",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43hl4n",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43hl4n\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43i82q",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43i82q",
+        "nodeName": "换弹速度+",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "耐力+",
+          "背包容量+",
+          "背包容量+",
+          "耐力+",
+          "换弹速度+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43gh5i"
+        ],
+        "parentNames": [
+          "耐力+"
+        ],
+        "parentId": "body_nmx43gh5i",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43i82q",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43i82q\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43ifon",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43ifon",
+        "nodeName": "移动速度+",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "血量上限+",
+          "血量恢复速度+",
+          "道具冷却",
+          "血量恢复速度+",
+          "移动速度+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43fufd",
+          "body_nmx43gqcn"
+        ],
+        "parentNames": [
+          "血量恢复速度+",
+          "道具冷却"
+        ],
+        "parentId": "body_nmx43fufd",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43ifon",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43ifon\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43jyww",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43jyww",
+        "nodeName": "外骨骼",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "血量上限+",
+          "血量恢复速度+",
+          "道具冷却",
+          "血量恢复速度+",
+          "移动速度+",
+          "外骨骼"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43ifon",
+          "body_nmx43kqjr"
+        ],
+        "parentNames": [
+          "移动速度+",
+          "背包容量+"
+        ],
+        "parentId": "body_nmx43ifon",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43jyww",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43jyww\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43kqjr",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43kqjr",
+        "nodeName": "背包容量+",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "先锋盾上限+",
+          "先锋盾恢复速度+",
+          "先锋盾恢复速度+",
+          "背包容量+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43h5m1"
+        ],
+        "parentNames": [
+          "先锋盾恢复速度+"
+        ],
+        "parentId": "body_nmx43h5m1",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43kqjr",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43kqjr\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43lglj",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43lglj",
+        "nodeName": "血量上限+",
+        "nodePath": [
+          "躯体",
+          "血量上限+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body:root"
+        ],
+        "parentNames": [
+          "躯体"
+        ],
+        "parentId": "body:root",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43lglj",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43lglj\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43ltzb",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43ltzb",
+        "nodeName": "移动速度+",
+        "nodePath": [
+          "躯体",
+          "移动速度+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body:root"
+        ],
+        "parentNames": [
+          "躯体"
+        ],
+        "parentId": "body:root",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43ltzb",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43ltzb\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43mb39",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43mb39",
+        "nodeName": "背包容量+",
+        "nodePath": [
+          "躯体",
+          "背包容量+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body:root"
+        ],
+        "parentNames": [
+          "躯体"
+        ],
+        "parentId": "body:root",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43mb39",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43mb39\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43mwy2",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43mwy2",
+        "nodeName": "外骨骼免伤+",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "血量上限+",
+          "血量恢复速度+",
+          "道具冷却",
+          "血量恢复速度+",
+          "移动速度+",
+          "外骨骼",
+          "外骨骼免伤+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43jyww"
+        ],
+        "parentNames": [
+          "外骨骼"
+        ],
+        "parentId": "body_nmx43jyww",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43mwy2",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43mwy2\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43n2x7",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43n2x7",
+        "nodeName": "外骨骼上限+",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "血量上限+",
+          "血量恢复速度+",
+          "道具冷却",
+          "血量恢复速度+",
+          "移动速度+",
+          "外骨骼",
+          "外骨骼上限+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43jyww"
+        ],
+        "parentNames": [
+          "外骨骼"
+        ],
+        "parentId": "body_nmx43jyww",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43n2x7",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43n2x7\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43ne9i",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43ne9i",
+        "nodeName": "外骨骼插槽+1",
+        "nodePath": [
+          "躯体",
+          "先锋盾",
+          "血量上限+",
+          "血量恢复速度+",
+          "道具冷却",
+          "血量恢复速度+",
+          "移动速度+",
+          "外骨骼",
+          "外骨骼免伤+",
+          "外骨骼插槽+1"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43mwy2"
+        ],
+        "parentNames": [
+          "外骨骼免伤+"
+        ],
+        "parentId": "body_nmx43mwy2",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43ne9i",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43ne9i\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43nsx4",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43nsx4",
+        "nodeName": "搜刮速度+",
+        "nodePath": [
+          "躯体",
+          "背包容量+",
+          "搜刮速度+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43mb39"
+        ],
+        "parentNames": [
+          "背包容量+"
+        ],
+        "parentId": "body_nmx43mb39",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43nsx4",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43nsx4\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43o2zx",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43o2zx",
+        "nodeName": "耐力+",
+        "nodePath": [
+          "躯体",
+          "血量上限+",
+          "耐力+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43lglj"
+        ],
+        "parentNames": [
+          "血量上限+"
+        ],
+        "parentId": "body_nmx43lglj",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43o2zx",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43o2zx\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43o82z",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43o82z",
+        "nodeName": "背包容量+",
+        "nodePath": [
+          "躯体",
+          "移动速度+",
+          "背包容量+"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43ltzb"
+        ],
+        "parentNames": [
+          "移动速度+"
+        ],
+        "parentId": "body_nmx43ltzb",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43o82z",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43o82z\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      },
+      {
+        "taskId": "body/body_nmx43of63",
+        "treeId": "body",
+        "treeName": "躯体",
+        "treeKind": "body",
+        "nodeId": "body_nmx43of63",
+        "nodeName": "道具冷却-",
+        "nodePath": [
+          "躯体",
+          "血量上限+",
+          "耐力+",
+          "道具冷却-"
+        ],
+        "nodeKind": "tech",
+        "resolvedStatus": "todo",
+        "manualOverride": "auto",
+        "reason": "没有绑定效果",
+        "implNote": "",
+        "aiHint": "",
+        "parentIds": [
+          "body_nmx43o2zx",
+          "body_nmx43o82z"
+        ],
+        "parentNames": [
+          "耐力+",
+          "背包容量+"
+        ],
+        "parentId": "body_nmx43o2zx",
+        "reqLevel": 0,
+        "cost": {
+          "data": 0,
+          "elements": {}
+        },
+        "effects": [],
+        "unknownEffects": [],
+        "suggestedFiles": [
+          "js/mastery.js",
+          "js/store.js",
+          "js/game.js"
+        ],
+        "suggestedFunctions": [
+          "bodyEffect",
+          "maxHp",
+          "update"
+        ],
+        "searchKeys": [
+          "body_nmx43of63",
+          "body",
+          "bodyEffect",
+          "bodyDamageMul",
+          "maxHp",
+          "maxShield"
+        ],
+        "suggestedCommands": [
+          "rg -n \"body_nmx43of63\" dev_web3d/js",
+          "rg -n \"body\" dev_web3d/js",
+          "rg -n \"bodyEffect\" dev_web3d/js",
+          "rg -n \"bodyDamageMul\" dev_web3d/js",
+          "rg -n \"maxHp\" dev_web3d/js",
+          "rg -n \"maxShield\" dev_web3d/js"
+        ],
+        "acceptance": [
+          "按实现备注补全该节点缺失的代码与数值逻辑。",
+          "编辑器重新导入该 JSON 后，节点应自动显示为已实现。",
+          "未实现节点在游戏侧按 runtime.unimplemented = \"hide\" 隐藏，不消耗玩家资源。"
+        ]
+      }
+    ]
+  }
+}
