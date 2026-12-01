@@ -12,7 +12,7 @@ const QuestEditor = (function () {
   const KEY = 'eofata3d.questdesign.v1';
   const SCHEMA = 'eofata3d.questdesign';
   const VERSION = 1;
-  const REVISION = '20261201-quest1';
+  const REVISION = '20261201-quest2';
   const SNAP = 20;
   const NODE_W = 260;
   const NODE_H = 118;
@@ -128,11 +128,11 @@ const QuestEditor = (function () {
   }
 
   function sampleDesign() {
-    const dicaiAi = '在 js/comms.js 的 NPCS.dicai.tasks 中接入这条任务；按任务线顺序解锁，奖励通过现有任务领取逻辑发放。';
-    const lunziAi = '在 js/comms.js 的 NPCS.lunzi.tasks 中接入这条任务；按任务线顺序解锁，奖励通过现有任务领取逻辑发放。';
-    const daoyouAi = '在 js/comms.js 的 NPCS.daoyou.tasks 中接入这条任务；按任务线顺序解锁，奖励通过现有任务领取逻辑发放。';
-    const laobingAi = '在 js/comms.js 的 NPCS.laobing.tasks 中接入这条任务；按任务线顺序解锁，奖励通过现有任务领取逻辑发放。';
-    const ataAi = '在 js/comms.js 的 NPCS.ata.tasks 中接入这条任务；按任务线顺序解锁，奖励通过现有任务领取逻辑发放。';
+    const dicaiAi = '在 js/comms.js 的 NPCS.dicai.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。';
+    const lunziAi = '在 js/comms.js 的 NPCS.lunzi.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。';
+    const daoyouAi = '在 js/comms.js 的 NPCS.daoyou.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。';
+    const laobingAi = '在 js/comms.js 的 NPCS.laobing.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。';
+    const ataAi = '在 js/comms.js 的 NPCS.ata.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。';
     return {
       schema: SCHEMA,
       version: VERSION,
@@ -146,55 +146,55 @@ const QuestEditor = (function () {
           id: 'dicai',
           name: '地才',
           color: '#f0b04c',
-          description: '芯片发明家的固定任务线',
+          description: '芯片发明家的固定任务线 · 三条并列起始任务',
           nodes: [
-            makeNode('dicai_arm', '旧机械臂里的芯片', '从废弃机械臂的关节控制器里拆一枚还能读写的芯片，别把针脚掰断。', 420, [], 0, 20, dicaiAi + ' 任务目标：取回机械臂控制器里的芯片。'),
-            makeNode('dicai_core', '核心芯片取样', '带一枚完好的核心控制芯片回来，我要做稳定性测试。', 320, ['dicai_arm'], 0, 200, dicaiAi + ' 任务目标：取回核心控制芯片。'),
-            makeNode('dicai_chip', '芯片校准', '找三块同型号的校准芯片，烧坏的别拿来糊弄我。', 260, ['dicai_core'], 0, 380, dicaiAi + ' 任务目标：收集三块校准芯片。')
+            makeNode('dicai_arm', '旧机械臂里的芯片', '从废弃机械臂的关节控制器里拆一枚还能读写的芯片，别把针脚掰断。', 420, [], -320, 20, dicaiAi + ' 任务目标：取回机械臂控制器里的芯片。'),
+            makeNode('dicai_core', '核心芯片取样', '带一枚完好的核心控制芯片回来，我要做稳定性测试。', 320, [], 0, 20, dicaiAi + ' 任务目标：取回核心控制芯片。'),
+            makeNode('dicai_chip', '芯片校准', '找三块同型号的校准芯片，烧坏的别拿来糊弄我。', 260, [], 320, 20, dicaiAi + ' 任务目标：收集三块校准芯片。')
           ]
         },
         {
           id: 'lunzi',
           name: '轮子',
           color: '#6fd8ef',
-          description: '拾荒者的固定任务线',
+          description: '拾荒者的固定任务线 · 三条并列起始任务',
           nodes: [
-            makeNode('lunzi_route', '踩一条新路线', '替我在东区踩一条能绕开清剿队的小路，别走太宽的大街。', 240, [], 0, 20, lunziAi + ' 任务目标：完成路线踩点。'),
-            makeNode('lunzi_supply', '补给单', '把一箱压缩饼干和两罐净水带到联络台，路上别自己先吃了。', 180, ['lunzi_route'], 0, 200, lunziAi + ' 任务目标：交付补给。'),
-            makeNode('lunzi_probe', '失踪的探测器', '我的探测器丢在旧地铁口了，帮我捡回来，上面的划痕好认。', 360, ['lunzi_supply'], 0, 380, lunziAi + ' 任务目标：找回探测器。')
+            makeNode('lunzi_route', '踩一条新路线', '替我在东区踩一条能绕开清剿队的小路，别走太宽的大街。', 240, [], -320, 20, lunziAi + ' 任务目标：完成路线踩点。'),
+            makeNode('lunzi_supply', '补给单', '把一箱压缩饼干和两罐净水带到联络台，路上别自己先吃了。', 180, [], 0, 20, lunziAi + ' 任务目标：交付补给。'),
+            makeNode('lunzi_probe', '失踪的探测器', '我的探测器丢在旧地铁口了，帮我捡回来，上面的划痕好认。', 360, [], 320, 20, lunziAi + ' 任务目标：找回探测器。')
           ]
         },
         {
           id: 'daoyou',
           name: '导游',
           color: '#5ad46a',
-          description: '地图测绘员的固定任务线',
+          description: '地图测绘员的固定任务线 · 三条并列起始任务',
           nodes: [
-            makeNode('daoyou_map_edge', '边界测绘', '去西区断桥附近记录地形，把能走和不能走的边界标在地图上。', 220, [], 0, 20, daoyouAi + ' 任务目标：记录西区断桥附近的可通行边界。'),
-            makeNode('daoyou_beacon', '信标复核', '检查三座旧信标是否还亮着，坏掉的做记号，别自己拆。', 260, ['daoyou_map_edge'], 0, 200, daoyouAi + ' 任务目标：复核三座旧信标。'),
-            makeNode('daoyou_shortcut', '撤离捷径', '找一条从旧商场到撤离点的捷径，要求能背着货跑通。', 340, ['daoyou_beacon'], 0, 380, daoyouAi + ' 任务目标：找到并跑通一条撤离捷径。')
+            makeNode('daoyou_map_edge', '边界测绘', '去西区断桥附近记录地形，把能走和不能走的边界标在地图上。', 220, [], -320, 20, daoyouAi + ' 任务目标：记录西区断桥附近的可通行边界。'),
+            makeNode('daoyou_beacon', '信标复核', '检查三座旧信标是否还亮着，坏掉的做记号，别自己拆。', 260, [], 0, 20, daoyouAi + ' 任务目标：复核三座旧信标。'),
+            makeNode('daoyou_shortcut', '撤离捷径', '找一条从旧商场到撤离点的捷径，要求能背着货跑通。', 340, [], 320, 20, daoyouAi + ' 任务目标：找到并跑通一条撤离捷径。')
           ]
         },
         {
           id: 'laobing',
           name: '老兵',
           color: '#e2604f',
-          description: '退役教官的枪械与躯体训练任务线',
+          description: '退役教官的枪械与躯体训练任务线 · 三条并列起始任务',
           nodes: [
-            makeNode('laobing_rifle', '枪械保养', '把一支旧步枪拆到零件状态再装回去，少一个销钉都算不合格。', 300, [], 0, 20, laobingAi + ' 任务目标：完成步枪拆装与保养。'),
-            makeNode('laobing_body', '躯体耐力测试', '背着标准负重跑完训练路线，中途别把装备扔了。', 360, ['laobing_rifle'], 0, 200, laobingAi + ' 任务目标：完成负重耐力测试。'),
-            makeNode('laobing_drill', '实弹校准', '在靶场打出稳定弹着点，顺便记录这把枪的后坐力。', 420, ['laobing_body'], 0, 380, laobingAi + ' 任务目标：完成实弹校准并记录后坐力。')
+            makeNode('laobing_rifle', '枪械保养', '把一支旧步枪拆到零件状态再装回去，少一个销钉都算不合格。', 300, [], -320, 20, laobingAi + ' 任务目标：完成步枪拆装与保养。'),
+            makeNode('laobing_body', '躯体耐力测试', '背着标准负重跑完训练路线，中途别把装备扔了。', 360, [], 0, 20, laobingAi + ' 任务目标：完成负重耐力测试。'),
+            makeNode('laobing_drill', '实弹校准', '在靶场打出稳定弹着点，顺便记录这把枪的后坐力。', 420, [], 320, 20, laobingAi + ' 任务目标：完成实弹校准并记录后坐力。')
           ]
         },
         {
           id: 'ata',
           name: 'ATA',
           color: '#b491f0',
-          description: 'ATA 的主线任务线',
+          description: 'ATA 的主线任务线 · 三条并列起始任务',
           nodes: [
-            makeNode('ata_signal', '接入旧信号', '在废弃中继站接入 ATA 的旧信道，确认还能收到来自设施深处的广播。', 500, [], 0, 20, ataAi + ' 任务目标：接入旧信道并确认广播。'),
-            makeNode('ata_core', '取回设施数据', '进入旧设施取回一块数据核心，不要接入未知终端。', 650, ['ata_signal'], 0, 200, ataAi + ' 任务目标：取回设施数据核心。'),
-            makeNode('ata_truth', '继续深入', '沿着 ATA 标记的路线深入封锁区，确认信号源是否仍然存在。', 800, ['ata_core'], 0, 380, ataAi + ' 任务目标：深入封锁区确认信号源。')
+            makeNode('ata_signal', '接入旧信号', '在废弃中继站接入 ATA 的旧信道，确认还能收到来自设施深处的广播。', 500, [], -320, 20, ataAi + ' 任务目标：接入旧信道并确认广播。'),
+            makeNode('ata_core', '取回设施数据', '进入旧设施取回一块数据核心，不要接入未知终端。', 650, [], 0, 20, ataAi + ' 任务目标：取回设施数据核心。'),
+            makeNode('ata_truth', '继续深入', '沿着 ATA 标记的路线深入封锁区，确认信号源是否仍然存在。', 800, [], 320, 20, ataAi + ' 任务目标：深入封锁区确认信号源。')
           ]
         }
       ]
@@ -697,12 +697,6 @@ const QuestEditor = (function () {
       b.addEventListener('click', function () { switchLine(line.id); });
       el.lines.appendChild(b);
     });
-    const add = document.createElement('button');
-    add.type = 'button';
-    add.className = 'tt-tree-tab qe-add-line';
-    add.innerHTML = '＋ 任务线';
-    add.addEventListener('click', addLine);
-    el.lines.appendChild(add);
   }
 
   function toolDisabled(t) {
@@ -1134,39 +1128,13 @@ const QuestEditor = (function () {
   }
 
   /* ---------------- 编辑操作 ---------------- */
-  function addLine() {
-    remember();
-    const id = uid('line');
-    const line = {
-      id: id,
-      name: '新任务线',
-      color: COLORS[design.questlines.length % COLORS.length].value,
-      description: '',
-      nodes: []
-    };
-    line.nodes.push(makeNode(id + '_start', '新任务', '', 100, [], 0, 20, ''));
-    design.questlines.push(line);
-    lineId = id;
-    selection = { lineId: id, nodeId: line.nodes[0].id };
-    markDirty();
-    renderAll();
-    requestAnimationFrame(fitView);
-    toast('已新建任务线', 'good');
-  }
-
   function deleteLine() {
     const line = activeLine();
     if (!line) return;
+    if (design.questlines.length <= 1) { toast('至少保留一条任务线', 'warn'); return; }
     if (!confirm('删除任务线「' + line.name + '」及其所有节点？')) return;
     remember();
     design.questlines = design.questlines.filter(function (l) { return l.id !== line.id; });
-    if (!design.questlines.length) {
-      design.questlines.push({
-        id: uid('line'), name: '新任务线', color: COLORS[0].value,
-        description: '', nodes: [makeNode('', '新任务', '', 100, [], 0, 20, '')]
-      });
-      design.questlines[0].nodes[0].id = design.questlines[0].id + '_start';
-    }
     lineId = design.questlines[0].id;
     selection = { lineId: lineId, nodeId: null };
     markDirty();
@@ -1472,10 +1440,25 @@ const QuestEditor = (function () {
 
     let raw = null;
     let needSave = false;
+    let outdated = false;
     try { raw = localStorage.getItem(KEY); } catch (e) {}
     if (raw) {
-      try { design = normalizeDesign(JSON.parse(raw)); }
-      catch (e) { design = sampleDesign(); needSave = true; }
+      try {
+        const saved = JSON.parse(raw);
+        if (saved && saved.revision === REVISION) {
+          design = normalizeDesign(saved);
+        } else {
+          /* 设计稿修订版变化：载入最新示例，旧数据留在备份键里，避免静默丢失 */
+          try { localStorage.setItem(KEY + '.backup', raw); } catch (e) {}
+          design = sampleDesign();
+          needSave = true;
+          outdated = true;
+        }
+      } catch (e) {
+        design = sampleDesign();
+        needSave = true;
+        outdated = true;
+      }
     } else {
       design = sampleDesign();
     }
@@ -1538,6 +1521,7 @@ const QuestEditor = (function () {
 
     renderAll();
     if (!raw || needSave) saveNow();
+    if (outdated) toast('任务线设计稿已更新，旧数据已备份', 'good');
     requestAnimationFrame(function () {
       fitView();
       if (!viewByLine[lineId]) fitView();

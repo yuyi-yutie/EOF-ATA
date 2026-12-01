@@ -128,10 +128,22 @@
 }
 
 .qe-ai-editor textarea {
+  width: 100%;
   min-height: 170px;
+  padding: 6px 8px;
+  background: rgba(5, 7, 9, .72);
+  border: 1px solid var(--line);
+  color: var(--txt);
   font-family: var(--font);
+  font-size: 10.5px;
   line-height: 1.55;
+  outline: none;
+  resize: vertical;
 }
+
+.qe-ai-editor textarea:focus { border-color: var(--amber); }
+
+.qe-ai-editor textarea::placeholder { color: var(--dim2); }
 
 .qe-ai-note {
   margin: 6px 0 2px;
