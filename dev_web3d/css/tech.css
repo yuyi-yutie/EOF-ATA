@@ -197,6 +197,8 @@
   stroke: rgba(240,236,226,.13);
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
   transition: stroke .25s, opacity .25s;
 }
 .tech-link.unlocked { stroke: rgba(240,176,76,.42); }

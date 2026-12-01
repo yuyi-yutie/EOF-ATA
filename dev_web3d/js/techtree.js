@@ -14,6 +14,137 @@ const TechTree = (function () {
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 
+  function linkStateRank(state) {
+    if (state === 'available') return 0;
+    if (state === 'unlocked') return 1;
+    if (state === 'locked-cost') return 2;
+    if (state === 'locked-level') return 3;
+    return 4;
+  }
+
+  function verticalClear(x, y1, y2, nodes, ignoreId) {
+    const margin = 14;
+    for (let i = 0; i < nodes.length; i++) {
+      const item = nodes[i];
+      if (item.node.id === ignoreId) continue;
+      const top = item.y;
+      const bottom = item.y + item.h;
+      if (bottom <= y1 + 0.5 || top >= y2 - 0.5) continue;
+      const left = item.x - item.w * 0.5;
+      const right = item.x + item.w * 0.5;
+      if (x > left - margin && x < right + margin) return false;
+    }
+    return true;
+  }
+
+  function chooseTrunkX(parent, y1, y2, nodes) {
+    const candidates = [parent.x];
+    const centers = [];
+    for (let i = 0; i < nodes.length; i++) {
+      const item = nodes[i];
+      if (item.node.id === parent.node.id) continue;
+      const top = item.y;
+      const bottom = item.y + item.h;
+      if (bottom <= y1 + 0.5 || top >= y2 - 0.5) continue;
+      centers.push(item.x);
+      candidates.push(item.x - item.w * 0.5 - 14);
+      candidates.push(item.x + item.w * 0.5 + 14);
+      candidates.push(item.x);
+    }
+    centers.sort(function (a, b) { return a - b; });
+    for (let i = 1; i < centers.length; i++) candidates.push((centers[i - 1] + centers[i]) * 0.5);
+    const seen = {};
+    const uniq = [];
+    for (let i = 0; i < candidates.length; i++) {
+      const key = Math.round(candidates[i] * 10);
+      if (seen[key]) continue;
+      seen[key] = true;
+      uniq.push(candidates[i]);
+    }
+    uniq.sort(function (a, b) { return Math.abs(a - parent.x) - Math.abs(b - parent.x); });
+    for (let i = 0; i < uniq.length; i++) {
+      if (verticalClear(uniq[i], y1, y2, nodes, parent.node.id)) return uniq[i];
+    }
+    return parent.x;
+  }
+
+  /* 同一父节点同一排共用水平总线；父节点和子节点都只画一条垂直主干，
+     多个父节点汇入同一子节点时不会重复叠线。父节点主干会自动绕开节点。 */
+  function buildLinkPaths(links, nodes) {
+    const out = [];
+    const byParent = {};
+    links.forEach(function (l) {
+      const pid = l.parent.node.id;
+      (byParent[pid] || (byParent[pid] = [])).push(l);
+    });
+    const drops = {};
+    function addDrop(child, busY, state) {
+      let d = drops[child.node.id];
+      if (!d) {
+        d = drops[child.node.id] = { x: child.x, y: child.y, ys: [], state: state, rank: linkStateRank(state) };
+      }
+      d.ys.push(busY);
+      const r = linkStateRank(state);
+      if (r < d.rank) { d.rank = r; d.state = state; }
+    }
+    Object.keys(byParent).forEach(function (pid) {
+      const list = byParent[pid];
+      const parent = list[0].parent;
+      const y1 = parent.y + parent.h;
+      const rows = {};
+      list.forEach(function (l) {
+        const key = Math.round(l.child.y);
+        (rows[key] || (rows[key] = [])).push(l);
+      });
+      const rowList = [];
+      let maxBusY = y1;
+      let stemState = list[0].state;
+      let stemRank = linkStateRank(stemState);
+      Object.keys(rows).forEach(function (key) {
+        const group = rows[key];
+        const childY = group[0].child.y;
+        const busY = Math.min(childY - 6, Math.max(y1 + 18, childY - 20));
+        let state = group[0].state;
+        let rank = linkStateRank(state);
+        for (let i = 1; i < group.length; i++) {
+          const r = linkStateRank(group[i].state);
+          if (r < rank) { rank = r; state = group[i].state; }
+        }
+        if (busY > maxBusY) maxBusY = busY;
+        if (rank < stemRank) { stemRank = rank; stemState = state; }
+        rowList.push({ group: group, busY: busY, state: state });
+      });
+      const trunkX = chooseTrunkX(parent, y1, maxBusY, nodes);
+      if (maxBusY > y1 + 0.5) {
+        out.push({
+          d: trunkX === parent.x
+            ? 'M ' + parent.x + ' ' + y1 + ' V ' + maxBusY
+            : 'M ' + parent.x + ' ' + y1 + ' H ' + trunkX + ' V ' + maxBusY,
+          state: stemState
+        });
+      }
+      rowList.forEach(function (row) {
+        const group = row.group;
+        const xs = [trunkX];
+        group.forEach(function (l) { xs.push(l.child.x); });
+        const minX = Math.min.apply(null, xs);
+        const maxX = Math.max.apply(null, xs);
+        if (maxX - minX > 0.5) {
+          out.push({ d: 'M ' + minX + ' ' + row.busY + ' H ' + maxX, state: row.state });
+        }
+        group.forEach(function (l) { addDrop(l.child, row.busY, l.state); });
+      });
+    });
+    Object.keys(drops).forEach(function (cid) {
+      const d = drops[cid];
+      const startY = Math.min.apply(null, d.ys);
+      if (d.y > startY + 0.5) {
+        out.push({ d: 'M ' + d.x + ' ' + startY + ' V ' + d.y, state: d.state });
+      }
+    });
+    return out;
+  }
+
   function viewState(key) {
     if (!VIEWS[key]) VIEWS[key] = { x: 0, y: 0, s: 1, fitted: false, msg: '', bad: false, just: '' };
     return VIEWS[key];
@@ -35,6 +166,7 @@ const TechTree = (function () {
     const map = {};
     let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
     flat.forEach(function (n) {
+      if (!n || n.kind === 'origin') return;
       const root = !!n.root;
       const w = root ? ROOT_W : NODE_W;
       const h = root ? ROOT_H : NODE_H;
@@ -48,6 +180,7 @@ const TechTree = (function () {
       minY = Math.min(minY, y);
       maxY = Math.max(maxY, y + h);
     });
+    if (!nodes.length) return { W: 760, H: 520, nodes: [], links: [], map: {} };
     const padX = 104, padTop = 26, padBottom = 52;
     const shiftX = padX - minX;
     const shiftY = padTop - minY;
@@ -58,25 +191,15 @@ const TechTree = (function () {
     const W = Math.max(760, maxX - minX + padX * 2);
     const H = Math.max(520, maxY - minY + padTop + padBottom);
     const links = [];
-    function addLink(parent, child) {
-      if (!parent || !child) return;
-      const x1 = parent.x, y1 = parent.y + parent.h;
-      const x2 = child.x, y2 = child.y;
-      const midY = y1 + Math.max(18, (y2 - y1) * 0.48);
-      const d = x1 === x2
-        ? 'M ' + x1 + ' ' + y1 + ' L ' + x1 + ' ' + y2
-        : 'M ' + x1 + ' ' + y1 + ' L ' + x1 + ' ' + midY + ' L ' + x2 + ' ' + midY + ' L ' + x2 + ' ' + y2;
-      links.push({ parent: parent, child: child, d: d, state: Progression.techState(child.node) });
-    }
     nodes.forEach(function (item) {
       const n = item.node;
       const parents = Array.isArray(n.parents) && n.parents.length ? n.parents : (n.parent ? [n.parent] : []);
       parents.forEach(function (pid) {
         const p = map[pid];
-        if (p) addLink(p, item);
+        if (p) links.push({ parent: p, child: item, state: Progression.techState(n) });
       });
     });
-    return { W: W, H: H, nodes: nodes, links: links, map: map };
+    return { W: W, H: H, nodes: nodes, links: buildLinkPaths(links, nodes), map: map };
   }
 
   function layout(spec) {
@@ -88,18 +211,11 @@ const TechTree = (function () {
     const nodes = [];
     const map = {};
 
-    const rootNode = {
-      node: tree.root,
-      x: 0, y: 20, w: ROOT_W, h: ROOT_H, root: true
-    };
-    nodes.push(rootNode);
-    map[tree.root.id] = rootNode;
-
     branches.forEach(function (b, bi) {
       const bx = startX + bi * BRANCH_GAP;
       const br = {
         node: b.root,
-        x: bx, y: 154, w: ROOT_W, h: ROOT_H, root: true
+        x: bx, y: 20, w: ROOT_W, h: ROOT_H, root: true
       };
       nodes.push(br);
       map[b.root.id] = br;
@@ -110,7 +226,7 @@ const TechTree = (function () {
         const nd = {
           node: node,
           x: bx + off,
-          y: 286 + i * 122,
+          y: 152 + i * 122,
           w: NODE_W,
           h: NODE_H,
           root: false
@@ -119,6 +235,7 @@ const TechTree = (function () {
         map[node.id] = nd;
       });
     });
+    if (!nodes.length) return { W: 760, H: 520, nodes: [], links: [], map: {} };
 
     let minX = 1e9, maxX = -1e9, maxY = 0;
     for (let i = 0; i < nodes.length; i++) {
@@ -136,27 +253,21 @@ const TechTree = (function () {
     const W = Math.max(760, maxX - minX + padX * 2);
     const H = Math.max(520, maxY + padTop + padBottom);
 
-    /* 正交折线：父节点底部 → 中间水平总线 → 子节点顶部 */
+    /* 正交折线：隐藏原点后，分支节点成为顶层；连线使用车道偏移避免重叠 */
     const links = [];
-    function addLink(parent, child) {
-      if (!parent || !child) return;
-      const x1 = parent.x, y1 = parent.y + parent.h;
-      const x2 = child.x, y2 = child.y;
-      const midY = y1 + Math.max(18, (y2 - y1) * 0.48);
-      const d = x1 === x2
-        ? 'M ' + x1 + ' ' + y1 + ' L ' + x1 + ' ' + y2
-        : 'M ' + x1 + ' ' + y1 + ' L ' + x1 + ' ' + midY + ' L ' + x2 + ' ' + midY + ' L ' + x2 + ' ' + y2;
-      links.push({ parent: parent, child: child, d: d, state: Progression.techState(child.node) });
-    }
-
     branches.forEach(function (b) {
-      addLink(map[tree.root.id], map[b.root.id]);
       b.nodes.forEach(function (node) {
-        addLink(map[node.parent], map[node.id]);
+        const child = map[node.id];
+        if (!child) return;
+        const parents = Array.isArray(node.parents) && node.parents.length
+          ? node.parents : (node.parent ? [node.parent] : []);
+        parents.forEach(function (pid) {
+          const parent = map[pid];
+          if (parent) links.push({ parent: parent, child: child, state: Progression.techState(node) });
+        });
       });
     });
-
-    return { W: W, H: H, nodes: nodes, links: links, map: map };
+    return { W: W, H: H, nodes: nodes, links: buildLinkPaths(links, nodes), map: map };
   }
 
   function nodeFoot(node) {

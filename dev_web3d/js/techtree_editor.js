@@ -315,7 +315,8 @@ const TechEditor = (function () {
 
   function activeNode() {
     const tree = activeTree();
-    return tree && selection.nodeId ? nodeById(tree, selection.nodeId) : null;
+    const node = tree && selection.nodeId ? nodeById(tree, selection.nodeId) : null;
+    return node && node.kind !== 'origin' ? node : null;
   }
 
   function allNodesFlat() {
@@ -430,16 +431,147 @@ const TechEditor = (function () {
     return (node.kind === 'origin' || node.kind === 'weapon' || node.kind === 'branch') ? ROOT_H : NODE_H;
   }
 
+  function linkStatusRank(status) {
+    if (status === 'done') return 0;
+    if (status === 'partial') return 1;
+    return 2;
+  }
+
+  function verticalClearNode(x, y1, y2, nodes, ignoreId) {
+    const margin = 14;
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      if (n.id === ignoreId) continue;
+      const top = n.y;
+      const bottom = n.y + nodeH(n);
+      if (bottom <= y1 + 0.5 || top >= y2 - 0.5) continue;
+      const left = n.x - nodeW(n) * 0.5;
+      const right = n.x + nodeW(n) * 0.5;
+      if (x > left - margin && x < right + margin) return false;
+    }
+    return true;
+  }
+
+  function chooseTrunkXNode(parent, y1, y2, nodes) {
+    const candidates = [parent.x];
+    const centers = [];
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      if (n.id === parent.id) continue;
+      const top = n.y;
+      const bottom = n.y + nodeH(n);
+      if (bottom <= y1 + 0.5 || top >= y2 - 0.5) continue;
+      centers.push(n.x);
+      candidates.push(n.x - nodeW(n) * 0.5 - 14);
+      candidates.push(n.x + nodeW(n) * 0.5 + 14);
+      candidates.push(n.x);
+    }
+    centers.sort(function (a, b) { return a - b; });
+    for (let i = 1; i < centers.length; i++) candidates.push((centers[i - 1] + centers[i]) * 0.5);
+    const seen = {};
+    const uniq = [];
+    for (let i = 0; i < candidates.length; i++) {
+      const key = Math.round(candidates[i] * 10);
+      if (seen[key]) continue;
+      seen[key] = true;
+      uniq.push(candidates[i]);
+    }
+    uniq.sort(function (a, b) { return Math.abs(a - parent.x) - Math.abs(b - parent.x); });
+    for (let i = 0; i < uniq.length; i++) {
+      if (verticalClearNode(uniq[i], y1, y2, nodes, parent.id)) return uniq[i];
+    }
+    return parent.x;
+  }
+
+  function buildLinkPaths(links, nodes) {
+    const out = [];
+    const byParent = {};
+    links.forEach(function (l) {
+      const pid = l.parent.id;
+      (byParent[pid] || (byParent[pid] = [])).push(l);
+    });
+    const drops = {};
+    function addDrop(child, busY, status) {
+      let d = drops[child.id];
+      if (!d) {
+        d = drops[child.id] = { x: child.x, y: child.y, ys: [], status: status, rank: linkStatusRank(status) };
+      }
+      d.ys.push(busY);
+      const r = linkStatusRank(status);
+      if (r < d.rank) { d.rank = r; d.status = status; }
+    }
+    Object.keys(byParent).forEach(function (pid) {
+      const list = byParent[pid];
+      const parent = list[0].parent;
+      const y1 = parent.y + nodeH(parent);
+      const rows = {};
+      list.forEach(function (l) {
+        const key = Math.round(l.child.y);
+        (rows[key] || (rows[key] = [])).push(l);
+      });
+      const rowList = [];
+      let maxBusY = y1;
+      let stemStatus = list[0].info.status;
+      let stemRank = linkStatusRank(stemStatus);
+      Object.keys(rows).forEach(function (key) {
+        const group = rows[key];
+        const childY = group[0].child.y;
+        const busY = Math.min(childY - 6, Math.max(y1 + 18, childY - 20));
+        let status = group[0].info.status;
+        let rank = linkStatusRank(status);
+        for (let i = 1; i < group.length; i++) {
+          const r = linkStatusRank(group[i].info.status);
+          if (r < rank) { rank = r; status = group[i].info.status; }
+        }
+        if (busY > maxBusY) maxBusY = busY;
+        if (rank < stemRank) { stemRank = rank; stemStatus = status; }
+        rowList.push({ group: group, busY: busY, status: status });
+      });
+      const trunkX = chooseTrunkXNode(parent, y1, maxBusY, nodes);
+      if (maxBusY > y1 + 0.5) {
+        out.push({
+          d: trunkX === parent.x
+            ? 'M ' + parent.x + ' ' + y1 + ' V ' + maxBusY
+            : 'M ' + parent.x + ' ' + y1 + ' H ' + trunkX + ' V ' + maxBusY,
+          status: stemStatus
+        });
+      }
+      rowList.forEach(function (row) {
+        const group = row.group;
+        const xs = [trunkX];
+        group.forEach(function (l) { xs.push(l.child.x); });
+        const minX = Math.min.apply(null, xs);
+        const maxX = Math.max.apply(null, xs);
+        if (maxX - minX > 0.5) {
+          out.push({ d: 'M ' + minX + ' ' + row.busY + ' H ' + maxX, status: row.status });
+        }
+        group.forEach(function (l) { addDrop(l.child, row.busY, l.info.status); });
+      });
+    });
+    Object.keys(drops).forEach(function (cid) {
+      const d = drops[cid];
+      const startY = Math.min.apply(null, d.ys);
+      if (d.y > startY + 0.5) {
+        out.push({ d: 'M ' + d.x + ' ' + startY + ' V ' + d.y, status: d.status });
+      }
+    });
+    return out;
+  }
+
   function treeBounds(tree) {
     if (!tree || !tree.nodes.length) return { minX: 0, maxX: 1, minY: 0, maxY: 1, w: 1, h: 1 };
     let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    let count = 0;
     tree.nodes.forEach(function (n) {
+      if (n.kind === 'origin') return;
       const w = nodeW(n), h = nodeH(n);
       minX = Math.min(minX, n.x - w * 0.5);
       maxX = Math.max(maxX, n.x + w * 0.5);
       minY = Math.min(minY, n.y);
       maxY = Math.max(maxY, n.y + h);
+      count++;
     });
+    if (!count) return { minX: 0, maxX: 1, minY: 0, maxY: 1, w: 1, h: 1 };
     return { minX: minX, maxX: maxX, minY: minY, maxY: maxY, w: maxX - minX, h: maxY - minY };
   }
 
@@ -457,23 +589,24 @@ const TechEditor = (function () {
       let d = 0;
       parentsOf(node).forEach(function (pid) {
         const parent = map[pid];
-        if (parent && parent.id !== node.id) d = Math.max(d, depthOf(parent, stack) + 1);
+        if (parent && parent.id !== node.id && parent.kind !== 'origin') {
+          d = Math.max(d, depthOf(parent, stack) + 1);
+        }
       });
       delete stack[node.id];
       depth[node.id] = d;
       return d;
     }
-    tree.nodes.forEach(function (n) { depthOf(n, {}); });
+    tree.nodes.forEach(function (n) { if (n.kind !== 'origin') depthOf(n, {}); });
     if (origin) depth[origin.id] = 0;
     const groups = {};
     tree.nodes.forEach(function (n) {
+      if (n.kind === 'origin') return;
       const d = Math.max(0, depth[n.id] || 0);
       (groups[d] || (groups[d] = [])).push(n);
     });
     Object.keys(groups).map(Number).sort(function (a, b) { return a - b; }).forEach(function (d) {
       const list = groups[d].sort(function (a, b) {
-        if (a.kind === 'origin') return -1;
-        if (b.kind === 'origin') return 1;
         return (a.x || 0) - (b.x || 0);
       });
       const gap = 260;
@@ -861,8 +994,9 @@ const TechEditor = (function () {
       b.className = 'tt-tree-tab' + (tree.id === treeId ? ' on' : '');
       b.style.setProperty('--tc', tree.color);
       const todo = countTreeTodo(tree);
+      const visible = tree.nodes.filter(function (n) { return n.kind !== 'origin'; }).length;
       b.innerHTML = esc(tree.name) +
-        '<span class="tt-tab-count">' + tree.nodes.length + '</span>' +
+        '<span class="tt-tab-count">' + visible + '</span>' +
         (todo ? '<span class="tt-tab-count tt-tab-todo">⚠' + todo + '</span>' : '');
       b.addEventListener('click', function () { switchTree(tree.id); });
       el.trees.appendChild(b);
@@ -950,23 +1084,21 @@ const TechEditor = (function () {
   function linkMarkup(tree) {
     const map = {};
     tree.nodes.forEach(function (n) { map[n.id] = n; });
-    let html = '';
+    const links = [];
     tree.nodes.forEach(function (n) {
+      if (n.kind === 'origin') return;
       const info = nodeImpl(tree, n);
       parentsOf(n).forEach(function (pid) {
         if (!pid || pid === n.id) return;
         const p = map[pid];
-        if (!p) return;
-        const x1 = p.x, y1 = p.y + nodeH(p);
-        const x2 = n.x, y2 = n.y;
-        const midY = y1 + Math.max(18, (y2 - y1) * 0.46);
-        const d = x1 === x2
-          ? 'M ' + x1 + ' ' + y1 + ' L ' + x1 + ' ' + y2
-          : 'M ' + x1 + ' ' + y1 + ' L ' + x1 + ' ' + midY + ' L ' + x2 + ' ' + midY + ' L ' + x2 + ' ' + y2;
-        html += '<path class="tt-link ' + statusClass(info) + '" d="' + d + '"></path>';
+        if (!p || p.kind === 'origin') return;
+        links.push({ parent: p, child: n, info: info });
       });
     });
-    return html;
+    const visibleNodes = tree.nodes.filter(function (n) { return n.kind !== 'origin'; });
+    return buildLinkPaths(links, visibleNodes).map(function (l) {
+      return '<path class="tt-link ' + l.status + '" d="' + l.d + '"></path>';
+    }).join('');
   }
 
   function renderLinks(tree) {
@@ -1032,9 +1164,10 @@ const TechEditor = (function () {
       el.links.setAttribute('height', worldH);
       el.links.setAttribute('viewBox', '0 0 ' + worldW + ' ' + worldH);
     }
-    el.nodes.innerHTML = tree.nodes.map(function (n) { return nodeHtml(tree, n); }).join('');
+    const visible = tree.nodes.filter(function (n) { return n.kind !== 'origin'; });
+    el.nodes.innerHTML = visible.map(function (n) { return nodeHtml(tree, n); }).join('');
     renderLinks(tree);
-    if (el.empty) el.empty.classList.toggle('hidden', tree.nodes.length > 0);
+    if (el.empty) el.empty.classList.toggle('hidden', visible.length > 0);
     if (!viewByTree[tree.id]) {
       view = { x: 0, y: 0, s: 0.8 };
       applyView();
@@ -1060,7 +1193,7 @@ const TechEditor = (function () {
       opts += '<option value="' + esc(n.id) + '"' +
         (usedElsewhere ? ' disabled' : '') +
         (current === n.id ? ' selected' : '') + '>' +
-        esc(n.name + ' · ' + n.id) + '</option>';
+        esc(n.kind === 'origin' ? n.name + ' · 根节点（隐藏 · 不连线）' : n.name + ' · ' + n.id) + '</option>';
     });
     return opts;
   }
@@ -1127,9 +1260,9 @@ const TechEditor = (function () {
       }
       html += field('最高等级', '<input id="' + prefix('treeMax') + '" type="number" min="1" max="99" value="' + tree.maxLevel + '">');
       html += field('说明', '<textarea id="' + prefix('treeDesc') + '">' + esc(tree.description) + '</textarea>');
-      html += '<div class="ed-meta"><span>节点</span><b>' + tree.nodes.length + '</b></div>';
+      html += '<div class="ed-meta"><span>节点</span><b>' +
+        tree.nodes.filter(function (n) { return n.kind !== 'origin'; }).length + '</b></div>';
       html += '<div class="ed-meta"><span>未实现</span><b style="color:var(--red)">' + todo + '</b></div>';
-      html += '<div class="ed-meta"><span>原点</span><b>' + (tree.nodes.filter(function (n) { return n.kind === 'origin'; }).length) + '</b></div>';
       html += '<div class="tt-section-title">运行策略</div>';
       html += '<div class="tt-code">未实现节点：游戏内隐藏（不会消耗玩家资源）\n导出字段：runtime.unimplemented = "hide"\n保存后重载游戏页面即可看到已实现节点</div>';
       html += '<div class="tt-section-title">操作</div>';
@@ -1673,7 +1806,8 @@ const TechEditor = (function () {
     const tree = activeTree();
     if (el.statusTree) el.statusTree.textContent = tree ? tree.name : '—';
     if (el.statusCount) {
-      el.statusCount.textContent = (tree ? tree.nodes.length : 0) + ' 节点 · ' +
+      const visible = tree ? tree.nodes.filter(function (n) { return n.kind !== 'origin'; }).length : 0;
+      el.statusCount.textContent = visible + ' 节点 · ' +
         issues.filter(function (i) { return i.level === 'error'; }).length + ' 错误';
     }
     if (el.statusTodo) el.statusTodo.textContent = tasks.length + ' 未实现';
@@ -1736,7 +1870,7 @@ const TechEditor = (function () {
     const tree = design.trees.filter(function (t) { return t.id === tid; })[0];
     if (!tree) return;
     const node = nodeById(tree, nid);
-    if (!node) return;
+    if (!node || node.kind === 'origin') return;
     setSideTab('inspect');
     if (tid !== treeId) {
       treeId = tid;
@@ -1949,7 +2083,8 @@ const TechEditor = (function () {
     remove[node.id] = true;
     Object.keys(desc).forEach(function (id) { remove[id] = true; });
     tree.nodes = tree.nodes.filter(function (n) { return !remove[n.id]; });
-    selection = { treeId: tree.id, nodeId: parentsOf(node)[0] || null };
+    const next = nodeById(tree, parentsOf(node)[0]);
+    selection = { treeId: tree.id, nodeId: next && next.kind !== 'origin' ? next.id : null };
     markDirty();
     renderAll();
   }

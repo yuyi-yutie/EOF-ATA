@@ -104,6 +104,8 @@
   stroke: rgba(240,236,226,.18);
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
 }
 .tt-link.done { stroke: rgba(90, 212, 106, .48); }
 .tt-link.partial { stroke: rgba(240, 176, 76, .55); }
