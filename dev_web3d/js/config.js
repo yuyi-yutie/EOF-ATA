@@ -10,6 +10,7 @@ const QS = (typeof location !== 'undefined' && location.search)
   ? new URLSearchParams(location.search) : new URLSearchParams('');
 const Q_PITCH = parseInt(QS.get('pitch'), 10);
 const Q_DIST = parseFloat(QS.get('dist'));
+const Q_LEAD = parseFloat(QS.get('lead'));
 
 const CFG = {
   CELL: 2.0,          // 地图格边长（米）
@@ -25,7 +26,25 @@ const CFG = {
     PITCH: (Q_PITCH >= 30 && Q_PITCH <= 90) ? Q_PITCH : 70,   // 与地面夹角（度）——[ ] 切换
     DIST: (Q_DIST > 3 && Q_DIST < 40) ? Q_DIST : 12.5,       // 相机到目标的距离
     HEIGHT_OFF: 1.1,  // 目标点高度
-    LERP: 9.0         // 跟随平滑
+    LERP: 9.0,        // 跟随平滑
+
+    /* 屏幕中心前视：
+       镜头焦点不再锁在玩家身上，而是沿角色当前视线前移一小段，
+       玩家因此落在屏幕中心下方，屏幕中心变成「视线上的一点」。
+       前移距离随准星与玩家的距离动态变化，并受画面底部可见余量限制。
+       ?nolead=1 关闭；?lead=<米> 固定前移距离（调试用）。 */
+    LEAD: {
+      ENABLE: QS.get('nolead') !== '1',
+      FIXED: (isFinite(Q_LEAD) && Q_LEAD >= 0) ? Q_LEAD : -1,
+      K: 0.55,          // 准星距离 × K = 目标前移量
+      MIN: 1.5,         // 最小前移，保证角色不会正好在中心
+      MAX: 5.0,         // 最大前移
+      SCREEN: 0.70,     // 最多占用画面下方地面余量的比例
+      SIDE_SCREEN: 0.62,// 最多占用画面左右地面余量的比例（竖屏手机）
+      DEFAULT_DIST: 5.0,// 还没有鼠标瞄准输入时，按这个准星距离计算
+      TOUCH: 2.6,       // 触屏没有屏幕准星，使用固定前移
+      LERP: 6.0         // 前移距离平滑
+    }
   },
 
   /* 玩家视野锥：视锥外的敌人不绘制、不上小地图 */

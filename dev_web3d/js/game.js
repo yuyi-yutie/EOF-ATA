@@ -8,7 +8,7 @@
    ============================================================ */
 
 const G = (function () {
-  window.__gameBuild = window.__build || '20261130a4';
+  window.__gameBuild = window.__build || '20261202a1';
   if (typeof console !== 'undefined') console.info('EOFATA game ' + window.__gameBuild);
   if (typeof document !== 'undefined') {
     document.title = 'EOFATA 3D — End of Future : ATA · ' + window.__gameBuild;
@@ -67,7 +67,8 @@ const G = (function () {
     focus: [0, 0, 0],
     fov: CFG.CAM.FOV,
     tanHalf: 0,
-    shiftX: 0        // 离轴投影横向偏移（NDC）：0 = 居中，负数 = 画面右移 / 主体左移
+    shiftX: 0,       // 离轴投影横向偏移（NDC）：0 = 居中，负数 = 画面右移 / 主体左移
+    lead: 0          // 当前屏幕中心沿视线前移的距离（米）
   };
 
   const player = {
@@ -119,6 +120,7 @@ const G = (function () {
   let blasts = [];        // 道具：手榴弹爆炸
   let radFields = [];     // 道具：辐射场
   let aim = { x: 0, z: -1 };
+  let camLead = 0;
   let shake = 0;
   let fovPunch = 0;
   let kills = 0, looted = 0, spittersKilled = 0;
@@ -192,14 +194,80 @@ const G = (function () {
   }
 
   /* ---------- 摄像机 ---------- */
+
+  /* 画面底边在地面上的落点，相对镜头焦点的「向相机一侧」距离。
+     角色前移量不能超过它，否则角色会被挤出画面底部。 */
+  function groundBottomMargin() {
+    const p = Math.min(89.4, CAM.pitch) * Math.PI / 180;
+    const th = CAM.tanHalf || Math.tan(CAM.fov * Math.PI / 360);
+    const d = CAM.dist;
+    const eyeY = CFG.CAM.HEIGHT_OFF + Math.sin(p) * d;
+    const eyeZ = Math.cos(p) * d;
+    const dy = Math.sin(p) + Math.cos(p) * th;   // 底边视线向下的分量
+    const dz = -Math.cos(p) + Math.sin(p) * th;  // 底边视线朝相机一侧的分量
+    if (dy < 0.05) return Math.max(1.5, d * 0.35);
+    const margin = eyeZ + dz * (eyeY / dy);
+    return margin > 1 ? margin : Math.max(1.5, d * 0.35);
+  }
+
+  /* 屏幕中心前移距离：跟随角色视线，并随准星与玩家的距离动态变化。
+     触屏没有屏幕准星，使用固定值。 */
+  function cameraLeadDistance() {
+    const L = CFG.CAM.LEAD;
+    if (!L.ENABLE) return 0;
+    let lead;
+    if (L.FIXED >= 0) {
+      lead = L.FIXED;
+    } else if (TOUCH_MODE) {
+      lead = L.TOUCH;
+    } else {
+      const dist = player.aimActive
+        ? Math.hypot(aim.x - player.x, aim.z - player.z)
+        : L.DEFAULT_DIST;
+      lead = clamp(dist * L.K, L.MIN, L.MAX);
+    }
+    /* 不让角色离开画面底部 */
+    const cap = groundBottomMargin() * L.SCREEN;
+    /* 竖屏 / 窄屏时同时限制左右余量，避免横向前视把角色挤出画面 */
+    const side = groundSideMargin() * L.SIDE_SCREEN;
+    return Math.min(lead, cap, side);
+  }
+
+  /* 焦点所在深度、画幅左右两侧大致对应的地面半宽。 */
+  function groundSideMargin() {
+    const p = Math.min(89.4, CAM.pitch) * Math.PI / 180;
+    const th = CAM.tanHalf || Math.tan(CAM.fov * Math.PI / 360);
+    const eyeY = CFG.CAM.HEIGHT_OFF + Math.sin(p) * CAM.dist;
+    const depth = eyeY / Math.max(0.2, Math.sin(p));
+    const w = canvas ? canvas.clientWidth : 1;
+    const h = canvas ? canvas.clientHeight : 1;
+    const asp = (w > 4 && h > 4) ? w / h : 1;
+    return Math.max(1.2, depth * th * asp);
+  }
+
   function updateCamera(dt) {
     const k = 1 - Math.exp(-CFG.CAM.LERP * dt);
-    CAM.focus[0] = lerp(CAM.focus[0], player.x, k);
-    CAM.focus[1] = lerp(CAM.focus[1], CFG.CAM.HEIGHT_OFF, k);
-    CAM.focus[2] = lerp(CAM.focus[2], player.z, k);
-
     const p = Math.min(89.4, CAM.pitch) * Math.PI / 180;
     const d = CAM.dist;
+
+    fovPunch = Math.max(0, fovPunch - dt * 9);
+    const fov = CAM.fov + fovPunch;
+    CAM.tanHalf = Math.tan(fov * Math.PI / 360);
+
+    /* 焦点沿角色当前视线前移：玩家不再固定在屏幕中心，
+       屏幕中心变成视线前方的一点。瞄准 / 射击仍使用独立的稳定相机，
+       因此这里只改变取景，不会反过来影响命中方向。 */
+    const sight = (player.headWorldYaw === undefined) ? player.yaw : player.headWorldYaw;
+    const lk = 1 - Math.exp(-CFG.CAM.LEAD.LERP * dt);
+    camLead = lerp(camLead, cameraLeadDistance(), lk);
+    CAM.lead = camLead;
+    const fx = player.x + Math.sin(sight) * camLead;
+    const fz = player.z + Math.cos(sight) * camLead;
+
+    CAM.focus[0] = lerp(CAM.focus[0], fx, k);
+    CAM.focus[1] = lerp(CAM.focus[1], CFG.CAM.HEIGHT_OFF, k);
+    CAM.focus[2] = lerp(CAM.focus[2], fz, k);
+
     let sx = 0, sz = 0;
     if (shake > 0) {
       sx = (Math.random() - 0.5) * shake * 0.55;
@@ -211,9 +279,6 @@ const G = (function () {
       CAM.focus[1] + Math.sin(p) * d,
       CAM.focus[2] + Math.cos(p) * d + sz
     ];
-    fovPunch = Math.max(0, fovPunch - dt * 9);
-    const fov = CAM.fov + fovPunch;
-    CAM.tanHalf = Math.tan(fov * Math.PI / 360);
     CAM.shiftX = 0;
     R.setCamera(CAM.eye, CAM.focus, fov, 0);
   }
