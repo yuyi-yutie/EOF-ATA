@@ -45,41 +45,7 @@ const Dialogue = (function () {
     }
   };
 
-  /* 玩家主动对话的占位脚本：目前只做大厅中央 ATA */
-  const TALK = {
-    intro: [
-      { speaker: 'player', text: '你好', hold: 1.05 },
-      { speaker: 'ata', text: '干嘛', delay: 0.16, hold: 1.30 },
-      { speaker: 'player', options: true, delay: 0.14 }
-    ],
-    options: [
-      {
-        label: '这里是什么地方？',
-        send: '这里是什么地方？',
-        reply: '大厅。你脚下这块圆形屏幕就是我，四周的终端负责出击前的整备。',
-        hold: 2.0
-      },
-      {
-        label: '我能做些什么？',
-        send: '我能做些什么？',
-        reply: '走到装置前按 F，或者直接点提示条。配装、制造、接合约，最后从传送台出击。',
-        hold: 2.1
-      },
-      {
-        label: '你是谁？',
-        send: '你是谁？',
-        reply: 'ATA，行动战术助理。名字是我自己起的——别笑。',
-        hold: 1.9
-      },
-      {
-        label: '先这样吧。',
-        send: '先这样吧。',
-        reply: '随时回来。别死在门外就行。',
-        hold: 1.8,
-        end: true
-      }
-    ]
-  };
+  /* 玩家主动对话内容由 DialogueGraph 读取 ATA 的对话图 */
 
   const LEAVE_TIME = 0.28;
   const DEFAULT_HOLD = 8.2;
@@ -177,12 +143,34 @@ const Dialogue = (function () {
   }
 
   /* ---------- 玩家主动对话 ---------- */
+  function queueNode(node, includeLine, delay) {
+    if (!talk || !node) return;
+    talk.nodeId = node.id;
+    const opts = DialogueGraph.optionsOf(node);
+    const line = includeLine ? DialogueGraph.randomLine(node) : '';
+    talk.queue = [];
+    if (line) {
+      talk.queue.push({ speaker: 'ata', text: line, delay: delay || 0.12, hold: 1.9 });
+    }
+    if (opts.length) {
+      talk.queue.push({ speaker: 'player', options: true, options: opts, delay: 0.16 });
+      talk.ending = false;
+    } else {
+      talk.ending = true;
+    }
+    startNextTalk();
+  }
+
   function startTalk() {
     if (!el.root) init();
     if (!el.root || talk) return false;
+    if (typeof DialogueGraph === 'undefined') return false;
+    const ch = DialogueGraph.character('ata_hall');
+    const node = ch ? DialogueGraph.startNode(ch) : null;
+    if (!node) return false;
     hideAll();
-    talk = { queue: TALK.intro.slice(1), ending: false };
-    showBeat(TALK.intro[0]);
+    talk = { graph: ch, nodeId: node.id, queue: [], ending: false };
+    queueNode(node, true, 0.12);
     return true;
   }
 
@@ -202,7 +190,7 @@ const Dialogue = (function () {
       other.classList.remove('has-options');
     }
 
-    const options = beat.options ? TALK.options : null;
+    const options = beat.options || null;
     if (speaker === 'player') {
       el.playerTag.textContent = options
         ? (isTouch() ? '// 点按选项发送' : '// 点击选项发送')
@@ -249,7 +237,7 @@ const Dialogue = (function () {
 
       const label = document.createElement('span');
       label.className = 'pd-label';
-      label.textContent = options[i].label;
+      label.textContent = options[i].text || options[i].label || '';
 
       btn.appendChild(num);
       btn.appendChild(label);
@@ -307,23 +295,51 @@ const Dialogue = (function () {
     const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code || '');
     if (!m) return;
     const index = parseInt(m[1], 10) - 1;
-    if (index < 0 || index >= TALK.options.length) return;
+    if (index < 0 || index >= state.options.length) return;
     e.preventDefault();
     choose(index);
   }
 
   function choose(index) {
     if (!talk || !state || !state.options) return;
-    const opt = TALK.options[index];
+    const opt = state.options[index];
     if (!opt) return;
 
     talk.queue = [];
-    talk.ending = !!opt.end;
-    talk.queue.push({ speaker: 'ata', text: opt.reply, delay: 0.16, hold: opt.hold || 2.0 });
-    if (!opt.end) {
-      talk.queue.push({ speaker: 'player', options: true, delay: 0.18 });
+    talk.ending = false;
+    const reaction = DialogueGraph.randomReaction(opt);
+    const reactionBeat = reaction
+      ? [{ speaker: 'ata', text: reaction, delay: 0.16, hold: 1.9 }]
+      : [];
+
+    if (DialogueGraph.isEnd(opt)) {
+      talk.ending = true;
+      talk.queue = reactionBeat;
+      showBeat({ speaker: 'player', text: opt.text || '退出对话', hold: 0.9 });
+      return;
     }
-    showBeat({ speaker: 'player', text: opt.send, hold: 0.95 });
+
+    const target = DialogueGraph.isBack(opt)
+      ? DialogueGraph.node(talk.graph, talk.nodeId)
+      : DialogueGraph.nextNode(talk.graph, opt);
+    if (!target) {
+      talk.ending = true;
+      talk.queue = reactionBeat;
+      showBeat({ speaker: 'player', text: opt.text, hold: 0.9 });
+      return;
+    }
+
+    talk.nodeId = target.id;
+    const opts = DialogueGraph.optionsOf(target);
+    const nextLine = DialogueGraph.isBack(opt) ? '' : DialogueGraph.randomLine(target);
+    talk.queue = reactionBeat.slice();
+    if (nextLine) talk.queue.push({ speaker: 'ata', text: nextLine, delay: 0.16, hold: 1.9 });
+    if (opts.length) {
+      talk.queue.push({ speaker: 'player', options: true, options: opts, delay: 0.16 });
+    } else {
+      talk.ending = true;
+    }
+    showBeat({ speaker: 'player', text: opt.text, hold: 0.9 });
   }
 
   function startNextTalk() {

@@ -7,7 +7,7 @@
    ============================================================ */
 
 const ASSETS = (function () {
-  const V = '20261128d1';
+  const V = '20261203a24';
   const DEVICE_IDS = ['armory', 'printer', 'storage', 'fabricator', 'comms', 'teleporter'];
   const chest = {
     ready: false,
@@ -47,6 +47,8 @@ const ASSETS = (function () {
   };
   /* 大厅六个装置：Blender 导出的 OBJ / MTL，每个文件一个整体网格 */
   const devices = { ready: false, list: {}, error: null };
+  /* 掩体箱：单个 Blender 网格，按地图里的 w / d / h 做非等比缩放 */
+  const barrier = { ready: false, body: null, center: [0, 0.375, 0], size: [2.4, 0.75, 0.9], error: null };
   let loading = null;
 
   function parseMtl(text) {
@@ -257,7 +259,13 @@ const ASSETS = (function () {
             return r.ok ? r.text() : '';
           }).catch(function () { return ''; })
         ]);
-      }))
+      })),
+      get('assets/barrier/barrier.obj?v=' + V).then(function (r) {
+        return r.ok ? r.text() : null;
+      }).catch(function () { return null; }),
+      get('assets/barrier/barrier.mtl?v=' + V).then(function (r) {
+        return r.ok ? r.text() : '';
+      }).catch(function () { return ''; })
     ]).then(function (res) {
       function assign(target, objText, mtlText, json) {
         const mtl = parseMtl(mtlText);
@@ -305,6 +313,19 @@ const ASSETS = (function () {
           target.roofTile && target.roofTile.length);
         return target;
       }
+      function assignBarrier(target, objText, mtlText) {
+        if (!objText) return target;
+        /* Blender 多盒体导出的绕序已经是正确的，跳过整体翻转启发式 */
+        const groups = parseObj(objText, parseMtl(mtlText), true);
+        target.body = groups.body;
+        if (target.body && target.body.length) {
+          const b = boundsOf(target.body);
+          target.center = b.center;
+          target.size = b.size;
+          target.ready = true;
+        }
+        return target;
+      }
       assign(chest, res[0], res[1], res[2]);
       assign(weaponcrate, res[3], res[4], res[5]);
       assignHouse(house, res[6], res[7], res[8]);
@@ -322,17 +343,20 @@ const ASSETS = (function () {
       devices.ready = DEVICE_IDS.every(function (id) {
         return !!(devices.list[id] && devices.list[id].length);
       });
-      return { chest: chest, weaponcrate: weaponcrate, house: house, devices: devices };
+      assignBarrier(barrier, res[10], res[11]);
+      return { chest: chest, weaponcrate: weaponcrate, house: house, devices: devices, barrier: barrier };
     }).catch(function (err) {
       chest.error = String(err);
       weaponcrate.error = String(err);
       house.error = String(err);
       devices.error = String(err);
+      barrier.error = String(err);
       chest.ready = false;
       weaponcrate.ready = false;
       house.ready = false;
       devices.ready = false;
-      return { chest: chest, weaponcrate: weaponcrate, house: house, devices: devices };
+      barrier.ready = false;
+      return { chest: chest, weaponcrate: weaponcrate, house: house, devices: devices, barrier: barrier };
     });
     return loading;
   }
@@ -347,6 +371,7 @@ const ASSETS = (function () {
     weaponcrate: weaponcrate,
     house: house,
     devices: devices,
+    barrier: barrier,
     load: load
   };
 })();

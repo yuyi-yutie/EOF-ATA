@@ -1,0 +1,338 @@
+/* ============================================================
+   对话编辑器（简化版）
+   - 一个节点 = 一轮对话
+   - 曲线连线 + 箭头，节点内直接编辑台词 / 选项 / 反应
+   ============================================================ */
+
+.dialogue-editor .tt-node.dlg-node {
+  width: 320px;
+  min-height: 132px;
+  padding: 9px 11px 8px;
+  border-left-width: 3px;
+  border-left-color: var(--nc, var(--amber));
+  background:
+    linear-gradient(135deg, rgba(240, 176, 76, .035), transparent 42%),
+    linear-gradient(180deg, rgba(15, 19, 24, .98), rgba(7, 9, 12, .99));
+}
+
+.dialogue-editor .tt-node.dlg-node.start {
+  border-left-color: var(--green);
+}
+
+.dialogue-editor .tt-node.dlg-node.sel {
+  border-color: var(--amber);
+  box-shadow: 0 0 0 1px var(--amber), 0 0 22px rgba(240, 176, 76, .18), inset 0 0 22px rgba(240, 176, 76, .07);
+  z-index: 4;
+}
+
+.dialogue-editor .tt-node.dlg-node .dlg-badge {
+  position: absolute;
+  right: 7px;
+  top: 7px;
+  padding: 1px 5px;
+  font: 7px var(--mono);
+  letter-spacing: .08em;
+  color: var(--dim2);
+  border: 1px solid var(--line2);
+}
+
+.dialogue-editor .tt-node.dlg-node.start .dlg-badge {
+  color: var(--green);
+  border-color: rgba(90, 212, 106, .45);
+}
+
+.dialogue-editor .tt-node.dlg-node .dlg-title {
+  max-width: 270px;
+  font-size: 15px;
+  letter-spacing: .04em;
+  color: #f4efe3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dialogue-editor .tt-node.dlg-node .dlg-line {
+  min-height: 38px;
+  margin-top: 2px;
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: #a9a293;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.dialogue-editor .tt-node.dlg-node .dlg-foot {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: auto;
+  padding-top: 5px;
+  border-top: 1px solid rgba(240, 236, 226, .07);
+  font: 8px var(--mono);
+  color: var(--dim2);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.dialogue-editor .de-link {
+  fill: none;
+  stroke: rgba(240, 236, 226, .2);
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+  marker-end: url(#deArrow);
+}
+
+/* ---------- 属性面板里的列表 ---------- */
+.dialogue-editor .de-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dialogue-editor .de-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px;
+  gap: 4px;
+  align-items: start;
+}
+
+.dialogue-editor .de-row textarea {
+  width: 100%;
+  min-height: 54px;
+  padding: 4px 6px;
+  background: rgba(5, 7, 9, .72);
+  border: 1px solid var(--line);
+  color: var(--txt);
+  font-family: var(--font);
+  font-size: 10.5px;
+  line-height: 1.5;
+  outline: none;
+  resize: vertical;
+}
+
+.dialogue-editor .de-row textarea:focus {
+  border-color: var(--amber);
+}
+
+.dialogue-editor .de-opt {
+  margin-bottom: 8px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  background: rgba(5, 7, 9, .32);
+}
+
+.dialogue-editor .de-opt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+
+.dialogue-editor .de-opt-head b {
+  font: 9px var(--mono);
+  letter-spacing: .08em;
+  color: var(--amber);
+}
+
+.dialogue-editor .de-opt input,
+.dialogue-editor .de-opt select,
+.dialogue-editor .de-opt textarea {
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 4px 6px;
+  background: rgba(5, 7, 9, .72);
+  border: 1px solid var(--line);
+  color: var(--txt);
+  font-family: var(--font);
+  font-size: 10.5px;
+  line-height: 1.5;
+  outline: none;
+}
+
+.dialogue-editor .de-opt input:focus,
+.dialogue-editor .de-opt select:focus,
+.dialogue-editor .de-opt textarea:focus {
+  border-color: var(--amber);
+}
+
+.dialogue-editor .de-opt textarea {
+  min-height: 48px;
+  resize: vertical;
+}
+
+.dialogue-editor .de-sub {
+  margin: 5px 0 3px;
+  font: 8px var(--mono);
+  letter-spacing: .06em;
+  color: var(--dim2);
+}
+
+.dialogue-editor .de-sub em {
+  font-style: normal;
+  color: var(--violet);
+}
+
+.dialogue-editor .de-reactions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dialogue-editor .de-del {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  font: 12px var(--mono);
+  color: var(--red);
+  background: rgba(5, 7, 9, .6);
+  border: 1px solid rgba(226, 96, 79, .3);
+  cursor: pointer;
+}
+
+.dialogue-editor .de-del:hover {
+  background: rgba(226, 96, 79, .12);
+}
+
+.dialogue-editor .de-add {
+  width: 100%;
+  margin: 5px 0 8px;
+  padding: 6px 8px;
+  text-align: left;
+  font: 9px var(--mono);
+  letter-spacing: .06em;
+  color: var(--amber);
+  background: rgba(240, 176, 76, .04);
+  border: 1px dashed rgba(240, 176, 76, .34);
+  cursor: pointer;
+}
+
+.dialogue-editor .de-add:hover {
+  background: rgba(240, 176, 76, .1);
+}
+
+.dialogue-editor .de-add.small {
+  padding: 4px 6px;
+  font-size: 8px;
+}
+
+/* ---------- 试聊 ---------- */
+.de-preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.de-preview-tip {
+  font: 8px var(--mono);
+  color: var(--dim2);
+}
+
+.de-preview {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  background: rgba(5, 7, 9, .35);
+  scrollbar-width: thin;
+  scrollbar-color: #2c3038 transparent;
+}
+
+.de-preview::-webkit-scrollbar { width: 4px; }
+.de-preview::-webkit-scrollbar-thumb { background: #2c3038; }
+
+.de-preview-empty {
+  padding: 14px 8px;
+  text-align: center;
+  font: 9px/1.7 var(--mono);
+  color: var(--dim2);
+}
+
+.de-pv-line {
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  border-left: 2px solid var(--nc, var(--amber));
+  background: rgba(15, 19, 24, .8);
+}
+
+.de-pv-line em {
+  display: block;
+  margin-bottom: 3px;
+  font: 8px var(--mono);
+  font-style: normal;
+  letter-spacing: .08em;
+  color: var(--dim2);
+}
+
+.de-pv-line p {
+  font-size: 10px;
+  line-height: 1.55;
+  color: #e9e3d7;
+}
+
+.de-pv-line.you {
+  border-left-color: var(--ice);
+  background: rgba(111, 216, 239, .045);
+}
+
+.de-pv-line.you p { color: #cfeff7; }
+
+.de-pv-line.random em { color: var(--violet); }
+
+.de-pv-note {
+  margin: 8px 0 4px;
+  padding: 5px 8px;
+  border: 1px dashed rgba(180, 145, 240, .35);
+  font: 8px/1.55 var(--mono);
+  color: var(--violet);
+  background: rgba(180, 145, 240, .04);
+}
+
+.de-pv-options {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 8px 0;
+}
+
+.de-pv-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 6px 8px;
+  text-align: left;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--txt);
+  background: rgba(9, 12, 15, .85);
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--ice);
+  cursor: pointer;
+}
+
+.de-pv-option:hover { border-color: var(--line2); background: rgba(15, 19, 24, .95); }
+.de-pv-option.exit { border-left-color: var(--red); color: #efb7ae; }
+
+.de-pv-option b {
+  flex: none;
+  font: 8px var(--mono);
+  color: var(--dim2);
+}
+
+.de-pv-done {
+  padding: 10px 8px;
+  text-align: center;
+  font: 9px var(--mono);
+  letter-spacing: .08em;
+  color: var(--red);
+  border: 1px dashed rgba(226, 96, 79, .35);
+}
+
+@media (max-width: 780px) {
+  .dialogue-editor .tt-node.dlg-node { width: 280px; }
+}

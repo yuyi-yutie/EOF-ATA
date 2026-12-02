@@ -31,8 +31,8 @@ const MAPSTORE = (function () {
   }
 
   function blank(name, cols, rows) {
-    cols = clamp((cols | 0) || 44, 16, 96);
-    rows = clamp((rows | 0) || 44, 16, 96);
+    cols = Math.max(16, (cols | 0) || 44);
+    rows = Math.max(16, (rows | 0) || 44);
     const floor = [];
     for (let z = 0; z < rows; z++) {
       let row = '';
@@ -53,7 +53,8 @@ const MAPSTORE = (function () {
       loot: [],
       enemies: [],
       playerSpawns: [],
-      extractions: []
+      extractions: [],
+      notes: []
     });
   }
 
@@ -62,14 +63,13 @@ const MAPSTORE = (function () {
      物资、刷新点、出生点、撤离点全部随地图平移。 */
   function expand(map, opts) {
     opts = opts || {};
-    const left = clamp((opts.left | 0) || 0, 0, 96);
-    const right = clamp((opts.right | 0) || 0, 0, 96);
-    const top = clamp((opts.top | 0) || 0, 0, 96);
-    const bottom = clamp((opts.bottom | 0) || 0, 0, 96);
+    const left = Math.max(0, (opts.left | 0) || 0);
+    const right = Math.max(0, (opts.right | 0) || 0);
+    const top = Math.max(0, (opts.top | 0) || 0);
+    const bottom = Math.max(0, (opts.bottom | 0) || 0);
     if (!left && !right && !top && !bottom) return map;
     const cols = map.cols + left + right;
     const rows = map.rows + top + bottom;
-    if (cols > 96 || rows > 96) return null;
     const fill = (opts.fill === 0 || opts.fill === '0') ? '0' : '1';
 
     const floor = [];
@@ -95,11 +95,12 @@ const MAPSTORE = (function () {
       });
       (h.doors || []).forEach(function (d) { d.cx += dCx; d.cz += dCz; });
       (h.partitions || []).forEach(function (p) { p.cx += dCx; p.cz += dCz; });
+      (h.openWalls || []).forEach(function (w) { w.cx += dCx; w.cz += dCz; });
       delete h._bounds;
     });
 
     const dx = left * CELL, dz = top * CELL;
-    [map.props, map.chests, map.loot, map.enemies, map.playerSpawns, map.extractions]
+    [map.props, map.chests, map.loot, map.enemies, map.playerSpawns, map.extractions, map.notes]
       .forEach(function (list) {
         (list || []).forEach(function (p) { p.x += dx; p.z += dz; });
       });
@@ -115,16 +116,16 @@ const MAPSTORE = (function () {
      返回 { cols, rows, removed } 或 { error, cols, rows }。 */
   function shrink(map, opts) {
     opts = opts || {};
-    const left = clamp((opts.left | 0) || 0, 0, 96);
-    const right = clamp((opts.right | 0) || 0, 0, 96);
-    const top = clamp((opts.top | 0) || 0, 0, 96);
-    const bottom = clamp((opts.bottom | 0) || 0, 0, 96);
+    const left = Math.max(0, (opts.left | 0) || 0);
+    const right = Math.max(0, (opts.right | 0) || 0);
+    const top = Math.max(0, (opts.top | 0) || 0);
+    const bottom = Math.max(0, (opts.bottom | 0) || 0);
     const cols = map.cols - left - right;
     const rows = map.rows - top - bottom;
     if (cols < 16 || rows < 16) return { error: 'min-size', cols: cols, rows: rows };
     const stats = {
-      houseCells: 0, houses: 0, doors: 0, partitions: 0,
-      props: 0, chests: 0, loot: 0, enemies: 0, spawns: 0, extractions: 0
+      houseCells: 0, houses: 0, doors: 0, partitions: 0, openWalls: 0,
+      props: 0, chests: 0, loot: 0, enemies: 0, spawns: 0, extractions: 0, notes: 0
     };
     const dx = left * CELL, dz = top * CELL;
 
@@ -163,6 +164,15 @@ const MAPSTORE = (function () {
       }).map(function (p) {
         return Object.assign({}, p, { cx: p.cx - left, cz: p.cz - top });
       });
+      nh.openWalls = (h.openWalls || []).filter(function (w) {
+        const cx = w.cx - left, cz = w.cz - top;
+        if (cx < 0 || cz < 0 || cx >= cols || cz >= rows) { stats.openWalls++; return false; }
+        const ok = houseHasCell(nh, cx, cz);
+        if (!ok) stats.openWalls++;
+        return ok;
+      }).map(function (w) {
+        return Object.assign({}, w, { cx: w.cx - left, cz: w.cz - top });
+      });
       keptHouses.push(nh);
     });
 
@@ -185,6 +195,7 @@ const MAPSTORE = (function () {
     const keptEnemies = cropPoints(map.enemies, 'enemies');
     const keptSpawns = cropPoints(map.playerSpawns, 'spawns');
     const keptExtractions = cropPoints(map.extractions, 'extractions');
+    const keptNotes = cropPoints(map.notes, 'notes');
 
     if (opts.dryRun) return { cols: cols, rows: rows, removed: stats };
 
@@ -201,6 +212,7 @@ const MAPSTORE = (function () {
     keptEnemies.forEach(function (p) { p.x -= dx; p.z -= dz; });
     keptSpawns.forEach(function (p) { p.x -= dx; p.z -= dz; });
     keptExtractions.forEach(function (p) { p.x -= dx; p.z -= dz; });
+    keptNotes.forEach(function (p) { p.x -= dx; p.z -= dz; });
 
     map.cols = cols;
     map.rows = rows;
@@ -212,6 +224,7 @@ const MAPSTORE = (function () {
     map.enemies = keptEnemies;
     map.playerSpawns = keptSpawns;
     map.extractions = keptExtractions;
+    map.notes = keptNotes;
     map.updatedAt = Date.now();
     return { cols: cols, rows: rows, removed: stats };
   }
@@ -310,6 +323,24 @@ const MAPSTORE = (function () {
     return false;
   }
 
+  function boundaryDoor(house, cx, cz, dir) {
+    const list = house.doors || [];
+    for (let i = 0; i < list.length; i++) {
+      const d = list[i];
+      if (d.cx === cx && d.cz === cz && d.dir === dir) return d;
+    }
+    return null;
+  }
+
+  function isOpenWall(house, cx, cz, dir) {
+    const list = house.openWalls || [];
+    for (let i = 0; i < list.length; i++) {
+      const w = list[i];
+      if (w.cx === cx && w.cz === cz && w.dir === dir) return true;
+    }
+    return false;
+  }
+
   function partitionAt(house, cx, cz, dir) {
     const key = edgeKey(cx, cz, dir);
     const list = house.partitions || [];
@@ -323,8 +354,8 @@ const MAPSTORE = (function () {
   /* ---------- 规范化 / 导入容错 ---------- */
   function normalize(raw) {
     const src = raw && typeof raw === 'object' ? raw : {};
-    const cols = clamp((src.cols | 0) || 44, 16, 96);
-    const rows = clamp((src.rows | 0) || 44, 16, 96);
+    const cols = Math.max(16, (src.cols | 0) || 44);
+    const rows = Math.max(16, (src.rows | 0) || 44);
     const map = {
       version: VERSION,
       id: src.id || uid('map'),
@@ -339,7 +370,8 @@ const MAPSTORE = (function () {
       loot: [],
       enemies: [],
       playerSpawns: [],
-      extractions: []
+      extractions: [],
+      notes: []
     };
 
     let rowsIn = src.floor;
@@ -359,7 +391,8 @@ const MAPSTORE = (function () {
         name: String(h.name || ('房屋 ' + (hi + 1))).slice(0, 32),
         cells: [],
         doors: [],
-        partitions: []
+        partitions: [],
+        openWalls: []
       };
       const seen = {};
       houseCells(h).forEach(function (c) {
@@ -376,7 +409,12 @@ const MAPSTORE = (function () {
         if (!houseHasCell(house, cx, cz)) return;
         const key = cx + ',' + cz + ',' + d.dir;
         if (house.doors.some(function (o) { return (o.cx + ',' + o.cz + ',' + o.dir) === key; })) return;
-        house.doors.push({ cx: cx, cz: cz, dir: d.dir });
+        house.doors.push({
+          cx: cx, cz: cz, dir: d.dir,
+          double: !!d.double,
+          doubleSide: d.doubleSide === 'right' ? 'right' : (d.double ? 'left' : ''),
+          pair: d.pair ? String(d.pair).slice(0, 48) : ''
+        });
       });
       (Array.isArray(h.partitions) ? h.partitions : []).forEach(function (p) {
         if (!p || DIRS[p.dir] === undefined) return;
@@ -385,7 +423,22 @@ const MAPSTORE = (function () {
         const n = DIRS[c.dir];
         if (!houseHasCell(house, c.cx + n.dx, c.cz + n.dz)) return;
         if (partitionAt(house, c.cx, c.cz, c.dir)) return;
-        house.partitions.push({ cx: c.cx, cz: c.cz, dir: c.dir, door: !!p.door });
+        house.partitions.push({
+          cx: c.cx, cz: c.cz, dir: c.dir, door: !!p.door,
+          double: !!p.double,
+          doubleSide: p.doubleSide === 'right' ? 'right' : (p.double ? 'left' : ''),
+          pair: p.pair ? String(p.pair).slice(0, 48) : ''
+        });
+      });
+      (Array.isArray(h.openWalls) ? h.openWalls : []).forEach(function (w) {
+        if (!w || DIRS[w.dir] === undefined) return;
+        const cx = num(w.cx, NaN) | 0, cz = num(w.cz, NaN) | 0;
+        if (!houseHasCell(house, cx, cz)) return;
+        const n = DIRS[w.dir];
+        if (houseHasCell(house, cx + n.dx, cz + n.dz)) return;
+        const key = cx + ',' + cz + ',' + w.dir;
+        if (house.openWalls.some(function (o) { return (o.cx + ',' + o.cz + ',' + o.dir) === key; })) return;
+        house.openWalls.push({ cx: cx, cz: cz, dir: w.dir });
       });
       if (house.cells.length) map.houses.push(house);
     });
@@ -406,10 +459,17 @@ const MAPSTORE = (function () {
       if (!p) return;
       const o = putPoint(map.props, p, { kind: 'crate', rot: 0 });
       if (!o) return;
-      o.kind = p.kind === 'barrel' ? 'barrel' : 'crate';
+      o.kind = p.kind === 'barrel' ? 'barrel' : (p.kind === 'barrier' ? 'barrier' : 'crate');
       o.rot = num(p.rot, 0);
-      o.h = num(p.h, o.kind === 'crate' ? 1.1 : 0.8);
-      o.cr = num(p.cr, o.kind === 'crate' ? 0.72 : 0.45);
+      if (o.kind === 'barrier') {
+        o.w = Math.max(0.6, num(p.w, 2.4));
+        o.d = Math.max(0.4, num(p.d, 0.9));
+        o.h = 0.75;
+        o.bulletBlock = clamp(num(p.bulletBlock, 0.5), 0, 1);
+      } else {
+        o.h = num(p.h, o.kind === 'crate' ? 1.1 : 0.8);
+        o.cr = num(p.cr, o.kind === 'crate' ? 0.72 : 0.45);
+      }
     });
 
     (Array.isArray(src.chests) ? src.chests : []).forEach(function (p) {
@@ -454,6 +514,14 @@ const MAPSTORE = (function () {
       if (!o) return;
       o.r = clamp(num(p.r, CFG_EXTRACT_R()), 1.5, 8);
       o.hold = clamp(num(p.hold, CFG_EXTRACT_HOLD()), 1, 20);
+    });
+
+    (Array.isArray(src.notes) ? src.notes : []).forEach(function (p) {
+      if (!p) return;
+      const o = putPoint(map.notes, p, { text: '备注', color: '#f0b04c' });
+      if (!o) return;
+      o.text = String(p.text || '备注').slice(0, 240);
+      o.color = String(p.color || '#f0b04c').slice(0, 16);
     });
 
     map.updatedAt = num(src.updatedAt, Date.now());
@@ -701,6 +769,8 @@ const MAPSTORE = (function () {
     canonicalEdge: canonicalEdge,
     edgeKey: edgeKey,
     hasBoundaryDoor: hasBoundaryDoor,
+    boundaryDoor: boundaryDoor,
+    isOpenWall: isOpenWall,
     partitionAt: partitionAt
   };
 })();

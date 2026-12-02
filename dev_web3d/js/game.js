@@ -132,6 +132,11 @@ const G = (function () {
   const SELFTEST = QS.get('selftest') === '1';
   const TOUCH_DEAD = (CFG.TOUCH && CFG.TOUCH.DEAD) || 0.12;
   let touchInvSuspended = false;
+  /* 玩家模型整体放大：原角色约 1.33-1.40m，放大后约 1.55-1.63m。
+     只影响玩家外观，敌人与碰撞半径保持不变。 */
+  const PLAYER_BODY_SCALE = 1.16;
+  /* 玩家持枪高度：枪身下沿约 0.78m，刚好搭在 0.75m 掩体箱上沿。 */
+  const PLAYER_GUN_Y = 0.82;
 
   const keys = {};
   const mouse = {
@@ -1221,12 +1226,12 @@ const G = (function () {
     const cy = Math.cos(bodyYaw), sy = Math.sin(bodyYaw);
     const normalX = player.x - cy * 0.20 + sy * 0.32 + cy * sw.shift;
     const normalZ = player.z + sy * 0.20 + cy * 0.32 - sy * sw.shift;
-    const normalY = 0.74;
+    const normalY = PLAYER_GUN_Y;
     const cp = MODELS.carryPose(0.5);
     /* 枪根在胸前，并跟随身体的左右摆动；留出枪身厚度，避免 W/S 时插进背心 */
     const carryX = player.x + sy * 0.29 + cy * sw.shift;
     const carryZ = player.z + cy * 0.29 - sy * sw.shift;
-    const carryY = 0.72 + cp.y;
+    const carryY = (PLAYER_GUN_Y - 0.02) + cp.y;
     const x = normalX + (carryX - normalX) * mix;
     const z = normalZ + (carryZ - normalZ) * mix;
     let y = normalY + (carryY - normalY) * mix;
@@ -1762,10 +1767,27 @@ const G = (function () {
     const pts = [{ x: ox, z: oz }];
     let px = ox, pz = oz, a = yaw;
     let remain = w.range;
+    const passedBarriers = {};
 
     for (let b = 0; b <= maxB; b++) {
       const dx = Math.sin(a), dz = Math.cos(a);
-      const hit = World.rayWallHit(px, pz, dx, dz, remain);
+      let hit = World.rayWallHit(px, pz, dx, dz, remain);
+
+      /* 掩体箱：光学有弹道，命中时按概率挡下并触发反射。
+         每发子弹对同一掩体只判定一次，未挡下则直接穿过。 */
+      if (typeof World.rayBarrierHit === 'function') {
+        const bh = World.rayBarrierHit(px, pz, dx, dz, Math.min(remain, hit.d));
+        if (bh && bh.d < hit.d - 1e-6) {
+          const key = 'b' + bh.index;
+          const chance = bh.barrier.bulletBlock === undefined ? 0.5 : bh.barrier.bulletBlock;
+          if (!passedBarriers[key] && Math.random() < chance) {
+            hit = { d: bh.d, axis: 'barrier', nx: bh.nx, nz: bh.nz };
+          } else {
+            passedBarriers[key] = true;
+          }
+        }
+      }
+
       const d = hit.d;
       const ex = px + dx * d, ez = pz + dz * d;
       pts.push({ x: ex, z: ez });
@@ -1807,8 +1829,8 @@ const G = (function () {
          4) 在撞点放一个明显的棱镜闪光，垂直入射时也能看出确实弹了。 */
       let nx = dx, nz = dz;
       let ox2, oz2;
-      if (hit.axis === 'house') {
-        /* 安全屋墙面是旋转矩形，按命中法线做镜面反射 */
+      if (hit.axis === 'house' || hit.axis === 'barrier') {
+        /* 安全屋墙面 / 掩体箱是旋转矩形，按命中法线做镜面反射 */
         const dn = dx * hit.nx + dz * hit.nz;
         nx = dx - 2 * dn * hit.nx;
         nz = dz - 2 * dn * hit.nz;
@@ -1830,7 +1852,7 @@ const G = (function () {
       a = Math.atan2(nx, nz);
       px = ox2;
       pz = oz2;
-      const fyaw = hit.axis === 'house' ? Math.atan2(hit.nx, hit.nz) :
+      const fyaw = (hit.axis === 'house' || hit.axis === 'barrier') ? Math.atan2(hit.nx, hit.nz) :
         (hit.axis === 'x' ? 0 : (hit.axis === 'z' ? Math.PI / 2 : Math.atan2(dx, dz)));
       flashes.push({ x: ex, y: 1.05, z: ez, yaw: fyaw, t: 0.3, s: 0.66, c: w.rgb2 });
       flashes.push({ x: ex, y: 1.05, z: ez, yaw: fyaw, t: 0.14, s: 0.3, c: [1, 1, 1] });
@@ -1844,8 +1866,14 @@ const G = (function () {
     const mods = modsOf(player.slot);
     const speed = w.speed || 46;
     const a = (yaw === undefined) ? player.yaw : yaw;
+    /* 枪口搭在掩体箱上时，起点会落在箱体平面范围内；这一发忽略该掩体，
+       否则会被自己的掩体挡住。敌方从箱体后方射来的子弹仍会被正常挡下。 */
+    const passedBarriers = {};
+    const spawnBarrier = (typeof World.barrierAt === 'function') ? World.barrierAt(m.x, m.z) : null;
+    if (spawnBarrier) passedBarriers['b' + spawnBarrier.index] = true;
     bullets.push({
       kind: w.id, wi: player.weapon, x: m.x, z: m.z, y: 1.0,
+      passedBarriers: passedBarriers,
       vx: Math.sin(a) * speed,
       vz: Math.cos(a) * speed,
       dmg: w.dmg * mul, dmgFar: w.dmgFar * mul, range: w.range,
@@ -1863,6 +1891,19 @@ const G = (function () {
     let t = ((px - x1) * dx + (pz - z1) * dz) / l2;
     t = clamp(t, 0, 1);
     return Math.hypot(px - (x1 + dx * t), pz - (z1 + dz * t));
+  }
+
+  function bulletBarrierBlock(b) {
+    if (typeof World.barrierAt !== 'function') return false;
+    const hit = World.barrierAt(b.x, b.z);
+    if (!hit) return false;
+    if (!b.passedBarriers) b.passedBarriers = {};
+    const key = 'b' + hit.index;
+    if (b.passedBarriers[key]) return false;
+    const chance = hit.barrier.bulletBlock === undefined ? 0.5 : hit.barrier.bulletBlock;
+    if (Math.random() < chance) return true;
+    b.passedBarriers[key] = true;
+    return false;
   }
 
   function bulletImpact(b) {
@@ -2279,7 +2320,7 @@ const G = (function () {
           HUD.toast('先离开门口再关门', 'warn');
           return;
         }
-        const opened = World.toggleDoor(door);
+        const opened = World.toggleDoor(door, player.x, player.z);
         HUD.toast(opened ? '安全屋门已打开' : '安全屋门已关闭', 'good');
         return;
       }
@@ -2366,7 +2407,7 @@ const G = (function () {
     /* 已经卡在门框里时无条件开门，不论朝向和上一帧是否在移动。 */
     const inDoor = World.doorOccupied(door, e.x, e.z, e.r + 0.04);
     if (!e.moving && !inDoor && facing < 0.35) return;
-    if (World.openDoor(door)) {
+    if (World.openDoor(door, e.x, e.z)) {
       e.doorCd = 0.5 + Math.random() * 0.3;
       if (e.squadRef && typeof Speech !== 'undefined') Speech.bark(e, 'door');
     }
@@ -3459,12 +3500,16 @@ const G = (function () {
       mx = e.x + Math.sin(a) * 0.3;
       mz = e.z + Math.cos(a) * 0.3;
     }
+    const passedBarriers = {};
+    const spawnBarrier = (typeof World.barrierAt === 'function') ? World.barrierAt(mx, mz) : null;
+    if (spawnBarrier) passedBarriers['b' + spawnBarrier.index] = true;
     bullets.push({
       kind: w.id || 'kinetic', wi: e.weaponId === undefined ? CFG.GUNNER.weaponId : e.weaponId,
       hostile: true, faction: e.faction || 'scav',
       ignorePlayer: !enemyHostileToPlayer(e),
       ox: e.x, oz: e.z,
       x: mx, z: mz, y: 1.02,
+      passedBarriers: passedBarriers,
       vx: Math.sin(a) * speed, vz: Math.cos(a) * speed,
       dmg: w.dmg, dmgFar: w.dmgFar, range: w.range,
       zMul: 1, zoneR: 0, pierce: 0, chain: 0, hitEnemies: [],
@@ -4298,6 +4343,7 @@ const G = (function () {
     /* 木箱 / 设备（物资箱不遮挡视野） */
     for (let i = 0; i < World.props.length; i++) {
       const p = World.props[i];
+      if (p.kind === 'barrier') continue;
       if (Math.hypot(p.x - px, p.z - pz) > RANGE + 2) continue;
       addRect(p.x, p.z, p.rot, p.kind === 'crate' ? 0.6 : 0.33);
     }
@@ -4323,9 +4369,15 @@ const G = (function () {
           addWallShadow(ax, az, bx, bz);
         }
         if (m.type === 'door') {
-          seg(-MH.MODULE * 0.5, -MH.DOOR_W * 0.5);
-          seg( MH.DOOR_W * 0.5,  MH.MODULE * 0.5);
-          if (m.door && m.door.t < 0.35) seg(-MH.DOOR_W * 0.5, MH.DOOR_W * 0.5);
+          /* 双开门占满整个 2m 模块：开门后不应再生成任何门框阴影段。
+             以前按单开门切开，两个模块的内侧段会在中央拼出一条无形挡视线墙柱。 */
+          if (m.door && m.door.wide) {
+            if (m.door.t < 0.35) seg(-MH.MODULE * 0.5, MH.MODULE * 0.5);
+          } else {
+            seg(-MH.MODULE * 0.5, -MH.DOOR_W * 0.5);
+            seg( MH.DOOR_W * 0.5,  MH.MODULE * 0.5);
+            if (m.door && m.door.t < 0.35) seg(-MH.DOOR_W * 0.5, MH.DOOR_W * 0.5);
+          }
         } else {
           seg(-MH.MODULE * 0.5, MH.MODULE * 0.5);
         }
@@ -4342,9 +4394,13 @@ const G = (function () {
           );
         }
         if (m.type === 'door') {
-          iseg(-MH.MODULE * 0.5, -MH.DOOR_W * 0.5);
-          iseg( MH.DOOR_W * 0.5,  MH.MODULE * 0.5);
-          if (m.door && m.door.t < 0.35) iseg(-MH.DOOR_W * 0.5, MH.DOOR_W * 0.5);
+          if (m.door && m.door.wide) {
+            if (m.door.t < 0.35) iseg(-MH.MODULE * 0.5, MH.MODULE * 0.5);
+          } else {
+            iseg(-MH.MODULE * 0.5, -MH.DOOR_W * 0.5);
+            iseg( MH.DOOR_W * 0.5,  MH.MODULE * 0.5);
+            if (m.door && m.door.t < 0.35) iseg(-MH.DOOR_W * 0.5, MH.DOOR_W * 0.5);
+          }
         } else {
           iseg(-MH.MODULE * 0.5, MH.MODULE * 0.5);
         }
@@ -4643,6 +4699,11 @@ const G = (function () {
         const stepLen = Math.hypot(sx, sz) || 0.0001;
         const ux = sx / stepLen, uz = sz / stepLen;
         /* 子弹被墙体和非互动障碍物阻挡；可互动箱子/尸体可以穿过 */
+        if (bulletBarrierBlock(b)) {
+          b.dead = true;
+          bulletImpact(b);
+          break;
+        }
         if (World.bulletBlocked(b.x, b.z)) {
           b.dead = true;
           bulletImpact(b);
@@ -4661,6 +4722,11 @@ const G = (function () {
         b.x += sx;
         b.z += sz;
         b.travelled += stepLen;
+        if (bulletBarrierBlock(b)) {
+          b.dead = true;
+          bulletImpact(b);
+          break;
+        }
         if (World.bulletBlocked(b.x, b.z)) {
           b.dead = true;
           bulletImpact(b);
@@ -5367,7 +5433,8 @@ const G = (function () {
       swayT: player.swayT, moveBlend: player.moveBlend, swayPhase: 0,
       sprintMix: player.sprintBlend,
       bodySway: pStance.yaw, bodyShift: pStance.shift,
-      deadT: player.dead ? player.deadT : 0
+      deadT: player.dead ? player.deadT : 0,
+      scale: PLAYER_BODY_SCALE
     };
     MODELS.drawUnit(geo, player.charKey, playerUnit);
     drawPlayerGun(geo, pStance);
@@ -5384,6 +5451,7 @@ const G = (function () {
         sprintMix: player.sprintBlend,
         bodySway: pStance.yaw, bodyShift: pStance.shift,
         deadT: player.dead ? player.deadT : 0,
+        scale: PLAYER_BODY_SCALE,
         overlay: true
       };
       MODELS.drawUnit(ov, player.charKey, ovUnit);
@@ -6286,7 +6354,7 @@ const G = (function () {
   /* 玩家对话气泡：锚在玩家头顶，选项气泡同样跟随 */
   function positionPlayerDialogue() {
     if (typeof Dialogue === 'undefined' || !Dialogue.isPlayerVisible()) return;
-    const h = MODELS.height(player.charKey) + 0.34;
+    const h = MODELS.height(player.charKey) * PLAYER_BODY_SCALE + 0.34;
     const s = worldToScreenClamped(player.x, h, player.z);
     Dialogue.placePlayer(s.x, s.y);
   }
@@ -6562,7 +6630,8 @@ const G = (function () {
       swayT: player.swayT, moveBlend: player.moveBlend, swayPhase: 0,
       sprintMix: player.sprintBlend,
       bodySway: stance.yaw, bodyShift: stance.shift,
-      deadT: 0
+      deadT: 0,
+      scale: PLAYER_BODY_SCALE
     };
     MODELS.drawUnit(geo, player.charKey, unit);
     if (R.unitMask) MODELS.drawUnit(R.unitMask, player.charKey, unit);
@@ -6778,10 +6847,28 @@ const G = (function () {
     R.buildStatic(function (geo) { World.buildStatic(geo); });
     if (typeof MINIMAP !== 'undefined') MINIMAP.build();
 
-    /* 房屋资产如果晚于场景静态几何加载完成，补一次静态重建 */
-    if (typeof ASSETS !== 'undefined' && ASSETS.house && !ASSETS.house.ready) {
+    /* 掩体箱模型加载失败时给出可见提示，避免误以为设计器里的掩体没有被放进游戏 */
+    if (typeof ASSETS !== 'undefined' && ASSETS.barrier && !ASSETS.barrier.ready) {
+      let hasBarrier = false;
+      for (let i = 0; i < World.props.length; i++) {
+        if (World.props[i].kind === 'barrier') { hasBarrier = true; break; }
+      }
+      if (hasBarrier) {
+        console.warn('Barrier asset not ready; fallback box is used.', ASSETS.barrier.error);
+        if (typeof HUD !== 'undefined' && HUD.toast) HUD.toast('掩体箱模型未加载 · 使用备用盒体', 'warn');
+      }
+    }
+
+    /* 房屋 / 掩体箱资产如果晚于场景静态几何加载完成，补一次静态重建 */
+    if (typeof ASSETS !== 'undefined' &&
+        ((ASSETS.house && !ASSETS.house.ready) || (ASSETS.barrier && !ASSETS.barrier.ready))) {
       ASSETS.load().then(function () {
-        if (mode === 'mission' && World.houses && World.houses.length) {
+        if (mode !== 'mission') return;
+        let hasBarrier = false;
+        for (let i = 0; i < World.props.length; i++) {
+          if (World.props[i].kind === 'barrier') { hasBarrier = true; break; }
+        }
+        if ((World.houses && World.houses.length) || hasBarrier) {
           R.buildStatic(function (geo) { World.buildStatic(geo); });
           if (typeof MINIMAP !== 'undefined') MINIMAP.build();
         }
@@ -7429,8 +7516,19 @@ const G = (function () {
       return;
     }
     const lo = Store.loadout();
+    let weapons = lo.weapons, mags = lo.mags;
+    const dbgWeapons = QS.get('weapons');
+    if (dbgWeapons) {
+      /* 编辑器试玩等调试入口：?weapons=3,5 指定武器并配满弹匣 */
+      const list = dbgWeapons.split(',').map(function (s) { return parseInt(s, 10); })
+        .filter(function (wi) { return WEAPONS[wi]; }).slice(0, 2);
+      if (list.length) {
+        weapons = list;
+        mags = list.map(function () { return CFG.CARRY_MAX_MAGS; });
+      }
+    }
     beginMission({
-      weapons: lo.weapons, mags: lo.mags,
+      weapons: weapons, mags: mags,
       data: 500, character: Store.char(),
       mapId: QS.get('map') || undefined
     });

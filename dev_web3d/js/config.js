@@ -25,7 +25,7 @@ const CFG = {
     FOV: 44,
     PITCH: (Q_PITCH >= 30 && Q_PITCH <= 90) ? Q_PITCH : 70,   // 与地面夹角（度）——[ ] 切换
     DIST: (Q_DIST > 3 && Q_DIST < 40) ? Q_DIST : 12.5,       // 相机到目标的距离
-    HEIGHT_OFF: 1.1,  // 目标点高度
+    HEIGHT_OFF: 1.2,  // 目标点高度（配合增高后的玩家模型）
     LERP: 9.0,        // 跟随平滑
 
     /* 屏幕中心前视：

@@ -30,7 +30,9 @@ const Editor = (function () {
     { id: 'wall', key: 'X', name: '墙体', icon: '▩', hint: '拖拽绘制实心墙体 / 空地；覆盖房屋格会把它从房屋中移除' },
     { id: 'house', key: 'H', name: '房屋', icon: '⌂', hint: '在网格上拖拽画房屋轮廓；相邻格会并入当前房屋，Esc 结束当前房屋' },
     { id: 'partition', key: 'P', name: '内墙', icon: '┃', hint: '在房屋内部相邻两格之间画隔墙；右键擦除' },
-    { id: 'door', key: 'D', name: '门', icon: '◫', hint: '点击外墙 / 内墙切换门；右键移除门' },
+    { id: 'door', key: 'D', name: '门', icon: '◫', hint: '点击外墙 / 内墙切换单开门；右键移除门' },
+    { id: 'doubleDoor', key: 'B', name: '双开门', icon: '◫◫', hint: '点击外墙 / 内墙放置双倍宽双开门；需要相邻两段同向墙面' },
+    { id: 'openWall', key: 'Q', name: '拆外墙', icon: '▨', hint: '点击房屋外墙：移除 / 恢复一段外墙，保留地板' },
     { sep: true },
     { id: 'supply', key: '1', name: '物资箱', icon: '▣', hint: '点击放置物资箱；拖动移动' },
     { id: 'weapon', key: '2', name: '武器箱', icon: '▤', hint: '点击放置武器箱；拖动移动' },
@@ -38,9 +40,10 @@ const Editor = (function () {
     { id: 'enemy', key: '4', name: '敌人', icon: '☠', hint: '点击放置敌人刷新点；右侧可调类型 / 数量 / 半径' },
     { id: 'player', key: '5', name: '玩家出生', icon: '➤', hint: '点击放置玩家出生点；右侧可调朝向' },
     { id: 'extract', key: '6', name: '撤离点', icon: '◎', hint: '点击放置撤离点；右侧可调半径 / 停留时间' },
-    { id: 'prop', key: '7', name: '障碍物', icon: '▧', hint: '点击放置木箱 / 油桶；参与移动、子弹与 AI 视线遮挡' },
+    { id: 'prop', key: '7', name: '障碍物', icon: '▧', hint: '点击放置木箱 / 油桶 / 掩体箱；参与移动、子弹与 AI 视线遮挡' },
     { sep: true },
-    { id: 'erase', key: 'E', name: '擦除', icon: '⌫', hint: '点击删除物体、门、内墙或房屋格；点墙体格会恢复成地板。地板不会自动变成墙。' }
+    { id: 'note', key: 'T', name: '标签', icon: '✎', hint: '点击放置设计师备注；只在编辑器中显示，导出 JSON 但游戏忽略' },
+    { id: 'erase', key: 'E', name: '擦除', icon: '⌫', hint: '点击删除物体、门、内墙、标签或房屋格；点墙体格会恢复成地板' }
   ];
 
   const LAYERS = [
@@ -52,7 +55,7 @@ const Editor = (function () {
     { id: 'loot', name: '露天物资点', on: true },
     { id: 'enemies', name: '敌人刷新点', on: true },
     { id: 'spawns', name: '出生点 / 撤离点', on: true },
-    { id: 'labels', name: '文字标签', on: true }
+    { id: 'labels', name: '文字 / 设计标签', on: true }
   ];
 
   let canvas = null, ctx = null;
@@ -232,6 +235,9 @@ const Editor = (function () {
       if (p.cx + n.dx === cx && p.cz + n.dz === cz) return false;
       return true;
     });
+    h.openWalls = (h.openWalls || []).filter(function (w) {
+      return !(w.cx === cx && w.cz === cz);
+    });
   }
 
   function removeHouseCell(h, cx, cz) {
@@ -322,6 +328,7 @@ const Editor = (function () {
     test(map.loot, 'loot');
     test(map.chests, 'chest');
     test(map.props, 'prop');
+    test(map.notes, 'note');
     if (best) return best;
     const c = cellAt(w);
     const owners = ownerMap();
@@ -334,7 +341,8 @@ const Editor = (function () {
     tool = id;
     drag = null;
     document.body.classList.remove('tool-select', 'tool-pan', 'tool-floor', 'tool-wall',
-      'tool-house', 'tool-partition', 'tool-door', 'tool-erase', 'tool-point');
+      'tool-house', 'tool-partition', 'tool-door', 'tool-doubleDoor', 'tool-openWall',
+      'tool-note', 'tool-erase', 'tool-point');
     document.body.classList.add('tool-' + id);
     const list = el.tools.querySelectorAll('.ed-tool');
     for (let i = 0; i < list.length; i++) {
@@ -420,6 +428,151 @@ const Editor = (function () {
     markDirty();
   }
 
+  function removeBoundaryDoorEntry(house, entry) {
+    if (!entry) return;
+    if (entry.double && entry.pair) {
+      house.doors = (house.doors || []).filter(function (d) { return d.pair !== entry.pair; });
+    } else {
+      house.doors = (house.doors || []).filter(function (d) { return d !== entry; });
+    }
+  }
+
+  function toggleOpenWallAt(w) {
+    const e = houseEdgeAt(w);
+    if (!e) return;
+    if (e.interior) { toast('内墙请用擦除工具处理', 'warn'); return; }
+    const h = e.house;
+    const list = h.openWalls || (h.openWalls = []);
+    let at = -1;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].cx === e.cx && list[i].cz === e.cz && list[i].dir === e.dir) { at = i; break; }
+    }
+    if (at >= 0) {
+      list.splice(at, 1);
+      toast('已恢复外墙');
+    } else {
+      const door = MAPSTORE.boundaryDoor(h, e.cx, e.cz, e.dir);
+      if (door) removeBoundaryDoorEntry(h, door);
+      list.push({ cx: e.cx, cz: e.cz, dir: e.dir });
+      toast('已移除这段外墙，保留地板');
+    }
+    selection = { kind: 'house', ref: h };
+    markDirty();
+  }
+
+  function clearPartitionDouble(house, entry) {
+    if (!entry) return;
+    if (entry.double && entry.pair) {
+      (house.partitions || []).forEach(function (p) {
+        if (p.pair === entry.pair) {
+          p.door = false;
+          p.double = false;
+          p.doubleSide = '';
+          p.pair = '';
+        }
+      });
+    }
+  }
+
+  function partitionPairForEdge(e) {
+    const d = DIRS[e.dir];
+    const ax = Math.round(Math.cos(d.yaw));
+    const az = Math.round(-Math.sin(d.yaw));
+    const c0 = MAPSTORE.canonicalEdge(e.cx, e.cz, e.dir);
+    const p0 = MAPSTORE.partitionAt(e.house, c0.cx, c0.cz, c0.dir);
+    if (!p0) return null;
+    for (let s = -1; s <= 1; s += 2) {
+      const c = MAPSTORE.canonicalEdge(e.cx + ax * s, e.cz + az * s, e.dir);
+      const p = MAPSTORE.partitionAt(e.house, c.cx, c.cz, c.dir);
+      if (p && p !== p0) {
+        return [p0, p].sort(function (a, b) {
+          return (a.cx * ax + a.cz * az) - (b.cx * ax + b.cz * az);
+        });
+      }
+    }
+    return null;
+  }
+
+  /* 外墙双开门会占用的两格：光标所在边 + 沿墙向相邻的一格同向外墙 */
+  function exteriorDoubleDoorPair(e) {
+    if (!e || e.interior) return null;
+    const h = e.house;
+    const d = DIRS[e.dir];
+    const ax = Math.round(Math.cos(d.yaw));
+    const az = Math.round(-Math.sin(d.yaw));
+    function validCell(cx, cz) {
+      if (!MAPSTORE.houseHasCell(h, cx, cz)) return false;
+      return !MAPSTORE.houseHasCell(h, cx + d.dx, cz + d.dz);
+    }
+    const pairs = [];
+    for (let s = -1; s <= 1; s += 2) {
+      const cx = e.cx + ax * s, cz = e.cz + az * s;
+      if (validCell(cx, cz)) pairs.push({ cx: cx, cz: cz });
+    }
+    if (!pairs.length) return null;
+    const a = { cx: e.cx, cz: e.cz };
+    const b = pairs[0];
+    const ab = [a, b].sort(function (p, q) {
+      return (p.cx * ax + p.cz * az) - (q.cx * ax + q.cz * az);
+    });
+    return { house: h, dir: e.dir, a: ab[0], b: ab[1] };
+  }
+
+  function toggleDoubleDoorAt(w) {
+    const e = houseEdgeAt(w);
+    if (!e) return;
+    const h = e.house;
+
+    if (e.interior) {
+      const pair = partitionPairForEdge(e);
+      if (!pair) { toast('这里没有相邻的两段同向内墙，无法放双开门', 'warn'); return; }
+      if (pair[0].double && pair[0].pair) {
+        const pairId = pair[0].pair;
+        (h.partitions || []).forEach(function (p) {
+          if (p.pair === pairId) { p.door = false; p.double = false; p.doubleSide = ''; p.pair = ''; }
+        });
+        markDirty();
+        toast('已移除双开门');
+        return;
+      }
+      const pairId = MAPSTORE.uid('dd');
+      clearPartitionDouble(h, pair[0]);
+      clearPartitionDouble(h, pair[1]);
+      pair[0].door = true; pair[0].double = true; pair[0].doubleSide = 'left'; pair[0].pair = pairId;
+      pair[1].door = true; pair[1].double = true; pair[1].doubleSide = 'right'; pair[1].pair = pairId;
+      selection = { kind: 'house', ref: h };
+      markDirty();
+      toast('已放置内墙双开门');
+      return;
+    }
+
+    const dp = exteriorDoubleDoorPair(e);
+    if (!dp) {
+      toast('这里没有相邻的两格同向外墙，无法放双开门', 'warn');
+      return;
+    }
+    const existing = MAPSTORE.boundaryDoor(h, dp.a.cx, dp.a.cz, e.dir);
+    if (existing && existing.double && existing.pair) {
+      removeBoundaryDoorEntry(h, existing);
+      markDirty();
+      toast('已移除双开门');
+      return;
+    }
+    removeBoundaryDoorEntry(h, existing);
+    const existingB = MAPSTORE.boundaryDoor(h, dp.b.cx, dp.b.cz, e.dir);
+    removeBoundaryDoorEntry(h, existingB);
+    const pair = MAPSTORE.uid('dd');
+    h.openWalls = (h.openWalls || []).filter(function (o) {
+      return !((o.cx === dp.a.cx && o.cz === dp.a.cz && o.dir === e.dir) ||
+        (o.cx === dp.b.cx && o.cz === dp.b.cz && o.dir === e.dir));
+    });
+    h.doors.push({ cx: dp.a.cx, cz: dp.a.cz, dir: e.dir, double: true, doubleSide: 'left', pair: pair });
+    h.doors.push({ cx: dp.b.cx, cz: dp.b.cz, dir: e.dir, double: true, doubleSide: 'right', pair: pair });
+    selection = { kind: 'house', ref: h };
+    markDirty();
+    toast('已放置双开门');
+  }
+
   function toggleDoorAt(w) {
     const e = houseEdgeAt(w);
     if (!e) return;
@@ -429,17 +582,27 @@ const Editor = (function () {
       if (!p) {
         p = { cx: c.cx, cz: c.cz, dir: c.dir, door: true };
         e.house.partitions.push(p);
+      } else if (p.double) {
+        clearPartitionDouble(e.house, p);
       } else {
         p.door = !p.door;
       }
     } else {
       const list = e.house.doors;
-      let at = -1;
-      for (let i = 0; i < list.length; i++) {
-        if (list[i].cx === e.cx && list[i].cz === e.cz && list[i].dir === e.dir) { at = i; break; }
+      const door = MAPSTORE.boundaryDoor(e.house, e.cx, e.cz, e.dir);
+      if (door && door.double) {
+        removeBoundaryDoorEntry(e.house, door);
+      } else {
+        let at = -1;
+        for (let i = 0; i < list.length; i++) {
+          if (list[i].cx === e.cx && list[i].cz === e.cz && list[i].dir === e.dir) { at = i; break; }
+        }
+        if (at >= 0) list.splice(at, 1);
+        else list.push({ cx: e.cx, cz: e.cz, dir: e.dir });
       }
-      if (at >= 0) list.splice(at, 1);
-      else list.push({ cx: e.cx, cz: e.cz, dir: e.dir });
+      e.house.openWalls = (e.house.openWalls || []).filter(function (o) {
+        return !(o.cx === e.cx && o.cz === e.cz && o.dir === e.dir);
+      });
     }
     selection = { kind: 'house', ref: e.house };
     markDirty();
@@ -451,15 +614,13 @@ const Editor = (function () {
     if (e.interior) {
       const c = MAPSTORE.canonicalEdge(e.cx, e.cz, e.dir);
       const p = MAPSTORE.partitionAt(e.house, c.cx, c.cz, c.dir);
-      if (p) p.door = false;
-    } else {
-      const list = e.house.doors;
-      for (let i = 0; i < list.length; i++) {
-        if (list[i].cx === e.cx && list[i].cz === e.cz && list[i].dir === e.dir) {
-          list.splice(i, 1);
-          break;
-        }
+      if (p) {
+        if (p.double) clearPartitionDouble(e.house, p);
+        else p.door = false;
       }
+    } else {
+      const door = MAPSTORE.boundaryDoor(e.house, e.cx, e.cz, e.dir);
+      if (door) removeBoundaryDoorEntry(e.house, door);
     }
     markDirty();
   }
@@ -532,6 +693,7 @@ const Editor = (function () {
       case 'enemy': return map.enemies;
       case 'player': return map.playerSpawns;
       case 'extraction': return map.extractions;
+      case 'note': return map.notes;
       default: return null;
     }
   }
@@ -567,11 +729,20 @@ const Editor = (function () {
     } else if (kind === 'prop') {
       obj = {
         x: x, z: z, kind: propKind, rot: 0,
-        h: propKind === 'crate' ? 1.1 : 0.8,
-        cr: propKind === 'crate' ? 0.72 : 0.45
+        h: propKind === 'crate' ? 1.1 : (propKind === 'barrier' ? 0.75 : 0.8),
+        cr: propKind === 'crate' ? 0.72 : (propKind === 'barrel' ? 0.45 : undefined)
       };
+      if (propKind === 'barrier') {
+        obj.w = 2.4;
+        obj.d = 0.9;
+        obj.bulletBlock = 0.5;
+      }
       map.props.push(obj);
       selection = { kind: 'prop', ref: obj };
+    } else if (kind === 'note') {
+      obj = { x: x, z: z, text: '备注', color: '#f0b04c' };
+      map.notes.push(obj);
+      selection = { kind: 'note', ref: obj };
     }
     markDirty();
     renderInspector();
@@ -600,7 +771,8 @@ const Editor = (function () {
     }
     if (e.button === 2) {
       e.preventDefault();
-      if (tool === 'door') { removeDoorAt(w); }
+      if (tool === 'door' || tool === 'doubleDoor') { removeDoorAt(w); }
+      else if (tool === 'openWall') { toggleOpenWallAt(w); }
       else if (tool === 'partition') { removePartitionAt(w); }
       else if (tool === 'select' || tool === 'erase') {
         pushHistory();
@@ -626,10 +798,11 @@ const Editor = (function () {
             type: 'moveHouse', house: hit.ref,
             startCell: c, lastDx: 0, lastDz: 0,
             origCells: MAPSTORE.houseCells(hit.ref).map(function (x) { return [x.cx, x.cz]; }),
-            origDoors: (hit.ref.doors || []).map(function (d) { return { cx: d.cx, cz: d.cz, dir: d.dir }; }),
+            origDoors: (hit.ref.doors || []).map(function (d) { return Object.assign({}, d); }),
             origPartitions: (hit.ref.partitions || []).map(function (p) {
-              return { cx: p.cx, cz: p.cz, dir: p.dir, door: !!p.door };
-            })
+              return Object.assign({}, p);
+            }),
+            origOpenWalls: (hit.ref.openWalls || []).map(function (w) { return Object.assign({}, w); })
           };
         } else {
           drag = {
@@ -664,10 +837,46 @@ const Editor = (function () {
       return;
     }
 
+    if (tool === 'doubleDoor') {
+      pushHistory();
+      toggleDoubleDoorAt(w);
+      renderInspector();
+      return;
+    }
+
+    if (tool === 'openWall') {
+      pushHistory();
+      toggleOpenWallAt(w);
+      renderInspector();
+      return;
+    }
+
     if (tool === 'erase') {
       pushHistory();
       drag = { type: 'erase' };
       eraseAt(w);
+      return;
+    }
+
+    if (tool === 'note') {
+      pushHistory();
+      const hit = pickAt(w);
+      if (hit && hit.kind === 'note') {
+        selection = hit;
+        drag = {
+          type: 'movePoint', obj: hit.ref,
+          sx: w.x, sz: w.z, ox: hit.ref.x, oz: hit.ref.z
+        };
+      } else {
+        placeAt('note', w, e);
+        if (selection && selection.kind === 'note') {
+          drag = {
+            type: 'movePoint', obj: selection.ref,
+            sx: w.x, sz: w.z, ox: selection.ref.x, oz: selection.ref.z
+          };
+        }
+      }
+      renderInspector();
       return;
     }
 
@@ -727,7 +936,7 @@ const Editor = (function () {
         const dx = c.cx - drag.startCell.cx;
         const dz = c.cz - drag.startCell.cz;
         if (dx !== drag.lastDx || dz !== drag.lastDz) {
-          if (tryMoveHouse(drag.house, drag.origCells, drag.origDoors, drag.origPartitions, dx, dz)) {
+          if (tryMoveHouse(drag.house, drag.origCells, drag.origDoors, drag.origPartitions, drag.origOpenWalls, dx, dz)) {
             drag.lastDx = dx;
             drag.lastDz = dz;
             markDirty();
@@ -746,7 +955,7 @@ const Editor = (function () {
     updateStatus();
   }
 
-  function tryMoveHouse(h, origCells, origDoors, origPartitions, dx, dz) {
+  function tryMoveHouse(h, origCells, origDoors, origPartitions, origOpenWalls, dx, dz) {
     if (!h) return false;
     if (!dx && !dz) return true;
     const owners = ownerMap();
@@ -762,10 +971,13 @@ const Editor = (function () {
     }
     h.cells = origCells.map(function (c) { return [c[0] + dx, c[1] + dz]; });
     h.doors = origDoors.map(function (d) {
-      return { cx: d.cx + dx, cz: d.cz + dz, dir: d.dir };
+      return Object.assign({}, d, { cx: d.cx + dx, cz: d.cz + dz });
     });
     h.partitions = origPartitions.map(function (p) {
-      return { cx: p.cx + dx, cz: p.cz + dz, dir: p.dir, door: !!p.door };
+      return Object.assign({}, p, { cx: p.cx + dx, cz: p.cz + dz });
+    });
+    h.openWalls = (origOpenWalls || []).map(function (w) {
+      return Object.assign({}, w, { cx: w.cx + dx, cz: w.cz + dz });
     });
     invalidateOwners();
     for (const k in target) {
@@ -939,6 +1151,7 @@ const Editor = (function () {
       map.playerSpawns.forEach(drawPlayerSpawn);
       map.extractions.forEach(drawExtraction);
     }
+    map.notes.forEach(drawNote);
 
     /* 选择 / 悬停 */
     drawSelection();
@@ -977,7 +1190,7 @@ const Editor = (function () {
     /* 按格子轮廓现场生成墙体：外墙 + 外门 + 内墙 + 内门 */
     const wallFill = '#b4a78f';
     const wallLine = 'rgba(15,17,19,.8)';
-    function drawWallEdge(cx, cz, dir, type, interior) {
+    function drawWallEdge(cx, cz, dir, type, interior, doorInfo) {
       const d = DIRS[dir];
       const center = cellCenter(cx, cz);
       const offset = interior ? CELL * 0.5 : CELL * 0.5 - WALL_T * 0.5;
@@ -985,31 +1198,37 @@ const Editor = (function () {
       const mz = center.z + d.nz * offset;
       const cos = Math.cos(d.yaw), sin = Math.sin(d.yaw);
       if (type === 'door') {
-        const halfDoor = DOOR_W * 0.5;
-        const sideSeg = (CELL - DOOR_W) * 0.25;
-        const segW = (CELL - DOOR_W) * 0.5;
-        for (let s = -1; s <= 1; s += 2) {
-          const ox = s * (halfDoor + sideSeg);
-          drawRotRect(mx + cos * ox, mz - sin * ox, d.yaw, segW * 0.5, WALL_T * 0.5,
-            wallFill, wallLine, 1);
+        const wide = !!(doorInfo && doorInfo.double);
+        const halfDoor = (wide ? CELL : DOOR_W) * 0.5;
+        if (!wide) {
+          const sideSeg = (CELL - DOOR_W) * 0.25;
+          const segW = (CELL - DOOR_W) * 0.5;
+          for (let s = -1; s <= 1; s += 2) {
+            const ox = s * (halfDoor + sideSeg);
+            drawRotRect(mx + cos * ox, mz - sin * ox, d.yaw, segW * 0.5, WALL_T * 0.5,
+              wallFill, wallLine, 1);
+          }
         }
-        /* 门板 + 开启弧线 */
-        const hx = mx + cos * -halfDoor;
-        const hz = mz - sin * -halfDoor;
-        const hinge = w2s(hx, hz);
+        /* 门板 + 开启弧线；双开门每格一扇，两扇向中间合拢 */
+        const side = wide && doorInfo.doubleSide === 'right' ? 1 : -1;
+        const hingeWorldX = mx + cos * (side * halfDoor);
+        const hingeWorldZ = mz - sin * (side * halfDoor);
+        const hinge = w2s(hingeWorldX, hingeWorldZ);
         const a = -d.yaw;
-        const r = DOOR_W * view.scale;
+        const extend = side < 0 ? 1 : -1;
+        const r = (wide ? CELL : DOOR_W) * view.scale;
+        const ang = a + (extend < 0 ? Math.PI : 0);
         ctx.save();
         ctx.strokeStyle = interior ? 'rgba(111,216,239,.95)' : 'rgba(240,176,76,.95)';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(hinge.x, hinge.y);
-        ctx.lineTo(hinge.x + Math.cos(a) * r, hinge.y + Math.sin(a) * r);
+        ctx.lineTo(hinge.x + Math.cos(ang) * r, hinge.y + Math.sin(ang) * r);
         ctx.stroke();
         ctx.globalAlpha = 0.35;
         ctx.setLineDash([3, 4]);
         ctx.beginPath();
-        ctx.arc(hinge.x, hinge.y, r, a, a - 1.76, true);
+        ctx.arc(hinge.x, hinge.y, r, ang, ang - 1.76 * extend, extend < 0);
         ctx.stroke();
         ctx.restore();
       } else {
@@ -1026,14 +1245,16 @@ const Editor = (function () {
       DIR_KEYS.forEach(function (dir, di) {
         const n = DIRS[dir];
         if (cellSet[keyOf(c.cx + n.dx, c.cz + n.dz)]) return;
-        const isDoor = MAPSTORE.hasBoundaryDoor(h, c.cx, c.cz, dir);
+        if (MAPSTORE.isOpenWall(h, c.cx, c.cz, dir)) return;
+        const doorInfo = MAPSTORE.boundaryDoor(h, c.cx, c.cz, dir);
+        const isDoor = !!doorInfo;
         const hv = ((c.cx * 73856093) ^ (c.cz * 19349663) ^ (di * 83492791)) >>> 0;
         const type = isDoor ? 'door' : ((hv % 4 === 0) ? 'window' : 'solid');
-        drawWallEdge(c.cx, c.cz, dir, type, false);
+        drawWallEdge(c.cx, c.cz, dir, type, false, doorInfo);
       });
     });
     (h.partitions || []).forEach(function (p) {
-      drawWallEdge(p.cx, p.cz, p.dir, p.door ? 'door' : 'solid', true);
+      drawWallEdge(p.cx, p.cz, p.dir, p.door ? 'door' : 'solid', true, p);
     });
 
     if (selected || invalid || warned) {
@@ -1068,6 +1289,28 @@ const Editor = (function () {
     ctx.restore();
   }
 
+  function drawNote(n) {
+    if (!layersOn.labels || !n) return;
+    const q = pointPx(n.x, n.z);
+    const selected = selection && selection.ref === n;
+    ctx.save();
+    ctx.fillStyle = n.color || '#f0b04c';
+    ctx.strokeStyle = 'rgba(8,10,12,.9)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(q.x, q.y, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(q.x, q.y - 6);
+    ctx.lineTo(q.x, q.y - 13);
+    ctx.strokeStyle = 'rgba(240,236,226,.55)';
+    ctx.stroke();
+    drawLabel(n.text || '备注', q.x, q.y - 20, n.color || '#f0b04c', '10px "Noto Sans SC", sans-serif');
+    if (selected) ring(q.x, q.y, 12, 'rgba(240,176,76,.95)');
+    ctx.restore();
+  }
+
   function pointPx(x, z) { return w2s(x, z); }
 
   function drawProp(p) {
@@ -1075,6 +1318,33 @@ const Editor = (function () {
     const size = Math.max(9, (p.cr || 0.5) * 2 * view.scale);
     const invalid = invalidRefs.has(p);
     const selected = selection && selection.ref === p;
+    if (p.kind === 'barrier') {
+      const bw = Math.max(10, (p.w || 2.4) * view.scale);
+      const bd = Math.max(8, (p.d || 0.9) * view.scale);
+      ctx.save();
+      ctx.translate(q.x, q.y);
+      ctx.rotate(-(p.rot || 0));
+      ctx.fillStyle = '#5e6b70';
+      ctx.fillRect(-bw * 0.5, -bd * 0.5, bw, bd);
+      ctx.strokeStyle = invalid ? '#e2604f' : 'rgba(10,12,14,.9)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-bw * 0.5, -bd * 0.5, bw, bd);
+      ctx.strokeStyle = 'rgba(210,230,235,.35)';
+      ctx.lineWidth = 1;
+      for (let s = -1; s <= 1; s += 2) {
+        ctx.beginPath();
+        ctx.moveTo(-bw * 0.5, s * bd * 0.18);
+        ctx.lineTo(bw * 0.5, s * bd * 0.18);
+        ctx.stroke();
+      }
+      ctx.restore();
+      if (layersOn.labels && view.scale > 7) {
+        drawLabel('掩体 ' + Math.round((p.bulletBlock === undefined ? 0.5 : p.bulletBlock) * 100) + '%',
+          q.x, q.y - bd * 0.5 - 8, '#bfe7ee', '9px "Noto Sans SC", sans-serif');
+      }
+      if (selected) ring(q.x, q.y, Math.max(bw, bd) * 0.55 + 3, 'rgba(240,176,76,.95)');
+      return;
+    }
     if (p.kind === 'barrel') {
       ctx.beginPath();
       ctx.arc(q.x, q.y, size * 0.5, 0, Math.PI * 2);
@@ -1284,17 +1554,42 @@ const Editor = (function () {
       ctx.restore();
       return;
     }
-    if (tool === 'partition' || tool === 'door') {
+    if (tool === 'partition' || tool === 'door' || tool === 'doubleDoor' || tool === 'openWall') {
       const e = houseEdgeAt(hover);
       if (e) {
+        const color = (tool === 'door' || tool === 'doubleDoor') ? 'rgba(240,176,76,.95)' :
+          (tool === 'openWall' ? 'rgba(226,96,79,.95)' : 'rgba(111,216,239,.95)');
+        const width = Math.max(4, WALL_T * view.scale + 2);
+        if (tool === 'doubleDoor') {
+          let edges = null;
+          if (e.interior) {
+            const pair = partitionPairForEdge(e);
+            if (pair) {
+              edges = pair.map(function (p) { return { cx: p.cx, cz: p.cz, dir: p.dir }; });
+            }
+          } else {
+            const dp = exteriorDoubleDoorPair(e);
+            if (dp) {
+              edges = [
+                { cx: dp.a.cx, cz: dp.a.cz, dir: dp.dir },
+                { cx: dp.b.cx, cz: dp.b.cz, dir: dp.dir }
+              ];
+            }
+          }
+          if (edges) {
+            edges.forEach(function (edge) {
+              const l = edgeLine(edge);
+              drawWorldLine(l.x1, l.z1, l.x2, l.z2, color, width);
+            });
+            return;
+          }
+        }
         const l = edgeLine(e);
-        drawWorldLine(l.x1, l.z1, l.x2, l.z2,
-          tool === 'door' ? 'rgba(240,176,76,.95)' : 'rgba(111,216,239,.95)',
-          Math.max(4, WALL_T * view.scale + 2));
+        drawWorldLine(l.x1, l.z1, l.x2, l.z2, color, width);
       }
       return;
     }
-    if (pointToolKind(tool)) {
+    if (pointToolKind(tool) || tool === 'note') {
       const q = pointPx(snapVal(hover.x, false), snapVal(hover.z, false));
       ctx.save();
       ctx.strokeStyle = 'rgba(240,176,76,.7)';
@@ -1328,7 +1623,7 @@ const Editor = (function () {
     const root = el.inspector;
     el.selKind.textContent = selection ? ({
       house: '房屋', prop: '障碍物', chest: '箱子', loot: '露天物资',
-      enemy: '敌人刷新点', player: '玩家出生点', extraction: '撤离点'
+      enemy: '敌人刷新点', player: '玩家出生点', extraction: '撤离点', note: '设计标签'
     }[selection.kind] || '物体') : '地图';
     if (!selection) {
       root.innerHTML = mapInspectorHtml();
@@ -1345,6 +1640,7 @@ const Editor = (function () {
     else if (selection.kind === 'enemy') html = enemyInspectorHtml(ref);
     else if (selection.kind === 'player') html = playerInspectorHtml(ref);
     else if (selection.kind === 'extraction') html = extractionInspectorHtml(ref);
+    else if (selection.kind === 'note') html = noteInspectorHtml(ref);
     root.innerHTML = html;
     bindInspector(ref);
   }
@@ -1368,6 +1664,7 @@ const Editor = (function () {
       metaRow('露天物资点', map.loot.length + ' 个') +
       metaRow('敌人刷新点', map.enemies.length + ' 个') +
       metaRow('撤离点', map.extractions.length + ' 个') +
+      metaRow('设计标签', map.notes.length + ' 个') +
       '<div class="ed-btn-row"><button type="button" class="ed-btn small" id="edResizeMap">调整地图尺寸…</button></div>' +
       '<div class="ed-section-title">工具设置</div>' +
       '<div class="ed-field"><label>地板 / 墙体笔刷 <b>' + brush + '×' + brush + '</b></label>' +
@@ -1382,6 +1679,7 @@ const Editor = (function () {
         '<select data-mapopt="propKind">' +
           '<option value="crate"' + (propKind === 'crate' ? ' selected' : '') + '>木箱</option>' +
           '<option value="barrel"' + (propKind === 'barrel' ? ' selected' : '') + '>油桶</option>' +
+          '<option value="barrier"' + (propKind === 'barrier' ? ' selected' : '') + '>掩体箱</option>' +
         '</select></div>' +
       '<div class="ed-btn-row"><button type="button" class="ed-btn small" id="edUndo">撤销</button>' +
       '<button type="button" class="ed-btn small" id="edRedo">重做</button></div>' +
@@ -1395,7 +1693,7 @@ const Editor = (function () {
         const k = input.dataset.mapopt;
         if (k === 'brush') brush = clamp(parseInt(input.value, 10) || 1, 1, 5);
         else if (k === 'snap') snap = parseFloat(input.value) || 0.5;
-        else if (k === 'propKind') propKind = input.value === 'barrel' ? 'barrel' : 'crate';
+        else if (k === 'propKind') propKind = input.value === 'barrel' ? 'barrel' : (input.value === 'barrier' ? 'barrier' : 'crate');
         renderInspector();
         updateStatus();
       });
@@ -1423,10 +1721,27 @@ const Editor = (function () {
         if (typeof v === 'number' && !isFinite(v)) return;
         const prop = input.dataset.prop;
         if (input.dataset.cast === 'int') v = Math.round(v);
+        if (selection && selection.kind === 'prop' && (prop === 'w' || prop === 'd')) {
+          v = Math.max(0.1, Number(v) || 0.1);
+        }
         obj[prop] = v;
         if (prop === 'kind' && selection && selection.kind === 'prop') {
-          obj.h = v === 'crate' ? 1.1 : 0.8;
-          obj.cr = v === 'crate' ? 0.72 : 0.45;
+          if (v === 'barrier') {
+            obj.h = 0.75;
+            if (!obj.w) obj.w = 2.4;
+            if (!obj.d) obj.d = 0.9;
+            if (obj.bulletBlock === undefined) obj.bulletBlock = 0.5;
+            delete obj.cr;
+          } else {
+            obj.h = v === 'crate' ? 1.1 : 0.8;
+            obj.cr = v === 'crate' ? 0.72 : 0.45;
+            delete obj.w;
+            delete obj.d;
+            delete obj.bulletBlock;
+          }
+          markDirty();
+          renderInspector();
+          return;
         }
         const out = root.querySelector('[data-out="' + prop + '"]');
         if (out) out.textContent = typeof v === 'number' ? (input.dataset.digits === '0' ? Math.round(v) : fmt1(v)) : v;
@@ -1491,7 +1806,7 @@ const Editor = (function () {
     }
     if (type === 'text') {
       return '<div class="ed-field"><label>' + label + '</label><input type="text" data-prop="' + prop +
-        '" value="' + esc(value) + '" maxlength="32" /></div>';
+        '" value="' + esc(value) + '" maxlength="' + (opts.maxlength || 32) + '" /></div>';
     }
     return '<div class="ed-field"><label>' + label + '</label><input type="number" data-prop="' + prop +
       '" value="' + value + '" step="' + (opts.step || 0.1) + '"' +
@@ -1525,8 +1840,18 @@ const Editor = (function () {
   }
 
   function propInspectorHtml(p) {
+    let extra = '';
+    if (p.kind === 'barrier') {
+      extra += field('宽度 (m)', 'w', p.w || 2.4, { step: 0.1 }) +
+        field('深度 (m)', 'd', p.d || 0.9, { step: 0.1 }) +
+        field('子弹阻挡概率', 'bulletBlock', p.bulletBlock === undefined ? 0.5 : p.bulletBlock, { type: 'range', min: 0, max: 1, step: 0.05 }) +
+        '<div class="ed-note" style="margin:6px 0;color:#7f7768;font-size:10px;line-height:1.6">' +
+          '掩体箱阻挡玩家 / 敌人移动，不阻挡视线；子弹每次进入时按概率决定是否被挡下。高度固定 0.75m。' +
+        '</div>';
+    }
     return objHeaderHtml(p,
-      field('类型', 'kind', p.kind, { type: 'select', options: [{ v: 'crate', t: '木箱 · 1.15m' }, { v: 'barrel', t: '油桶 · 0.62m' }] }) +
+      field('类型', 'kind', p.kind, { type: 'select', options: [{ v: 'crate', t: '木箱 · 1.15m' }, { v: 'barrel', t: '油桶 · 0.62m' }, { v: 'barrier', t: '掩体箱 · 0.75m' }] }) +
+      extra +
       field('旋转 (°)', 'rot', Math.round((p.rot || 0) * 180 / Math.PI), { step: 5 }) +
       '<button type="button" class="ed-btn small" id="edRotate">旋转 90°</button>' +
       '<button type="button" class="ed-btn small" id="edDuplicate">复制</button>' +
@@ -1579,6 +1904,15 @@ const Editor = (function () {
       '<button type="button" class="ed-btn small danger" id="edDelete">删除</button>');
   }
 
+  function noteInspectorHtml(n) {
+    return objHeaderHtml(n,
+      field('标签文本', 'text', n.text || '', { type: 'text', maxlength: 240 }) +
+      '<div class="ed-note" style="margin:6px 0;color:#7f7768;font-size:10px;line-height:1.6">' +
+        '设计备注只在编辑器中显示，会写入地图 JSON，但游戏运行时不读取。' +
+      '</div>' +
+      '<button type="button" class="ed-btn small danger" id="edDelete">删除标签</button>');
+  }
+
   function deleteSelection() {
     if (!selection) return;
     pushHistory();
@@ -1600,8 +1934,9 @@ const Editor = (function () {
         id: MAPSTORE.uid('h'),
         name: (h.name || '房屋') + ' 副本',
         cells: cells.map(function (c) { return [c.cx + 1, c.cz + 1]; }),
-        doors: (h.doors || []).map(function (d) { return { cx: d.cx + 1, cz: d.cz + 1, dir: d.dir }; }),
-        partitions: (h.partitions || []).map(function (p) { return { cx: p.cx + 1, cz: p.cz + 1, dir: p.dir, door: !!p.door }; })
+        doors: (h.doors || []).map(function (d) { return Object.assign({}, d, { cx: d.cx + 1, cz: d.cz + 1 }); }),
+        partitions: (h.partitions || []).map(function (p) { return Object.assign({}, p, { cx: p.cx + 1, cz: p.cz + 1 }); }),
+        openWalls: (h.openWalls || []).map(function (w) { return Object.assign({}, w, { cx: w.cx + 1, cz: w.cz + 1 }); })
       };
       map.houses.push(clone);
       clone.cells.forEach(function (c) { MAPSTORE.setCellValue(map, c[0], c[1], 1); });
@@ -1664,12 +1999,27 @@ const Editor = (function () {
     el.zoomLabel.textContent = Math.round(view.scale / 14 * 100) + '%';
   }
 
+  function hoverSpanText() {
+    if (tool !== 'doubleDoor' || !hover) return '';
+    const e = houseEdgeAt(hover);
+    if (!e) return '';
+    if (e.interior) {
+      const pair = partitionPairForEdge(e);
+      if (!pair) return '';
+      return '双开门 2 格 · ' + pair[0].cx + ',' + pair[0].cz + ' + ' + pair[1].cx + ',' + pair[1].cz;
+    }
+    const dp = exteriorDoubleDoorPair(e);
+    if (!dp) return '';
+    return '双开门 2 格 · ' + dp.a.cx + ',' + dp.a.cz + ' + ' + dp.b.cx + ',' + dp.b.cz;
+  }
+
   function updateStatus() {
     if (!el.statusTool) return;
     const def = TOOLS.filter(function (t) { return t.id === tool; })[0];
     el.statusTool.textContent = '工具 · ' + (def ? def.name : tool);
+    const span = hoverSpanText();
     el.statusCursor.textContent = 'x ' + fmt1(mouseWorld.x) + ' · z ' + fmt1(mouseWorld.z) +
-      ' · 格 ' + Math.floor(mouseWorld.x / CELL) + ',' + Math.floor(mouseWorld.z / CELL);
+      ' · ' + (span || ('格 ' + Math.floor(mouseWorld.x / CELL) + ',' + Math.floor(mouseWorld.z / CELL)));
     el.statusHouse.textContent = activeHouse
       ? '当前房屋 · ' + (activeHouse.name || activeHouse.id) + ' · ' + activeHouse.cells.length + ' 格'
       : '';
@@ -1785,16 +2135,16 @@ const Editor = (function () {
     openModal('新建地图', '' +
       '<div class="ed-field"><label>地图名称</label><input type="text" id="edNewName" value="新地图" maxlength="32" /></div>' +
       '<div class="ed-row2">' +
-        '<div class="ed-field"><label>横向格数（2m / 格）</label><input type="number" id="edNewCols" value="44" min="16" max="96" step="2" /></div>' +
-        '<div class="ed-field"><label>纵向格数</label><input type="number" id="edNewRows" value="44" min="16" max="96" step="2" /></div>' +
+        '<div class="ed-field"><label>横向格数（2m / 格）</label><input type="number" id="edNewCols" value="44" min="16" step="2" /></div>' +
+        '<div class="ed-field"><label>纵向格数</label><input type="number" id="edNewRows" value="44" min="16" step="2" /></div>' +
       '</div>' +
-      '<div class="ed-note">新地图默认全部为可通行地板。用「墙体」工具画外墙和通道，用「房屋」工具画任意轮廓的房屋。</div>',
+      '<div class="ed-note">新地图默认全部为可通行地板。最小 16 × 16 格，不再限制最大尺寸；超大尺寸可能影响浏览器性能。</div>',
       [
         { text: '取消', cls: '' },
         { text: '创建', cls: 'primary', run: function () {
           const name = ($('edNewName').value || '新地图').slice(0, 32);
-          const cols = clamp(parseInt($('edNewCols').value, 10) || 44, 16, 96);
-          const rows = clamp(parseInt($('edNewRows').value, 10) || 44, 16, 96);
+          const cols = Math.max(16, parseInt($('edNewCols').value, 10) || 44);
+          const rows = Math.max(16, parseInt($('edNewRows').value, 10) || 44);
           const m = MAPSTORE.blank(name, cols, rows);
           MAPSTORE.save(m);
           openMap(m);
@@ -1810,12 +2160,10 @@ const Editor = (function () {
 
   function openResizeDialog() {
     if (!map) return;
-    const remainW = 96 - map.cols;
-    const remainH = 96 - map.rows;
     const shrinkMaxW = Math.max(0, map.cols - 16);
     const shrinkMaxH = Math.max(0, map.rows - 16);
-    const defR = Math.min(8, remainW);
-    const defB = Math.min(8, remainH);
+    const defR = 0;
+    const defB = 0;
     openModal('调整地图尺寸', '' +
       '<div class="ed-field"><label>操作</label>' +
         '<select id="edResizeMode">' +
@@ -1824,12 +2172,12 @@ const Editor = (function () {
         '</select></div>' +
       '<div class="ed-note">扩大：在边缘新增空间，已有内容整体保留。缩小：从边缘裁掉空间，伸进被裁区域的房屋 / 物体 / 刷新点会被移除，应用前会提示数量。</div>' +
       '<div class="ed-row2">' +
-        '<div class="ed-field"><label id="edGrowRightLabel">右侧新增格数</label><input type="number" id="edGrowRight" value="' + defR + '" min="0" max="' + remainW + '" step="2" /></div>' +
-        '<div class="ed-field"><label id="edGrowBottomLabel">下方新增格数</label><input type="number" id="edGrowBottom" value="' + defB + '" min="0" max="' + remainH + '" step="2" /></div>' +
+        '<div class="ed-field"><label id="edGrowRightLabel">右侧新增格数</label><input type="number" id="edGrowRight" value="' + defR + '" min="0" step="2" /></div>' +
+        '<div class="ed-field"><label id="edGrowBottomLabel">下方新增格数</label><input type="number" id="edGrowBottom" value="' + defB + '" min="0" step="2" /></div>' +
       '</div>' +
       '<div class="ed-row2">' +
-        '<div class="ed-field"><label id="edGrowLeftLabel">左侧新增格数</label><input type="number" id="edGrowLeft" value="0" min="0" max="' + remainW + '" step="2" /></div>' +
-        '<div class="ed-field"><label id="edGrowTopLabel">上方新增格数</label><input type="number" id="edGrowTop" value="0" min="0" max="' + remainH + '" step="2" /></div>' +
+        '<div class="ed-field"><label id="edGrowLeftLabel">左侧新增格数</label><input type="number" id="edGrowLeft" value="0" min="0" step="2" /></div>' +
+        '<div class="ed-field"><label id="edGrowTopLabel">上方新增格数</label><input type="number" id="edGrowTop" value="0" min="0" step="2" /></div>' +
       '</div>' +
       '<div class="ed-field" id="edGrowFillField"><label>新区域初始状态</label>' +
         '<select id="edGrowFill">' +
@@ -1837,7 +2185,7 @@ const Editor = (function () {
           '<option value="0">不可通行空地 / 墙</option>' +
         '</select></div>' +
       '<div class="ed-note" id="edGrowPreview"></div>' +
-      '<div class="ed-note">尺寸范围 16 × 16 到 96 × 96 格（32 × 32 到 192 × 192 m）。2m 一格，新增 / 裁掉 10 格就是 20m。</div>',
+      '<div class="ed-note">最小尺寸 16 × 16 格；切换新版后不再限制最大尺寸。超大尺寸可能影响浏览器性能。</div>',
       [
         { text: '取消', cls: '' },
         { text: '扩大地图', cls: 'primary', run: function () { applyResize(); } }
@@ -1848,8 +2196,8 @@ const Editor = (function () {
     const inputs = ['edGrowLeft', 'edGrowRight', 'edGrowTop', 'edGrowBottom'].map($);
 
     function removalTotal(r) {
-      return r.houses + r.houseCells + r.doors + r.partitions + r.props + r.chests +
-        r.loot + r.enemies + r.spawns + r.extractions;
+      return r.houses + r.houseCells + r.doors + r.partitions + r.openWalls + r.props + r.chests +
+        r.loot + r.enemies + r.spawns + r.extractions + r.notes;
     }
     function removalText(r) {
       const parts = [];
@@ -1857,12 +2205,14 @@ const Editor = (function () {
       if (r.houseCells) parts.push(r.houseCells + ' 个房屋格');
       if (r.doors) parts.push(r.doors + ' 扇门');
       if (r.partitions) parts.push(r.partitions + ' 段内墙');
+      if (r.openWalls) parts.push(r.openWalls + ' 段拆掉的外墙');
       if (r.props) parts.push(r.props + ' 个障碍物');
       if (r.chests) parts.push(r.chests + ' 个箱子');
       if (r.loot) parts.push(r.loot + ' 个露天物资点');
       if (r.enemies) parts.push(r.enemies + ' 个敌人刷新点');
       if (r.spawns) parts.push(r.spawns + ' 个玩家出生点');
       if (r.extractions) parts.push(r.extractions + ' 个撤离点');
+      if (r.notes) parts.push(r.notes + ' 个设计标签');
       return parts.join('、');
     }
 
@@ -1876,15 +2226,11 @@ const Editor = (function () {
           toast('没有新增空间', 'warn');
           return;
         }
-        if (map.cols + left + right > 96 || map.rows + top + bottom > 96) {
-          toast('超过地图上限：最多 96 × 96 格', 'warn');
-          return;
-        }
         pushHistory();
         const fill = ($('edGrowFill') || {}).value === '0' ? '0' : '1';
         const out = MAPSTORE.expand(map, { left: left, right: right, top: top, bottom: bottom, fill: fill });
         if (!out) {
-          toast('扩展失败：超过 96 × 96 格', 'warn');
+          toast('扩展失败', 'warn');
           return;
         }
         afterResize('地图已扩大到 ' + map.cols + ' × ' + map.rows + ' 格');
@@ -1931,8 +2277,7 @@ const Editor = (function () {
       if (!node) return;
       if (mode === 'grow') {
         const nw = map.cols + l + r, nh = map.rows + t + b;
-        node.textContent = '扩展后：' + nw + ' × ' + nh + ' 格（' + (nw * CELL) + ' × ' + (nh * CELL) + ' m）' +
-          ((nw > 96 || nh > 96) ? ' · 超过上限，无法应用' : '');
+        node.textContent = '扩展后：' + nw + ' × ' + nh + ' 格（' + (nw * CELL) + ' × ' + (nh * CELL) + ' m）';
       } else {
         const res = MAPSTORE.shrink(map, { left: l, right: r, top: t, bottom: b, dryRun: true });
         if (res.error) {
@@ -1954,15 +2299,17 @@ const Editor = (function () {
       $('edGrowBottomLabel').textContent = (grow ? '下方新增格数' : '下方裁掉格数');
       $('edGrowFillField').style.display = grow ? '' : 'none';
       if (primaryBtn) primaryBtn.textContent = grow ? '扩大地图' : '缩小地图';
-      const maxW = grow ? remainW : shrinkMaxW;
-      const maxH = grow ? remainH : shrinkMaxH;
+      const maxW = grow ? 0 : shrinkMaxW;
+      const maxH = grow ? 0 : shrinkMaxH;
       ['edGrowLeft', 'edGrowRight'].forEach(function (id) {
         const n = $(id);
-        if (n) n.max = maxW;
+        if (!n) return;
+        if (grow) n.removeAttribute('max'); else n.max = String(maxW);
       });
       ['edGrowTop', 'edGrowBottom'].forEach(function (id) {
         const n = $(id);
-        if (n) n.max = maxH;
+        if (!n) return;
+        if (grow) n.removeAttribute('max'); else n.max = String(maxH);
       });
       updatePreview();
     }
@@ -1974,7 +2321,7 @@ const Editor = (function () {
 
   function readGrow(id) {
     const n = $(id);
-    return n ? clamp(parseInt(n.value, 10) || 0, 0, 96) : 0;
+    return n ? Math.max(0, parseInt(n.value, 10) || 0) : 0;
   }
 
   function openLibrary() {
@@ -1989,6 +2336,7 @@ const Editor = (function () {
           '<span class="ed-lib-meta">' + m.cols + '×' + m.rows + ' 格 · ' + m.houses + ' 栋房屋 · ' +
           new Date(m.updatedAt || Date.now()).toLocaleString() + '</span></div>' +
           '<button type="button" class="ed-btn small" data-act="open">打开</button>' +
+          '<button type="button" class="ed-btn small" data-act="rename">重命名</button>' +
           '<button type="button" class="ed-btn small" data-act="dup">复制</button>' +
           '<button type="button" class="ed-btn small danger" data-act="del">删除</button>' +
           '</div>';
@@ -2003,6 +2351,29 @@ const Editor = (function () {
           if (act === 'open') {
             const m = MAPSTORE.get(id);
             if (m) { openMap(m); closeModal(); toast('已打开 ' + m.name, 'good'); }
+          } else if (act === 'rename') {
+            const m = MAPSTORE.get(id);
+            if (!m) return;
+            openModal('重命名地图', '<div class="ed-field"><label>地图名称</label>' +
+              '<input type="text" id="edRenameName" maxlength="32" value="' + esc(m.name) + '" /></div>',
+              [
+                { text: '取消', cls: '' },
+                { text: '保存', cls: 'primary', run: function () {
+                  const name = (($('edRenameName') || {}).value || '').trim().slice(0, 32);
+                  if (!name) return;
+                  m.name = name;
+                  m.updatedAt = Date.now();
+                  MAPSTORE.save(m);
+                  if (map && map.id === m.id) {
+                    map.name = name;
+                    el.name.value = name;
+                    markDirty();
+                    saveNow(true);
+                  }
+                  openLibrary();
+                  toast('已重命名为 ' + name, 'good');
+                } }
+              ]);
           } else if (act === 'dup') {
             const m = MAPSTORE.duplicate(id);
             if (m) { openLibrary(); toast('已复制地图', 'good'); }
@@ -2097,6 +2468,14 @@ const Editor = (function () {
 
   function playtest() {
     if (!saveNow(true)) return;
+    if (location.protocol === 'file:') {
+      const go = confirm('当前是 file:// 打开。浏览器会拦截 Blender 模型资产，' +
+        '掩体箱、房屋和门会退回方块模型。\n\n' +
+        '建议用本地静态服务器打开编辑器后再试玩，例如：\n' +
+        'http://127.0.0.1:8765/editor.html\n\n' +
+        '仍然打开试玩吗？');
+      if (!go) return;
+    }
     const v = MAPSTORE.validate(map);
     if (v.errors.length) {
       const go = confirm('地图还有 ' + v.errors.length + ' 处错误：\n\n' +
@@ -2104,7 +2483,8 @@ const Editor = (function () {
         '\n\n仍然开始试玩？');
       if (!go) return;
     }
-    const url = 'index.html?map=' + encodeURIComponent(map.id) + '&go=mission';
+    /* 试玩默认配发两把力学武器：轨道步枪 + 压制重机枪 */
+    const url = 'index.html?map=' + encodeURIComponent(map.id) + '&go=mission&weapons=3,5';
     window.open(url, '_blank', 'noopener');
     toast('已在新标签页打开试玩', 'good');
   }
@@ -2149,7 +2529,8 @@ const Editor = (function () {
     const key = e.key.toUpperCase();
     const mapKeys = {
       V: 'select', G: 'floor', X: 'wall', H: 'house', P: 'partition',
-      D: 'door', E: 'erase', '1': 'supply', '2': 'weapon', '3': 'loot',
+      D: 'door', B: 'doubleDoor', Q: 'openWall', T: 'note', E: 'erase',
+      '1': 'supply', '2': 'weapon', '3': 'loot',
       '4': 'enemy', '5': 'player', '6': 'extract', '7': 'prop'
     };
     if (mapKeys[key]) {
@@ -2297,7 +2678,7 @@ const Editor = (function () {
 
     if (location.protocol === 'file:') {
       setTimeout(function () {
-        toast('提示：file:// 下试玩可能无法共享本地地图，建议用本地静态服务器打开', 'warn');
+        toast('提示：file:// 下浏览器会拦截模型资产，掩体箱 / 房屋会变成方块；请用 http://127.0.0.1:8765/editor.html 打开', 'warn');
       }, 900);
     }
 

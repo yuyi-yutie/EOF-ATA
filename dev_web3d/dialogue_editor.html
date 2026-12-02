@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#14171a" />
+<title>EOFATA 对话编辑器</title>
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="css/editor.css?v=20261203a4" />
+<link rel="stylesheet" href="css/techtree_editor.css?v=20261203a4" />
+<link rel="stylesheet" href="css/dialogue_editor.css?v=20261203a4" />
+</head>
+<body>
+<div id="edApp" class="tt-app dialogue-editor">
+  <header class="ed-top">
+    <div class="ed-brand">EOFATA<span>// 对话编辑器</span></div>
+    <input id="deName" class="ed-name" maxlength="48" spellcheck="false" title="设计稿名称" />
+    <div class="ed-top-actions">
+      <button type="button" class="ed-btn" id="deSave" title="保存到浏览器 (Ctrl+S)">保存</button>
+      <button type="button" class="ed-btn" id="deImport" title="导入 JSON">导入</button>
+      <button type="button" class="ed-btn" id="deExport" title="导出设计稿 JSON">导出</button>
+      <button type="button" class="ed-btn" id="deReset" title="恢复为内置对话">恢复默认</button>
+      <button type="button" class="ed-btn side-toggle" id="deSideToggle" title="显示 / 隐藏属性面板">属性</button>
+      <a class="ed-btn ghost" href="index.html">返回游戏</a>
+    </div>
+  </header>
+
+  <aside class="ed-tools" id="deTools" aria-label="编辑工具"></aside>
+
+  <main class="ed-stage" id="deStageHost">
+    <div class="tt-treebar" id="deChars"></div>
+    <div class="tt-stage-inner" id="deStage">
+      <div class="tt-canvas" id="deCanvas">
+        <div class="tt-grid" id="deGrid"></div>
+        <div class="tt-world" id="deWorld">
+          <svg class="tt-links" id="deLinks">
+            <defs>
+              <marker id="deArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="rgba(240,236,226,.45)"></path>
+              </marker>
+            </defs>
+          </svg>
+          <div class="tt-nodes" id="deNodes"></div>
+        </div>
+      </div>
+      <div class="tt-empty-hint hidden" id="deEmpty">这条人物对话还没有节点。使用左侧「新增节点」开始设计。</div>
+    </div>
+    <div class="ed-stage-hint" id="deHint"></div>
+    <div class="ed-zoom">
+      <button type="button" id="deZoomOut" title="缩小">−</button>
+      <span id="deZoomLabel">100%</span>
+      <button type="button" id="deZoomIn" title="放大">＋</button>
+      <button type="button" id="deFit" title="适应窗口 (F)">适应</button>
+    </div>
+  </main>
+
+  <aside class="ed-side" id="deSide">
+    <div class="tt-side-tabs">
+      <button type="button" class="tt-side-tab on" data-side-tab="inspect">属性</button>
+      <button type="button" class="tt-side-tab" data-side-tab="preview">试聊</button>
+    </div>
+    <section class="tt-side-pane on" data-side-pane="inspect">
+      <div class="ed-panel">
+        <div class="ed-panel-head">属性 <em id="deSelKind">人物</em></div>
+        <div class="ed-inspector" id="deInspector"></div>
+      </div>
+    </section>
+    <section class="tt-side-pane" data-side-pane="preview">
+      <div class="ed-panel grow">
+        <div class="ed-panel-head">试聊 <em id="dePreviewState">未开始</em></div>
+        <div class="de-preview-actions">
+          <button type="button" class="ed-btn small" id="dePreviewStart">重新开始</button>
+          <span class="de-preview-tip">随机开场 / 随机反应按当前图执行</span>
+        </div>
+        <div class="de-preview" id="dePreview"></div>
+      </div>
+    </section>
+  </aside>
+
+  <footer class="ed-status">
+    <span id="deStatusChar">地才</span>
+    <span id="deStatusCursor">x 0 · y 0</span>
+    <span id="deStatusCount"></span>
+    <span id="deStatusInfo"></span>
+    <span class="ed-status-right" id="deStatusSaved">未保存</span>
+  </footer>
+</div>
+
+<input type="file" id="deFile" accept=".json,application/json" hidden />
+<div id="deToast" class="ed-toast"></div>
+
+<script src="js/dialoguedesign_builtin.js?v=20261203a4"></script>
+<script src="js/dialogue_editor.js?v=20261203a4"></script>
+</body>
+</html>

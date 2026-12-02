@@ -235,6 +235,7 @@ const World = (function () {
           hingeX: hinge.x, hingeZ: hinge.z,
           maxDepth: maxDepth,
           open: false, t: 0, angle: 0,
+          swing: 1, leafSign: 1, pair: '',
           rect: { x: module.cx, z: module.cz, yaw: module.yaw, hx: halfDoor, hz: C.DOOR_T * 0.5 },
           module: module
         };
@@ -395,12 +396,49 @@ const World = (function () {
     function inHouse(cx, cz) { return !!cellMap[cx + ',' + cz]; }
 
     const doorSet = {};
+    const openSet = {};
     (spec && spec.doors ? spec.doors : []).forEach(function (d) {
       if (!d || !HOUSE_DIRS[d.dir]) return;
-      doorSet[(d.cx | 0) + ',' + (d.cz | 0) + ',' + d.dir] = true;
+      doorSet[(d.cx | 0) + ',' + (d.cz | 0) + ',' + d.dir] = d;
+    });
+    (spec && spec.openWalls ? spec.openWalls : []).forEach(function (w) {
+      if (!w || !HOUSE_DIRS[w.dir]) return;
+      openSet[(w.cx | 0) + ',' + (w.cz | 0) + ',' + w.dir] = true;
     });
 
-    function addGridModule(cx, cz, dirKey, type, interior) {
+    /* 兼容旧地图：如果同一面外墙上有两个相邻的单门，运行时自动合成双开门。
+       这样即使地图数据没有 double / pair 字段，也不会在中间残留 0.64m 门框墙柱。 */
+    (function autoPairAdjacentDoors() {
+      const keys = Object.keys(doorSet);
+      for (let ki = 0; ki < keys.length; ki++) {
+        const key = keys[ki];
+        const d = doorSet[key];
+        if (!d || d.double) continue;
+        const parts = key.split(',');
+        const cx = parts[0] | 0, cz = parts[1] | 0, dir = parts[2];
+        const dd = HOUSE_DIRS[dir];
+        if (!dd) continue;
+        const ax = Math.round(Math.cos(dd.yaw));
+        const az = Math.round(-Math.sin(dd.yaw));
+        let other = null;
+        for (let s = -1; s <= 1; s += 2) {
+          const k = (cx + ax * s) + ',' + (cz + az * s) + ',' + dir;
+          const cand = doorSet[k];
+          if (cand && !cand.double) { other = cand; break; }
+        }
+        if (!other) continue;
+        const pair = 'dd_auto_' + cx + '_' + cz + '_' + dir;
+        const aOrder = (cx * ax + cz * az) <= ((other.cx | 0) * ax + (other.cz | 0) * az);
+        d.double = true;
+        d.pair = pair;
+        d.doubleSide = aOrder ? 'left' : 'right';
+        other.double = true;
+        other.pair = pair;
+        other.doubleSide = aOrder ? 'right' : 'left';
+      }
+    })();
+
+    function addGridModule(cx, cz, dirKey, type, interior, doorInfo) {
       const d = HOUSE_DIRS[dirKey];
       const c = cellCenter(cx, cz);
       const offset = interior ? CELL * 0.5 : CELL * 0.5 - T * 0.5;
@@ -417,25 +455,36 @@ const World = (function () {
         door: null
       };
       if (type === 'door') {
-        const halfDoor = C.DOOR_W * 0.5;
-        const sideSeg = (M - C.DOOR_W) * 0.25;
-        const segW = (M - C.DOOR_W) * 0.5;
+        const wide = !!(doorInfo && doorInfo.double);
+        const width = wide ? M : C.DOOR_W;
+        const halfDoor = width * 0.5;
+        const sideSeg = wide ? 0 : (M - C.DOOR_W) * 0.25;
+        const segW = wide ? 0 : (M - C.DOOR_W) * 0.5;
         const cos = Math.cos(d.yaw), sin = Math.sin(d.yaw);
-        const left = { x: mx + cos * -(halfDoor + sideSeg), z: mz - sin * -(halfDoor + sideSeg) };
-        const right = { x: mx + cos * (halfDoor + sideSeg), z: mz - sin * (halfDoor + sideSeg) };
-        h.walls.push({ x: left.x, z: left.z, yaw: d.yaw, hx: segW * 0.5, hz: T * 0.5 });
-        h.walls.push({ x: right.x, z: right.z, yaw: d.yaw, hx: segW * 0.5, hz: T * 0.5 });
+        if (!wide) {
+          const left = { x: mx + cos * -(halfDoor + sideSeg), z: mz - sin * -(halfDoor + sideSeg) };
+          const right = { x: mx + cos * (halfDoor + sideSeg), z: mz - sin * (halfDoor + sideSeg) };
+          h.walls.push({ x: left.x, z: left.z, yaw: d.yaw, hx: segW * 0.5, hz: T * 0.5 });
+          h.walls.push({ x: right.x, z: right.z, yaw: d.yaw, hx: segW * 0.5, hz: T * 0.5 });
+        }
 
-        const hinge = { x: mx + cos * -halfDoor, z: mz - sin * -halfDoor };
+        const side = wide && doorInfo.doubleSide === 'right' ? 1 : -1;
+        const hinge = { x: mx + cos * (side * halfDoor), z: mz - sin * (side * halfDoor) };
         const door = {
           house: h,
           side: interior ? 'interior' : dirKey,
           index: 0,
           x: mx, z: mz,
           yaw: d.yaw,
+          meshYaw: (wide && side > 0) ? d.yaw + Math.PI : d.yaw,
+          width: width,
+          wide: wide,
           hingeX: hinge.x, hingeZ: hinge.z,
           maxDepth: interior ? 1.5 : 2.2,
           open: false, t: 0, angle: 0,
+          pair: (doorInfo && doorInfo.pair) || '',
+          swing: 1,
+          leafSign: (wide && side > 0) ? -1 : 1,
           rect: { x: mx, z: mz, yaw: d.yaw, hx: halfDoor, hz: C.DOOR_T * 0.5 },
           module: module
         };
@@ -455,10 +504,13 @@ const World = (function () {
         const dirKey = ['front', 'right', 'back', 'left'][di];
         const d = HOUSE_DIRS[dirKey];
         if (inHouse(cell.cx + d.dx, cell.cz + d.dz)) continue;
-        const isDoor = !!doorSet[cell.cx + ',' + cell.cz + ',' + dirKey];
+        const key = cell.cx + ',' + cell.cz + ',' + dirKey;
+        if (openSet[key]) continue;
+        const doorInfo = doorSet[key];
+        const isDoor = !!doorInfo;
         const hv = ((cell.cx * 73856093) ^ (cell.cz * 19349663) ^ (di * 83492791)) >>> 0;
         const type = isDoor ? 'door' : ((hv % 4 === 0) ? 'window' : 'solid');
-        addGridModule(cell.cx, cell.cz, dirKey, type, false);
+        addGridModule(cell.cx, cell.cz, dirKey, type, false, doorInfo);
       }
     }
 
@@ -470,7 +522,7 @@ const World = (function () {
       else if (dirKey === 'left') { cx -= 1; dirKey = 'right'; }
       const d = HOUSE_DIRS[dirKey];
       if (!inHouse(cx, cz) || !inHouse(cx + d.dx, cz + d.dz)) return;
-      addGridModule(cx, cz, dirKey, p.door ? 'door' : 'solid', true);
+      addGridModule(cx, cz, dirKey, p.door ? 'door' : 'solid', true, p.door ? p : null);
     });
 
     /* 地板 / 屋顶：每格一块 2×2m 瓦片（用于采样和旧绘制路径） */
@@ -1043,7 +1095,8 @@ const World = (function () {
       if (d.t <= 0.35) continue;
       const ix = -Math.sin(d.yaw), iz = -Math.cos(d.yaw); // 向内
       const rx = Math.cos(d.yaw), rz = -Math.sin(d.yaw);  // 沿门宽
-      const half = C.DOOR_W * 0.5 - 0.06;
+      /* 双开门每扇叶宽 2m，不能再用单开门的 1.36m 采样宽度。 */
+      const half = Math.max(0.1, (d.width || C.DOOR_W) * 0.5 - 0.06);
       const fracs = [-0.9, -0.55, -0.2, 0.2, 0.55, 0.9];
       const depths = [0.2, 0.8, 1.7, 2.8];
       const maxDepth = d.maxDepth || 3.0;
@@ -1099,7 +1152,7 @@ const World = (function () {
         const target = door.open ? 1 : 0;
         door.t += (target - door.t) * k;
         if (Math.abs(target - door.t) < 0.002) door.t = target;
-        door.angle = door.t * h.openAngle;
+        door.angle = door.t * h.openAngle * (door.swing || 1) * (door.leafSign || 1);
         if (door.t > 0.35) {
           openN++;
           if (i < 31) openMask |= (1 << i);
@@ -1152,19 +1205,53 @@ const World = (function () {
     return best;
   }
 
-  function toggleDoor(door) {
+  /* 双开门的两扇叶共享 pair：开关、摆动方向都要一起处理 */
+  function doorGroup(door) {
+    if (!door) return [];
+    if (!door.pair || !door.house) return [door];
+    const list = [];
+    for (let i = 0; i < door.house.doors.length; i++) {
+      const d = door.house.doors[i];
+      if (d.pair === door.pair) list.push(d);
+    }
+    return list.length ? list : [door];
+  }
+
+  /* 门朝开门者的对向摆：开门者在墙的哪一侧，门就摆向另一侧。
+     `door.yaw` 对应的法线是 (sin yaw, cos yaw)。 */
+  function setDoorSwing(door, x, z) {
+    if (!door || !isFinite(x) || !isFinite(z)) return;
+    const nx = Math.sin(door.yaw), nz = Math.cos(door.yaw);
+    const side = (x - door.x) * nx + (z - door.z) * nz;
+    if (Math.abs(side) < 1e-4) return;
+    const swing = side > 0 ? 1 : -1;
+    const group = doorGroup(door);
+    for (let i = 0; i < group.length; i++) group[i].swing = swing;
+  }
+
+  function toggleDoor(door, x, z) {
     if (!door) return false;
-    door.open = !door.open;
-    return door.open;
+    const group = doorGroup(door);
+    const opening = !door.open;
+    if (opening) setDoorSwing(door, x, z);
+    for (let i = 0; i < group.length; i++) group[i].open = opening;
+    return opening;
   }
 
   /* AI 开门：幂等，只负责“打开”，永远不会把别人刚打开的门又关上。
      以前 AI 用 toggle 开门，两名队员在同一帧（或门还没转到位的那几十毫秒里）
      先后点同一扇门会互相抵消 —— 门最后是关的，整队顶着门板推。
      玩家交互仍然走 toggleDoor。 */
-  function openDoor(door) {
-    if (!door || door.open) return false;
-    door.open = true;
+  function openDoor(door, x, z) {
+    if (!door) return false;
+    const group = doorGroup(door);
+    let changed = false;
+    for (let i = 0; i < group.length; i++) {
+      if (!group[i].open) changed = true;
+    }
+    if (!changed) return false;
+    setDoorSwing(door, x, z);
+    for (let i = 0; i < group.length; i++) group[i].open = true;
     return true;
   }
 
@@ -1246,9 +1333,13 @@ const World = (function () {
           });
         }
         if (m.type === 'door') {
-          put(-0.84, 0, h.wallH * 0.5, 0.32, h.wallH, T, P.wall, 0.02, true);
-          put( 0.84, 0, h.wallH * 0.5, 0.32, h.wallH, T, P.wall, 0.02, true);
-          put(0, 0, (h.doorH + h.wallH) * 0.5, h.doorW, h.wallH - h.doorH, T, P.wall, 0.02, true);
+          if (m.door && m.door.wide) {
+            put(0, 0, (h.doorH + h.wallH) * 0.5, C.MODULE, h.wallH - h.doorH, T, P.wall, 0.02, true);
+          } else {
+            put(-0.84, 0, h.wallH * 0.5, 0.32, h.wallH, T, P.wall, 0.02, true);
+            put( 0.84, 0, h.wallH * 0.5, 0.32, h.wallH, T, P.wall, 0.02, true);
+            put(0, 0, (h.doorH + h.wallH) * 0.5, h.doorW, h.wallH - h.doorH, T, P.wall, 0.02, true);
+          }
         } else {
           put(0, 0, h.wallH * 0.5, C.MODULE, h.wallH, T, P.wall, 0.02, true);
         }
@@ -1267,13 +1358,14 @@ const World = (function () {
 
   function drawFallbackDoor(geo, door) {
     const C = CFG.HOUSE;
-    const total = door.yaw + door.angle;
-    const half = C.DOOR_W * 0.5 - 0.01;
+    const total = (door.meshYaw || door.yaw) + door.angle;
+    const width = door.width || C.DOOR_W;
+    const half = width * 0.5 - 0.01;
     geo.box({
       x: door.hingeX + Math.cos(total) * half,
       y: C.DOOR_H * 0.5,
       z: door.hingeZ - Math.sin(total) * half,
-      sx: C.DOOR_W - 0.02, sy: C.DOOR_H, sz: C.DOOR_T,
+      sx: width - 0.02, sy: C.DOOR_H, sz: C.DOOR_T,
       yaw: total, color: PAL.wood, outline: 0.016, shadow: true
     });
   }
@@ -1287,11 +1379,18 @@ const World = (function () {
       /* 整栋房屋的平涂落地阴影；自定义轮廓按格投影，避免 L 形空角也投出阴影 */
       const sy = h.wallH + 0.5;
       if (h.grid) {
-        for (let ci = 0; ci < h.cells.length; ci++) {
-          const cc = cellCenter(h.cells[ci].cx, h.cells[ci].cz);
+        /* 阴影代理按房屋矩形合并，不再逐格放互相重叠的盒子。
+           逐格盒子会在每个 2m 格缝处产生共面阴影，门洞中央正好是格缝时
+           会出现一条竖着的暗线，看起来像门框遮挡。 */
+        const shadowRects = (h.rects && h.rects.length) ? h.rects : h.cells.map(function (c) {
+          const p = cellCenter(c.cx, c.cz);
+          return { x: p.x, z: p.z, w: 1, d: 1 };
+        });
+        for (let ri = 0; ri < shadowRects.length; ri++) {
+          const r = shadowRects[ri];
           geo.box({
-            x: cc.x, y: sy * 0.5, z: cc.z,
-            sx: CELL + 0.7, sy: sy, sz: CELL + 0.7,
+            x: r.x, y: sy * 0.5, z: r.z,
+            sx: r.w * CELL + 0.04, sy: sy, sz: r.d * CELL + 0.04,
             yaw: 0, color: [0, 0, 0], outline: 0,
             castOnly: true, shadow: true
           });
@@ -1328,6 +1427,39 @@ const World = (function () {
       function drawWallGroup(list) {
         for (let i = 0; i < list.length; i++) {
           const m = list[i];
+          /* 双开门占两格，整段 4m 都应是门洞：只保留门楣，
+             不能再画标准 1.36m 门框，否则两格之间会留下 0.64m 墙柱。 */
+          if (m.type === 'door' && m.door && m.door.wide) {
+            const lintelY = C.DOOR_H + (h.wallH - C.DOOR_H) * 0.5;
+            let lintelX = m.cx, lintelZ = m.cz, lintelW = C.MODULE;
+            if (m.door.pair) {
+              /* 双开门的两格合并成一根门楣，避免两块 2m 门楣在中央接缝处
+                 形成一条竖向暗线。 */
+              let other = null;
+              for (let k = 0; k < list.length; k++) {
+                const q = list[k];
+                if (q !== m && q.door && q.door.pair === m.door.pair && q.door.wide) {
+                  other = q;
+                  break;
+                }
+              }
+              if (other) {
+                const ax = Math.cos(m.yaw), az = -Math.sin(m.yaw);
+                const s0 = m.cx * ax + m.cz * az;
+                const s1 = other.cx * ax + other.cz * az;
+                if (s0 > s1) continue; // 只由靠墙起点的那一格绘制整根门楣
+                lintelX = (m.cx + other.cx) * 0.5;
+                lintelZ = (m.cz + other.cz) * 0.5;
+                lintelW = Math.abs(s1 - s0) + C.MODULE;
+              }
+            }
+            geo.box({
+              x: lintelX, y: lintelY, z: lintelZ,
+              sx: lintelW, sy: h.wallH - C.DOOR_H, sz: h.wallT,
+              yaw: m.yaw, color: [0.62, 0.57, 0.50], outline: 0
+            });
+            continue;
+          }
           const mesh = m.type === 'door' ? A.wallDoor : (m.type === 'window' ? A.wallWindow : A.wall);
           if (mesh) geo.mesh(mesh, { x: m.cx, y: 0, z: m.cz, yaw: m.yaw });
         }
@@ -1386,7 +1518,11 @@ const World = (function () {
       for (let i = 0; i < h.doors.length; i++) {
         const door = h.doors[i];
         if (A && A.ready) {
-          geo.mesh(A.door, { x: door.hingeX, y: 0, z: door.hingeZ, yaw: door.yaw + door.angle });
+          geo.mesh(A.door, {
+            x: door.hingeX, y: 0, z: door.hingeZ,
+            yaw: (door.meshYaw || door.yaw) + door.angle,
+            scaleX: (door.width || C.DOOR_W) / C.DOOR_W
+          });
         } else {
           drawFallbackDoor(geo, door);
         }
@@ -2739,13 +2875,21 @@ const World = (function () {
 
     (map.props || []).forEach(function (p) {
       if (!p) return;
-      const kind = p.kind === 'barrel' ? 'barrel' : 'crate';
-      props.push({
+      const kind = p.kind === 'barrel' ? 'barrel' : (p.kind === 'barrier' ? 'barrier' : 'crate');
+      const obj = {
         x: +p.x, z: +p.z, kind: kind,
-        rot: isFinite(p.rot) ? +p.rot : 0,
-        h: isFinite(p.h) ? +p.h : (kind === 'crate' ? 1.1 : 0.8),
-        cr: isFinite(p.cr) ? +p.cr : (kind === 'crate' ? 0.72 : 0.45)
-      });
+        rot: isFinite(p.rot) ? +p.rot : 0
+      };
+      if (kind === 'barrier') {
+        obj.w = isFinite(p.w) ? +p.w : 2.4;
+        obj.d = isFinite(p.d) ? +p.d : 0.9;
+        obj.h = 0.75;
+        obj.bulletBlock = isFinite(p.bulletBlock) ? +p.bulletBlock : 0.5;
+      } else {
+        obj.h = isFinite(p.h) ? +p.h : (kind === 'crate' ? 1.1 : 0.8);
+        obj.cr = isFinite(p.cr) ? +p.cr : (kind === 'crate' ? 0.72 : 0.45);
+      }
+      props.push(obj);
     });
 
     (map.chests || []).forEach(function (p) {
@@ -2839,6 +2983,7 @@ const World = (function () {
   /* ---------- 静态几何 ---------- */
   function buildStatic(geo) {
     const P = PAL;
+    const BARRIER_ASSET = (typeof ASSETS !== 'undefined' && ASSETS.barrier) ? ASSETS.barrier : null;
     /* 勾缝底面 */
     geo.plane({
       x: W * CELL * 0.5, y: 0, z: H * CELL * 0.5,
@@ -2936,6 +3081,32 @@ const World = (function () {
 
     /* 道具 */
     for (const p of props) {
+      if (p.kind === 'barrier') {
+        const w = p.w || 2.4, d = p.d || 0.9, h = p.h || 0.75;
+        const A = BARRIER_ASSET;
+        if (A && A.ready && A.body && A.body.length) {
+          const size = A.size || [2.4, 0.75, 0.9];
+          geo.mesh(A.body, {
+            x: p.x, y: 0, z: p.z, yaw: p.rot || 0,
+            scaleX: w / Math.max(0.01, size[0]),
+            scaleY: h / Math.max(0.01, size[1]),
+            scaleZ: d / Math.max(0.01, size[2])
+          });
+          /* OBJ 网格本身不带阴影，补一个不可见的投影盒 */
+          geo.box({
+            x: p.x, y: h * 0.5, z: p.z,
+            sx: w, sy: h, sz: d, yaw: p.rot || 0, castOnly: true
+          });
+          continue;
+        }
+        /* 资产还没加载完时的兜底：单盒体，避免和顶盖共面闪烁 */
+        geo.box({
+          x: p.x, y: h * 0.5, z: p.z,
+          sx: w, sy: h, sz: d, yaw: p.rot,
+          color: PAL.woodD, outline: 0.02, shadow: true
+        });
+        continue;
+      }
       if (p.kind === 'crate') {
         geo.box({ x: p.x, y: 0.55, z: p.z, sx: 1.15, sy: 1.1, sz: 1.15, yaw: p.rot, color: PAL.wood, outline: 0.02, shadow: true });
         geo.box({ x: p.x, y: 1.14, z: p.z, sx: 1.2, sy: 0.1, sz: 1.2, yaw: p.rot, color: PAL.woodD, outline: 0.014 });
@@ -3038,7 +3209,68 @@ const World = (function () {
   }
 
   function propOverlap(p, x, z, r) {
+    if (p.kind === 'barrier') {
+      return rectOverlap2(p.x, p.z, p.rot, (p.w || 2.4) * 0.5, (p.d || 0.9) * 0.5, x, z, r);
+    }
     return rectOverlap(p.x, p.z, p.rot, propHalf(p), x, z, r);
+  }
+
+  function barrierAt(x, z) {
+    for (let i = 0; i < props.length; i++) {
+      const p = props[i];
+      if (p.kind !== 'barrier') continue;
+      if (rectOverlap2(p.x, p.z, p.rot, (p.w || 2.4) * 0.5, (p.d || 0.9) * 0.5, x, z, 0)) {
+        return { barrier: p, index: i };
+      }
+    }
+    return null;
+  }
+
+  /* 射线与掩体箱矩形求交：激光 / 射线武器用，返回最近命中和法线。
+     矩形旋转约定与 rectOverlap2 保持一致。 */
+  function rayBarrierHit(x0, z0, dx, dz, maxD) {
+    let best = null;
+    for (let i = 0; i < props.length; i++) {
+      const p = props[i];
+      if (p.kind !== 'barrier') continue;
+      const yaw = p.rot || 0;
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      const ox = x0 - p.x, oz = z0 - p.z;
+      const lx = c * ox - s * oz;
+      const lz = s * ox + c * oz;
+      const ldx = c * dx - s * dz;
+      const ldz = s * dx + c * dz;
+      const hx = (p.w || 2.4) * 0.5, hz = (p.d || 0.9) * 0.5;
+      let tmin = -Infinity, tmax = Infinity;
+      let nlx = 0, nlz = 0;
+      let miss = false;
+
+      if (Math.abs(ldx) < 1e-8) {
+        if (lx < -hx || lx > hx) miss = true;
+      } else {
+        let t1 = (-hx - lx) / ldx, t2 = (hx - lx) / ldx, n = -1;
+        if (t1 > t2) { const tt = t1; t1 = t2; t2 = tt; n = 1; }
+        if (t1 > tmin) { tmin = t1; nlx = n; nlz = 0; }
+        if (t2 < tmax) tmax = t2;
+      }
+      if (!miss) {
+        if (Math.abs(ldz) < 1e-8) {
+          if (lz < -hz || lz > hz) miss = true;
+        } else {
+          let t1 = (-hz - lz) / ldz, t2 = (hz - lz) / ldz, n = -1;
+          if (t1 > t2) { const tt = t1; t1 = t2; t2 = tt; n = 1; }
+          if (t1 > tmin) { tmin = t1; nlx = 0; nlz = n; }
+          if (t2 < tmax) tmax = t2;
+        }
+      }
+      if (miss || tmax < 0 || tmin > tmax || tmin < 0 || tmin > maxD) continue;
+      const nx = c * nlx + s * nlz;
+      const nz = -s * nlx + c * nlz;
+      if (!best || tmin < best.d) {
+        best = { d: tmin, nx: nx, nz: nz, index: i, barrier: p };
+      }
+    }
+    return best;
   }
 
   function blocked(x, z, r, passDoors) {
@@ -3071,6 +3303,7 @@ const World = (function () {
     if (!isFloor(Math.floor(x / CELL), Math.floor(z / CELL))) return true;
     for (let i = 0; i < props.length; i++) {
       const p = props[i];
+      if (p.kind === 'barrier') continue;
       if (propOverlap(p, x, z, 0)) return true;
     }
     if (houseBlocked(x, z, 0)) return true;
@@ -3286,6 +3519,7 @@ const World = (function () {
     const L2 = dx * dx + dz * dz;
     for (let i = 0; i < props.length; i++) {
       const p = props[i];
+      if (p.kind === 'barrier') continue;
       let t = 0;
       if (L2 > 1e-6) {
         t = ((p.x - x0) * dx + (p.z - z0) * dz) / L2;
@@ -3473,6 +3707,8 @@ const World = (function () {
     toggleDoor: toggleDoor,
     openDoor: openDoor,
     isDoorClosed: doorClosed,
+    barrierAt: barrierAt,
+    rayBarrierHit: rayBarrierHit,
     doorOccupied: doorOccupied,
     resolveDoorTrap: resolveDoorTrap,
     drawHouseScene: drawHouseScene,

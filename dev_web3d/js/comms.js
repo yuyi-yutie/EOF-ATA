@@ -8,6 +8,8 @@
    ============================================================ */
 
 const Comms = (function () {
+  /* 联系人资料 / 固定任务；聊天内容改由 DialogueGraph 读取。
+     greeting / replies 是旧版遗留数据，运行时不再使用。 */
   const NPCS = {
     dicai: {
       id: 'dicai',
@@ -295,7 +297,7 @@ const Comms = (function () {
 
   let bound = false;
   let chats = {};
-  let usedReplies = {};
+  let dialogueState = {};
   let chatTimers = [];
   let chatOpen = {};
   let leaving = {};
@@ -537,34 +539,69 @@ const Comms = (function () {
     setTxt('commsDailyAccepted', dailyAccepted + ' / 3');
   }
 
-  /* NPC 开场白也先显示「...」，逐条变成正式对话 */
-  function addGreeting(npc, index, skipRender) {
-    if (!chatOpen[npc.id] || index >= npc.greeting.length) return;
-    if (!chats[npc.id]) chats[npc.id] = [];
-    const pending = { from: 'npc', text: '...', typing: true };
-    chats[npc.id].push(pending);
-    if (!skipRender) renderContact(npc.id);
+  function graphFor(id) {
+    if (typeof DialogueGraph === 'undefined') return null;
+    return DialogueGraph.character(id);
+  }
 
-    const wait = 900 + Math.min(500, npc.greeting[index].length * 12);
+  function addNpcLine(npc, text, immediate, done) {
+    if (!npc || !chatOpen[npc.id]) return;
+    if (!chats[npc.id]) chats[npc.id] = [];
+    const pending = { from: 'npc', text: immediate ? text : '...', typing: !immediate };
+    chats[npc.id].push(pending);
+    renderContact(npc.id);
+    if (immediate) {
+      pending.fresh = true;
+      renderContact(npc.id);
+      pending.fresh = false;
+      if (done) done();
+      return;
+    }
+    const wait = 900 + Math.min(520, String(text).length * 12);
     const timer = setTimeout(function () {
       chatTimers = chatTimers.filter(function (t) { return t !== timer; });
       if (!chatOpen[npc.id] || chats[npc.id].indexOf(pending) < 0) return;
       pending.typing = false;
-      pending.text = npc.greeting[index];
+      pending.text = text;
       pending.fresh = true;
-      /* 下一条开场白立刻接上「...」，避免中间闪现待选气泡 */
-      if (index + 1 < npc.greeting.length) addGreeting(npc, index + 1, true);
       renderContact(npc.id);
       pending.fresh = false;
+      if (done) setTimeout(done, 90);
     }, wait);
     chatTimers.push(timer);
   }
 
+  function addNpcLines(npc, lines, done) {
+    const list = (lines || []).filter(function (text) { return !!text; });
+    let i = 0;
+    function step() {
+      if (i >= list.length) {
+        if (done) done();
+        return;
+      }
+      addNpcLine(npc, list[i++], false, step);
+    }
+    step();
+  }
+
   function seedChat(npc) {
     if (!npc) return;
-    if (chats[npc.id] && chats[npc.id].length) return;
+    if (dialogueState[npc.id]) return;
     chats[npc.id] = [];
-    addGreeting(npc, 0, true);
+    dialogueState[npc.id] = { nodeId: '', options: [], ended: false };
+    const ch = graphFor(npc.id);
+    const node = ch ? DialogueGraph.startNode(ch) : null;
+    if (!node) {
+      dialogueState[npc.id].ended = true;
+      addNpcLine(npc, '信号中断。', true);
+      return;
+    }
+    dialogueState[npc.id].nodeId = node.id;
+    dialogueState[npc.id].options = DialogueGraph.optionsOf(node);
+    dialogueState[npc.id].ended = !dialogueState[npc.id].options.length;
+    const line = DialogueGraph.randomLine(node);
+    if (line) addNpcLine(npc, line, false);
+    else renderContact(npc.id);
   }
 
   function cancelTimers() {
@@ -575,7 +612,7 @@ const Comms = (function () {
   function resetChatFor(id) {
     cancelTimers();
     chats[id] = [];
-    usedReplies[id] = {};
+    dialogueState[id] = null;
     leaving[id] = false;
     chatOpen[id] = false;
     chatEntering[id] = false;
@@ -585,7 +622,7 @@ const Comms = (function () {
   function resetChats() {
     cancelTimers();
     chats = {};
-    usedReplies = {};
+    dialogueState = {};
     chatOpen = {};
     leaving = {};
     chatEntering = {};
@@ -643,12 +680,12 @@ const Comms = (function () {
     if (inChat) {
       seedChat(npc);
       const chat = chats[id] || [];
-      const used = usedReplies[id] || {};
+      const dstate = dialogueState[id] || { options: [], ended: true };
       const typing = chat.some(function (m) { return m.typing; });
       const isLeaving = !!leaving[id];
-      const pendingOptions = npc.replies.map(function (q, i) {
-        return { q: q, i: i };
-      }).filter(function (item) { return !used[item.i]; });
+      const pendingOptions = (!dstate.ended && !typing && !isLeaving)
+        ? (dstate.options || []).map(function (opt, i) { return { opt: opt, i: i }; })
+        : [];
       const pendingHtml = (!typing && !isLeaving && pendingOptions.length)
         ? '<div class="ata-dialogue chat-dialogue player-dialogue pending-options">' +
             '<div class="ata-dialogue-box">' +
@@ -659,9 +696,9 @@ const Comms = (function () {
               '</div>' +
               '<div class="pd-options">' +
                 pendingOptions.map(function (item, n) {
-                  return '<button class="pd-option" type="button" data-reply="' + item.i + '">' +
+                  return '<button class="pd-option' + (DialogueGraph.isEnd(item.opt) ? ' exit' : '') + '" type="button" data-reply="' + item.i + '">' +
                     '<span class="pd-num">' + (n + 1) + '</span>' +
-                    '<span class="pd-label">' + UI.esc(item.q.label) + '</span>' +
+                    '<span class="pd-label">' + UI.esc(item.opt.text) + '</span>' +
                   '</button>';
                 }).join('') +
               '</div>' +
@@ -669,8 +706,10 @@ const Comms = (function () {
           '</div>'
         : (isLeaving
           ? '<div class="chat-done">正在离开聊天…</div>'
-          : (!typing && !pendingOptions.length
-            ? '<div class="chat-done">本轮能问的都问完了，先这样吧。</div>'
+          : (!typing
+            ? (dstate.ended
+              ? '<div class="chat-done">对话结束，可以离开聊天。</div>'
+              : '<div class="chat-done">等待回应…</div>')
             : ''));
 
       bodyHtml =
@@ -678,7 +717,7 @@ const Comms = (function () {
           '<div class="comms-chat comms-chat-full">' +
             '<div class="chat-head">' +
               '<span>私聊 / ' + UI.esc(npc.name) + '</span>' +
-              '<em>选择「离开聊天」返回任务页</em>' +
+              '<button class="comms-chat-leave" type="button" data-leave-chat>离开聊天</button>' +
             '</div>' +
             '<div class="chat-log" data-chat="' + id + '">' +
               chat.map(function (m) { return chatMessage(npc, m); }).join('') +
@@ -721,6 +760,8 @@ const Comms = (function () {
     bindAcceptButtons(pane);
     const enter = pane.querySelector('[data-enter-chat]');
     if (enter) enter.addEventListener('click', function () { openChat(id); });
+    const leaveBtn = pane.querySelector('[data-leave-chat]');
+    if (leaveBtn) leaveBtn.addEventListener('click', function () { leaveChat(id); });
     const taskCards = pane.querySelectorAll('[data-task-id]');
     for (let i = 0; i < taskCards.length; i++) {
       const card = taskCards[i];
@@ -754,42 +795,72 @@ const Comms = (function () {
 
   function sendReply(id, index) {
     const npc = NPCS[id];
-    if (!npc || !npc.replies[index] || !chatOpen[id]) return;
+    const dstate = dialogueState[id];
+    if (!npc || !chatOpen[id] || !dstate || dstate.ended) return;
     if (!chats[id]) chats[id] = [];
     const list = chats[id];
     if (list.some(function (m) { return m.typing; })) return;
-    const used = usedReplies[id] || (usedReplies[id] = {});
-    if (used[index]) return;
-    used[index] = true;
+    const opt = (dstate.options || [])[index];
+    if (!opt) return;
 
-    const q = npc.replies[index];
-    if (q.leave) leaving[id] = true;
-    list.push({ from: 'you', text: q.text, fresh: true });
-    const pending = { from: 'npc', text: '...', typing: true };
-    list.push(pending);
-    renderContact(id);
-    /* fresh 只用于这次插入的气泡，后续重绘不再重播进入动画 */
-    for (let i = 0; i < list.length; i++) list[i].fresh = false;
+    list.push({ from: 'you', text: opt.text, fresh: true });
+    dstate.options = [];
 
-    const wait = 1050 + Math.min(750, q.reply.length * 18);
-    const timer = setTimeout(function () {
-      chatTimers = chatTimers.filter(function (t) { return t !== timer; });
-      if (chats[id] && chats[id].indexOf(pending) >= 0) {
-        pending.typing = false;
-        pending.text = q.reply;
-        pending.fresh = true;
+    function clearFresh() {
+      for (let i = 0; i < list.length; i++) list[i].fresh = false;
+    }
+    function leaveSoon(delay) {
+      const timer = setTimeout(function () {
+        chatTimers = chatTimers.filter(function (t) { return t !== timer; });
+        if (chatOpen[id]) leaveChat(id);
+      }, delay || 1000);
+      chatTimers.push(timer);
+    }
+    function finishAndLeave(lines) {
+      dstate.ended = true;
+      dstate.options = [];
+      leaving[id] = true;
+      if (lines && lines.length) {
+        addNpcLines(npc, lines, function () {
+          clearFresh();
+          leaveSoon(1000);
+        });
+      } else {
         renderContact(id);
-        pending.fresh = false;
-        if (q.leave) {
-          const leaveTimer = setTimeout(function () {
-            chatTimers = chatTimers.filter(function (t) { return t !== leaveTimer; });
-            if (chatOpen[id]) leaveChat(id);
-          }, 1300);
-          chatTimers.push(leaveTimer);
-        }
+        clearFresh();
+        leaveSoon(900);
       }
-    }, wait);
-    chatTimers.push(timer);
+    }
+
+    const reaction = DialogueGraph.randomReaction(opt);
+    const reactionLines = reaction ? [reaction] : [];
+
+    if (DialogueGraph.isEnd(opt)) {
+      finishAndLeave(reactionLines);
+      return;
+    }
+
+    const ch = graphFor(id);
+    const target = DialogueGraph.isBack(opt)
+      ? DialogueGraph.node(ch, dstate.nodeId)
+      : DialogueGraph.nextNode(ch, opt);
+    if (!target) {
+      finishAndLeave(reactionLines);
+      return;
+    }
+
+    dstate.nodeId = target.id;
+    dstate.options = DialogueGraph.optionsOf(target);
+    dstate.ended = !dstate.options.length;
+
+    const lines = reactionLines.slice();
+    if (!DialogueGraph.isBack(opt)) {
+      const nextLine = DialogueGraph.randomLine(target);
+      if (nextLine) lines.push(nextLine);
+    }
+    if (lines.length) addNpcLines(npc, lines);
+    else renderContact(id);
+    clearFresh();
   }
 
   function contactIdOf(name) {
@@ -829,6 +900,12 @@ const Comms = (function () {
     if (questEditor) {
       questEditor.addEventListener('click', function () {
         window.open('quest_editor.html', '_blank', 'noopener');
+      });
+    }
+    const dialogueEditor = UI.$('commsDialogueEditor');
+    if (dialogueEditor) {
+      dialogueEditor.addEventListener('click', function () {
+        window.open('dialogue_editor.html', '_blank', 'noopener');
       });
     }
     const archiveBack = UI.$('commsArchiveBack');

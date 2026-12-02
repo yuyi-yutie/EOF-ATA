@@ -3543,6 +3543,26 @@ body.menu-open #gl { cursor: default; }
   font-size: 11px; letter-spacing: .08em; color: #ebe5d8;
 }
 .chat-head em { font: 8px var(--mono); font-style: normal; letter-spacing: .08em; color: var(--dim2); }
+.comms-chat-leave {
+  padding: 4px 9px;
+  font: 9px var(--mono);
+  letter-spacing: .06em;
+  color: var(--amber);
+  background: transparent;
+  border: 1px solid rgba(240, 176, 76, .34);
+  cursor: pointer;
+}
+.comms-chat-leave:hover { background: rgba(240, 176, 76, .1); }
+.pd-option.exit {
+  color: #f0c0b8;
+  background: rgba(38, 16, 14, .48);
+  border-color: rgba(226, 96, 79, .38);
+}
+.pd-option.exit .pd-num { color: #1a0806; background: rgba(226, 96, 79, .82); }
+.pd-option.exit:hover, .pd-option.exit:focus-visible {
+  border-color: rgba(226, 96, 79, .62);
+  background: rgba(62, 23, 19, .72);
+}
 .chat-log {
   flex: 1 1 auto; min-height: 0; overflow: auto;
   display: flex; flex-direction: column; gap: 8px; padding: 10px;

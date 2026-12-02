@@ -30,7 +30,7 @@
     if (standalone) document.documentElement.classList.add('standalone');
   })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=20261201a20" />
+<link rel="stylesheet" href="css/app.css?v=20261202a2" />
 <link rel="stylesheet" href="css/tech.css?v=20261201a17" />
 </head>
 <body>
@@ -373,6 +373,7 @@
               <div class="cts-row"><span>今日刷新</span><b>3 条</b></div>
               <div class="cts-row"><span>已接取</span><b id="commsDailyAccepted">0 / 3</b></div>
             </div>
+            <button class="comms-archive-link" type="button" id="commsDialogueEditor">编辑对话 →</button>
             <button class="comms-archive-link" type="button" id="commsQuestEditor">编辑任务线 →</button>
             <button class="comms-archive-link" type="button" id="commsArchiveBtn">查阅行动档案 →</button>
             <div class="pane-tip">档案入口已移到任务板侧边；按 ESC 返回大厅。</div>
@@ -683,7 +684,7 @@
 
 <script>
   window.__errs = [];
-  window.__build = '20261202a1';
+  window.__build = '20261203a25';
   console.info('EOFATA build ' + window.__build);
   document.title = 'EOFATA 3D — End of Future : ATA · ' + window.__build;
   window.addEventListener('error', function (e) {
@@ -697,7 +698,7 @@
     var files = [
       'config', 'items', 'techcatalog', 'techdesign_builtin', 'mastery', 'grid', 'store', 'mapstore', 'animdata', 'charmodels', 'weaponmodels', 'models', 'weaponview', 'weapondrag',
       'world', 'hangar', 'hall', 'gl', 'asset', 'ui', 'mobile', 'minimap', 'hud', 'mapscreen',
-      'itemtip', 'inventory', 'stash', 'techtree', 'shop', 'chipshop', 'contracts', 'comms',
+      'itemtip', 'inventory', 'stash', 'techtree', 'shop', 'chipshop', 'contracts', 'dialoguedesign_builtin', 'dialoguegraph', 'comms',
       'startmenu', 'armory', 'lobby', 'dialogue', 'speech', 'aidebug', 'touch', 'game', 'selftest'
     ];
     var v = window.__build + '.' + Date.now();
