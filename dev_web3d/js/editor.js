@@ -1724,6 +1724,9 @@ const Editor = (function () {
         if (selection && selection.kind === 'prop' && (prop === 'w' || prop === 'd')) {
           v = Math.max(0.1, Number(v) || 0.1);
         }
+        const displayValue = v;
+        /* 属性面板里的旋转 / 朝向输入是度数，地图数据统一存弧度。 */
+        if (prop === 'rot' || prop === 'yaw') v = (Number(v) || 0) * Math.PI / 180;
         obj[prop] = v;
         if (prop === 'kind' && selection && selection.kind === 'prop') {
           if (v === 'barrier') {
@@ -1744,7 +1747,9 @@ const Editor = (function () {
           return;
         }
         const out = root.querySelector('[data-out="' + prop + '"]');
-        if (out) out.textContent = typeof v === 'number' ? (input.dataset.digits === '0' ? Math.round(v) : fmt1(v)) : v;
+        if (out) out.textContent = typeof displayValue === 'number'
+          ? (input.dataset.digits === '0' ? Math.round(displayValue) : fmt1(displayValue))
+          : displayValue;
         if (selection && selection.kind === 'house' && prop === 'name') {
           /* 房屋名称也同步到顶部提示 */
         }
@@ -1773,6 +1778,72 @@ const Editor = (function () {
     if (carveBtn) carveBtn.addEventListener('click', function () {
       if (selection && selection.kind === 'house') carveHouseNotch(selection.ref);
     });
+    const fillBtn = $('edFillHouse');
+    if (fillBtn) fillBtn.addEventListener('click', function () {
+      if (selection && selection.kind === 'house') fillHouseInterior(selection.ref);
+    });
+  }
+
+  function fillHouseInterior(h) {
+    if (!h) return;
+    const b = MAPSTORE.houseBounds(h);
+    if (!b) return;
+    const owners = ownerMap();
+    const outside = {};
+    const queue = [];
+    const inBox = function (cx, cz) {
+      return cx >= b.minX && cx <= b.maxX && cz >= b.minZ && cz <= b.maxZ;
+    };
+    const blocked = function (cx, cz) { return !!owners[keyOf(cx, cz)]; };
+    const seed = function (cx, cz) {
+      if (!inBox(cx, cz) || !MAPSTORE.inBounds(map, cx, cz)) return;
+      const k = keyOf(cx, cz);
+      if (outside[k] || blocked(cx, cz)) return;
+      outside[k] = 1;
+      queue.push([cx, cz]);
+    };
+    for (let cx = b.minX; cx <= b.maxX; cx++) { seed(cx, b.minZ); seed(cx, b.maxZ); }
+    for (let cz = b.minZ; cz <= b.maxZ; cz++) { seed(b.minX, cz); seed(b.maxX, cz); }
+
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    while (queue.length) {
+      const c = queue.pop();
+      for (let i = 0; i < dirs.length; i++) {
+        const nx = c[0] + dirs[i][0];
+        const nz = c[1] + dirs[i][1];
+        if (!inBox(nx, nz) || !MAPSTORE.inBounds(map, nx, nz)) continue;
+        const k = keyOf(nx, nz);
+        if (outside[k] || blocked(nx, nz)) continue;
+        outside[k] = 1;
+        queue.push([nx, nz]);
+      }
+    }
+
+    const add = [];
+    for (let cz = b.minZ; cz <= b.maxZ; cz++) {
+      for (let cx = b.minX; cx <= b.maxX; cx++) {
+        if (outside[keyOf(cx, cz)] || blocked(cx, cz)) continue;
+        add.push([cx, cz]);
+      }
+    }
+    if (!add.length) {
+      toast('没有可填充的内部格子：房屋可能已经是实心的，或轮廓没有封闭', 'warn');
+      return;
+    }
+    pushHistory();
+    let added = 0;
+    add.forEach(function (c) {
+      if (addHouseCell(h, c[0], c[1])) added++;
+    });
+    if (!added) {
+      toast('没有可填充的内部格子', 'warn');
+      return;
+    }
+    invalidateOwners();
+    markDirty();
+    updateValidation();
+    renderInspector();
+    toast('已填充房间内部 · +' + added + ' 格', 'good');
   }
 
   function carveHouseNotch(h) {
@@ -1783,6 +1854,29 @@ const Editor = (function () {
     markDirty();
     renderInspector();
     toast('已按房屋轮廓清空缺口地板，需要时可用地板笔刷补回');
+  }
+
+  function angleDeg(rad) {
+    const d = (Number(rad) || 0) * 180 / Math.PI;
+    return Math.round(((d % 360) + 360) % 360);
+  }
+
+  /* 旧版把输入框里的度数直接存成了弧度。只修复“整数/一位小数且超过一整圈”的值，
+     避免误伤旋转按钮产生的 π/2 累加值。 */
+  function repairLegacyAngles(m) {
+    let changed = false;
+    const fix = function (obj, prop) {
+      if (!obj) return;
+      const v = Number(obj[prop]);
+      if (!isFinite(v) || Math.abs(v) <= Math.PI * 2) return;
+      if (Math.abs(v * 10 - Math.round(v * 10)) > 1e-6) return;
+      obj[prop] = v * Math.PI / 180;
+      changed = true;
+    };
+    (m.props || []).forEach(function (p) { fix(p, 'rot'); });
+    (m.chests || []).forEach(function (c) { fix(c, 'yaw'); });
+    (m.playerSpawns || []).forEach(function (p) { fix(p, 'yaw'); });
+    return changed;
   }
 
   function field(label, prop, value, opts) {
@@ -1835,6 +1929,7 @@ const Editor = (function () {
       '</div>' +
       '<button type="button" class="ed-btn small" id="edEndHouse">结束当前房屋 (Esc)</button>' +
       '<button type="button" class="ed-btn small" id="edCenterSel">定位到房屋</button>' +
+      '<button type="button" class="ed-btn small" id="edFillHouse" title="把房屋轮廓包住的内部格子补成房屋，不会填掉 L / T / 凹形缺口">填充房间内部</button>' +
       '<button type="button" class="ed-btn small" id="edCarveHouse" title="把房屋外接矩形内、不属于这栋房屋的格子清成墙体 / 空地">清空轮廓缺口地板</button>' +
       '<button type="button" class="ed-btn small danger" id="edDelete">删除整栋房屋</button>';
   }
@@ -1852,7 +1947,7 @@ const Editor = (function () {
     return objHeaderHtml(p,
       field('类型', 'kind', p.kind, { type: 'select', options: [{ v: 'crate', t: '木箱 · 1.15m' }, { v: 'barrel', t: '油桶 · 0.62m' }, { v: 'barrier', t: '掩体箱 · 0.75m' }] }) +
       extra +
-      field('旋转 (°)', 'rot', Math.round((p.rot || 0) * 180 / Math.PI), { step: 5 }) +
+      field('旋转 (°)', 'rot', angleDeg(p.rot), { step: 5 }) +
       '<button type="button" class="ed-btn small" id="edRotate">旋转 90°</button>' +
       '<button type="button" class="ed-btn small" id="edDuplicate">复制</button>' +
       '<button type="button" class="ed-btn small danger" id="edDelete">删除</button>');
@@ -1862,7 +1957,7 @@ const Editor = (function () {
     return objHeaderHtml(c,
       field('箱子类型', 'type', c.type, { type: 'select', options: [{ v: 'supply', t: '物资箱 · 4×4' }, { v: 'weapon', t: '武器箱 · 3×2' }] }) +
       field('品质倾向', 'luck', c.luck || 0, { type: 'range', min: 0, max: 1, step: 0.05 }) +
-      field('朝向 (°)', 'yaw', Math.round((c.yaw || 0) * 180 / Math.PI), { step: 15 }) +
+      field('朝向 (°)', 'yaw', angleDeg(c.yaw), { step: 15 }) +
       '<button type="button" class="ed-btn small" id="edRotate">旋转 90°</button>' +
       '<button type="button" class="ed-btn small danger" id="edDelete">删除</button>');
   }
@@ -1889,7 +1984,7 @@ const Editor = (function () {
 
   function playerInspectorHtml(p) {
     return objHeaderHtml(p,
-      field('朝向 (°)', 'yaw', Math.round((p.yaw || 0) * 180 / Math.PI), { step: 15 }) +
+      field('朝向 (°)', 'yaw', angleDeg(p.yaw), { step: 15 }) +
       '<div class="ed-note" style="margin:6px 0;color:#7f7768;font-size:10px;line-height:1.6">' +
         '可以放多个出生点；出击时使用列表中的第一个。' +
       '</div>' +
@@ -2113,6 +2208,10 @@ const Editor = (function () {
     future = [];
     dirty = false;
     needsFit = true;
+    if (repairLegacyAngles(map)) {
+      dirty = true;
+      toast('已修复旧版旋转单位（度 → 弧度），保存后写入地图', 'good');
+    }
     renderInspector();
     updateValidation();
     updateStatus();
