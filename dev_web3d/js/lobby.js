@@ -27,7 +27,6 @@ const Lobby = (function () {
     { id: 'stash', name: '仓库' },
     { id: 'craft', name: '制造' },
     { id: 'shop', name: '躯体打印机' },
-    { id: 'contracts', name: '合约' },
     { id: 'archive', name: '档案' }
   ];
 

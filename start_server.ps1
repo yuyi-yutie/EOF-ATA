@@ -4,7 +4,7 @@
 $Host.UI.RawUI.WindowTitle = 'EOFATA 本地服务'
 
 $Port = 8765
-$Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$Root = if ($env:EOFATA_ROOT) { $env:EOFATA_ROOT.TrimEnd('\') } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
 $Web = Join-Path $Root 'dev_web3d'
 
 function Show-ErrorAndExit([string]$Message) {
@@ -71,7 +71,11 @@ if ($PortInUse) {
 }
 
 function Open-Page([string]$Path) {
-  Start-Process "http://127.0.0.1:$Port/$Path"
+  # 开发页每次打开都带一个时间戳，避免浏览器继续使用旧的 HTML / 编辑器界面。
+  $Sep = if ($Path.Contains('?')) { '&' } else { '?' }
+  $Stamp = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+  $Url = "http://127.0.0.1:$Port/$Path$Sep" + "v=$Stamp"
+  Start-Process $Url
 }
 
 while ($true) {

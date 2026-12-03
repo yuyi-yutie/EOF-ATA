@@ -4,11 +4,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#14171a" />
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="Pragma" content="no-cache" />
+<meta http-equiv="Expires" content="0" />
 <title>EOFATA 任务线编辑器</title>
 <link rel="icon" href="data:," />
 <link rel="stylesheet" href="css/editor.css?v=20261130a2" />
 <link rel="stylesheet" href="css/techtree_editor.css?v=20261201a18" />
-<link rel="stylesheet" href="css/quest_editor.css?v=20261201a24" />
+<link rel="stylesheet" href="css/quest_editor.css?v=20261203a1" />
 </head>
 <body>
 <div id="edApp" class="tt-app quest-editor">
@@ -20,6 +23,7 @@
       <button type="button" class="ed-btn" id="qeImport" title="导入 JSON">导入</button>
       <button type="button" class="ed-btn" id="qeExport" title="导出设计稿 JSON">导出</button>
       <button type="button" class="ed-btn" id="qeCopyAi" title="复制任务线 AI 任务 JSON">复制 AI 任务</button>
+      <button type="button" class="ed-btn" id="qeDaily" title="编辑每日刷新的 3 条委托">每日委托</button>
       <button type="button" class="ed-btn" id="qeReset" title="恢复为示例任务线">恢复默认</button>
       <button type="button" class="ed-btn side-toggle" id="qeSideToggle" title="显示 / 隐藏属性面板">属性</button>
       <a class="ed-btn ghost" href="index.html">返回游戏</a>
@@ -52,12 +56,30 @@
   <aside class="ed-side" id="qeSide">
     <div class="tt-side-tabs">
       <button type="button" class="tt-side-tab on" data-side-tab="inspect">属性</button>
+      <button type="button" class="tt-side-tab" data-side-tab="contracts">每日委托 <em id="qeContractCount">0</em></button>
+      <button type="button" class="tt-side-tab" data-side-tab="hidden">占位 <em id="qeHiddenCount">0</em></button>
       <button type="button" class="tt-side-tab" data-side-tab="ai">AI 任务 <em id="qeAiCount">0</em></button>
     </div>
     <section class="tt-side-pane on" data-side-pane="inspect">
       <div class="ed-panel">
         <div class="ed-panel-head">属性 <em id="qeSelKind">设计稿</em></div>
         <div class="ed-inspector" id="qeInspector"></div>
+      </div>
+    </section>
+    <section class="tt-side-pane" data-side-pane="contracts">
+      <div class="ed-panel grow">
+        <div class="ed-panel-head">每日委托合约池 <em id="qeContractHint">每日抽 3</em></div>
+        <div class="qe-contract-note">每天从候选池中确定性抽取 3 条；接取后由正式任务系统实时 / 结算检测。</div>
+        <label class="qe-contract-toggle"><input type="checkbox" id="qeContractEnabled" /> 启用每日委托（导出并同步内置稿后生效）</label>
+        <div class="qe-contract-list" id="qeContractList"></div>
+        <div class="tt-todo-actions"><button type="button" class="ed-btn small" id="qeContractAdd">＋ 新增每日合约</button></div>
+      </div>
+    </section>
+    <section class="tt-side-pane" data-side-pane="hidden">
+      <div class="ed-panel grow">
+        <div class="ed-panel-head">占位任务 <em id="qeHiddenHint">不投放</em></div>
+        <div class="qe-hidden-note">这些任务仍保留在设计稿里，可以继续编辑；它们不会出现在游戏任务板或联络台中。</div>
+        <div class="qe-hidden-list" id="qeHiddenList"></div>
       </div>
     </section>
     <section class="tt-side-pane" data-side-pane="ai">
@@ -78,6 +100,7 @@
     <span id="qeStatusCursor">x 0 · y 0</span>
     <span id="qeStatusCount"></span>
     <span id="qeStatusAi"></span>
+    <span class="ed-status-right" id="qeBuild">v20261203a3</span>
     <span class="ed-status-right" id="qeStatusSaved">未保存</span>
   </footer>
 </div>
@@ -85,6 +108,7 @@
 <input type="file" id="qeFile" accept=".json,application/json" hidden />
 <div id="qeToast" class="ed-toast"></div>
 
-<script src="js/quest_editor.js?v=20261201a24"></script>
+<script src="js/questdesign_builtin.js?v=20261203a3"></script>
+<script src="js/quest_editor.js?v=20261203a3"></script>
 </body>
 </html>

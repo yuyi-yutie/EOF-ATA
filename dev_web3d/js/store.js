@@ -8,7 +8,7 @@
 
 const Store = (function () {
   const KEY = 'eofata3d.save.v1';
-  const SAVE_VERSION = 9;
+  const SAVE_VERSION = 10;
   const CHAR_COUNT = 12;
   const MASTERY_CLASS_IDS = ['acoustic', 'optical', 'thermal', 'kinetic', 'voltaic'];
 
@@ -30,6 +30,7 @@ const Store = (function () {
       augments: { armor: 0, vitality: 0, pack: 0, loader: 0 },
       contracts: [],
       comms: { dailyKey: '', dailyAccepted: {}, npcAccepted: {} },
+      quests: { dailyKey: '', accepted: {}, progress: {}, completed: {}, claimed: {} },
       stats: {
         runs: 0, extracts: 0, deaths: 0,
         kills: 0, looted: 0, dismantled: 0,
@@ -316,6 +317,32 @@ const Store = (function () {
       }
     }
 
+    /* 正式任务系统：接取 / 进度 / 完成 / 已领取 */
+    data.quests = { dailyKey: '', accepted: {}, progress: {}, completed: {}, claimed: {} };
+    const qs = raw.quests && typeof raw.quests === 'object' ? raw.quests : null;
+    if (qs) {
+      if (typeof qs.dailyKey === 'string') data.quests.dailyKey = qs.dailyKey.slice(0, 24);
+      ['accepted', 'completed', 'claimed'].forEach(function (name) {
+        const src = qs[name];
+        if (!src || typeof src !== 'object') return;
+        let n = 0;
+        for (const k in src) {
+          if (!src[k]) continue;
+          if (n++ >= 512) break;
+          data.quests[name][String(k).slice(0, 128)] = true;
+        }
+      });
+      if (qs.progress && typeof qs.progress === 'object') {
+        let n = 0;
+        for (const k in qs.progress) {
+          const v = Math.max(0, num(qs.progress[k], 0));
+          if (v <= 0) continue;
+          if (n++ >= 512) break;
+          data.quests.progress[String(k).slice(0, 128)] = v;
+        }
+      }
+    }
+
     data.history = [];
     if (Array.isArray(raw.history)) {
       for (let i = 0; i < raw.history.length && i < 12; i++) {
@@ -415,6 +442,7 @@ const Store = (function () {
       },
       contracts: data.contracts,
       comms: data.comms,
+      quests: data.quests,
       stats: data.stats,
       history: data.history,
       char: data.char,
@@ -999,6 +1027,9 @@ const Store = (function () {
   function contracts() { return data.contracts; }
   function setContracts(list) { data.contracts = list; save(); }
 
+  /* ---------------- 正式任务 ---------------- */
+  function quests() { return data.quests; }
+
   /* ---------------- 调试：填充一套展示用存档 ---------------- */
   function demo() {
     reset();
@@ -1091,6 +1122,7 @@ const Store = (function () {
     maxHp: maxHp, maxShield: maxShield, invRows: invRows, reloadMul: reloadMul,
     recordRun: recordRun, stats: stats, history: history, best: best,
     contracts: contracts, setContracts: setContracts,
+    quests: quests,
     raw: function () { return data; }
   };
 })();

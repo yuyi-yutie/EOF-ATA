@@ -642,7 +642,7 @@
       eq('stash empty after all', Store.stashCount(), 0);
 
       /* ---------- 4. 大厅 DOM ---------- */
-      eq('tabs built', document.querySelectorAll('#lobbyTabs .tab').length, 6);
+      eq('tabs built', document.querySelectorAll('#lobbyTabs .tab').length, 5);
       ['paneStash', 'paneCraft', 'paneShop', 'paneContracts', 'paneArchive'].forEach(function (id) {
         check('pane ' + id, !!document.getElementById(id));
       });
@@ -961,6 +961,50 @@
       Store.addBank(reward);
       eq('bank claim math', Store.bank(), beforeClaim + reward);
 
+      /* ---------- 10b. 正式任务「初生」 ---------- */
+      const ataTasks = Quests.tasksForLine('ata');
+      eq('ata visible tasks', ataTasks.length, 1);
+      eq('ata first task title', ataTasks[0].title, '初生');
+      const questKey = ataTasks[0].key;
+      check('hidden placeholder not visible', !Quests.visibleTasks().some(function (t) { return t.key === 'ata/ata_signal'; }));
+      const acceptRes = Quests.accept(questKey);
+      check('accept 初生', acceptRes.ok, acceptRes.msg);
+      eq('初生 progress start', Quests.progress(questKey), 0);
+      Quests.onKill({ type: 'zombie', gunner: false });
+      Quests.onKill({ type: 'zombie', gunner: false });
+      eq('初生 progress 2', Quests.progress(questKey), 2);
+      check('初生 not complete yet', !Quests.isComplete(questKey));
+      Quests.onKill({ type: 'zombie', gunner: false });
+      eq('初生 progress capped', Quests.progress(questKey), 3);
+      check('初生 complete', Quests.isComplete(questKey));
+      const beforeQuestClaim = Store.bank();
+      const claimRes = Quests.claim(questKey);
+      check('claim 初生', claimRes.ok, claimRes.msg);
+      eq('初生 reward bank', Store.bank(), beforeQuestClaim + ataTasks[0].reward);
+      check('初生 claimed', Quests.isClaimed(questKey));
+
+      /* ---------- 10c. 每日委托检测 ---------- */
+      const daily = Quests.dailyTasks();
+      eq('daily tasks 3', daily.length, 3);
+      const dailyTask = daily[0];
+      const dailyAccept = Quests.accept(dailyTask.key);
+      check('accept daily task', dailyAccept.ok, dailyAccept.msg);
+      if (dailyTask.objective.type === 'spitter') {
+        for (let i = 0; i < dailyTask.objective.count; i++) {
+          Quests.onKill({ type: 'spitter', gunner: false });
+        }
+      } else {
+        Quests.onRunEnd({
+          win: true, kills: 9999, loot: 9999, data: 9999, haul: 9999,
+          spitters: 9999, dismantled: 9999
+        });
+      }
+      check('daily task complete', Quests.isComplete(dailyTask.key));
+      const beforeDailyClaim = Store.bank();
+      const dailyClaim = Quests.claim(dailyTask.key);
+      check('claim daily task', dailyClaim.ok, dailyClaim.msg);
+      eq('daily reward bank', Store.bank(), beforeDailyClaim + dailyTask.reward);
+
       /* ---------- 11. 存档往返 ---------- */
       Store.setLoadout({ weapons: [1, 4], mags: [2, 3], carry: 200, gadgets: ['radiation', 'knife'] });
       Store.setChar(1);
@@ -976,6 +1020,8 @@
       eq('loadout gadgets', Store.loadout().gadgets.join(','), 'radiation,knife');
       eq('char persisted', Store.char(), 1);
       eq('contracts persisted', Store.contracts().length, 3);
+      check('quests persisted', Quests.isClaimed(questKey));
+      check('daily quests persisted', Quests.isClaimed(dailyTask.key));
 
       /* ---------- 12. 强化数值 ---------- */
       Store.raw().augments.armor = 2;

@@ -279,7 +279,10 @@ html.touch-ui .dmgnum.big { font-size: 15px; }
 .reload i { display: block; height: 100%; width: 0; background: #6fd8ef; }
 
 /* 撤离目标指示 */
-.hud-tc { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); }
+.hud-tc {
+  position: absolute; left: 50%; top: 16px; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
 .objective {
   display: flex; align-items: center; gap: 7px;
   padding: 5px 12px; background: rgba(9, 11, 13, .62);
@@ -293,6 +296,13 @@ html.touch-ui .dmgnum.big { font-size: 15px; }
 .objective.on { border-color: var(--amber); color: #f6e3b8; }
 .objective.on i { animation: objPulse 1.1s ease-in-out infinite; }
 @keyframes objPulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+
+.task-track {
+  border-color: rgba(180, 145, 240, .5);
+  color: #d9c9ff;
+  font-size: 9px;
+}
+.task-track i { background: #b491f0; box-shadow: 0 0 8px rgba(180, 145, 240, .8); }
 
 /* 左下武器槽 / 道具 */
 .hud-bl {
@@ -3407,6 +3417,20 @@ body.menu-open #gl { cursor: default; }
 .ct-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ct-state { font: 9px var(--mono); letter-spacing: .08em; color: var(--dim2); }
 .comms-task-card.accepted .ct-state { color: var(--green); }
+.comms-task-card.complete { border-left-color: var(--amber); background: rgba(240, 176, 76, .05); }
+.comms-task-card.complete .ct-state { color: var(--amber); }
+.comms-task-card.claimed { opacity: .62; }
+.comms-task-card.claimed .ct-state { color: var(--dim2); }
+.ct-progress {
+  height: 3px; background: rgba(255, 255, 255, .07); overflow: hidden;
+}
+.ct-progress i {
+  display: block; height: 100%; background: var(--amber);
+  transition: width .25s ease;
+}
+.comms-task-card.complete .ct-progress i { background: var(--green); }
+.ct-objective { font: 9px var(--mono); letter-spacing: .06em; color: var(--dim); }
+.btn-mini.ready { color: var(--amber); border-color: rgba(240, 176, 76, .5); }
 .comms-empty {
   padding: 18px 10px; text-align: center;
   font: 10px var(--mono); letter-spacing: .06em; color: var(--dim2);

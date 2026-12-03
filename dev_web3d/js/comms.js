@@ -2,9 +2,9 @@
 
 /* ============================================================
    联络台 / COMMS
-   - 任务列表：已接取 + 可接取；每日 3 条委托按本地日期刷新
-   - 地才（发明家） / 轮子（拾荒者）：固定任务线 + 聊天窗口
-   - 当前任务只做占位状态：接取后记录在存档里，不接入战斗进度
+   - 任务来自正式任务系统 js/quests.js
+   - hidden 占位任务不会出现在游戏内
+   - 每日委托已恢复：每天从候选池抽取 3 条，使用正式任务系统检测与领奖
    ============================================================ */
 
 const Comms = (function () {
@@ -285,15 +285,8 @@ const Comms = (function () {
 
   const NPC_IDS = Object.keys(NPCS);
 
-  /* 每日委托池：每天从中确定性地抽 3 条 */
-  const DAILY_POOL = [
-    { id: 'kills', title: '清剿协议', desc: '单局击杀 8 个敌人。', reward: 180 },
-    { id: 'loot', title: '回收清单', desc: '单局拾取 5 件物资。', reward: 160 },
-    { id: 'haul', title: '满载而归', desc: '单次撤离带出价值 500 NB 的物资。', reward: 220 },
-    { id: 'data', title: '数据采掘', desc: '累计分解 800 NB 的物资。', reward: 200 },
-    { id: 'spitter', title: '抑制喷吐体', desc: '累计击杀 5 只喷吐僵尸。', reward: 240 },
-    { id: 'extract', title: '活着回来', desc: '成功撤离 1 次。', reward: 200 }
-  ];
+  /* 每日委托入口由内置设计稿的 contracts.enabled 控制。 */
+  const DAILY_ENABLED = !!(typeof Quests !== 'undefined' && Quests.contractsEnabled && Quests.contractsEnabled());
 
   let bound = false;
   let chats = {};
@@ -317,23 +310,6 @@ const Comms = (function () {
     return pad2(t.getMonth() + 1) + '.' + pad2(t.getDate());
   }
 
-  function hash32(str) {
-    let h = 2166136261;
-    for (let i = 0; i < str.length; i++) {
-      h ^= str.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return h >>> 0;
-  }
-
-  function seededRandom(seed) {
-    let s = seed >>> 0;
-    return function () {
-      s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-      return s / 4294967296;
-    };
-  }
-
   function state() {
     const raw = Store.raw();
     if (!raw.comms || typeof raw.comms !== 'object') {
@@ -352,22 +328,19 @@ const Comms = (function () {
       s.dailyAccepted = {};
       Store.save();
     }
+    if (typeof Quests !== 'undefined' && Quests.ensureDaily) Quests.ensureDaily();
   }
 
   function dailyTasks() {
-    const key = dayKey();
-    const rnd = seededRandom(hash32(key));
-    const pool = DAILY_POOL.slice();
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(rnd() * (i + 1));
-      const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
-    }
-    return pool.slice(0, 3).map(function (t) {
+    if (typeof Quests === 'undefined' || !Quests.dailyTasks) return [];
+    return Quests.dailyTasks().map(function (t) {
       return {
-        id: key + ':' + t.id,
+        id: t.key,
+        key: t.key,
         title: t.title,
         desc: t.desc,
         reward: t.reward,
+        objective: t.objective,
         source: 'daily'
       };
     });
@@ -376,12 +349,15 @@ const Comms = (function () {
   function npcTasks(id) {
     const npc = NPCS[id];
     if (!npc) return [];
-    return npc.tasks.map(function (t) {
+    if (typeof Quests === 'undefined') return [];
+    return Quests.tasksForLine(id).map(function (t) {
       return {
-        id: t.id,
+        id: t.key,
+        key: t.key,
         title: t.title,
         desc: t.desc,
         reward: t.reward,
+        objective: t.objective,
         source: id
       };
     });
@@ -394,9 +370,9 @@ const Comms = (function () {
   }
 
   function isAccepted(task) {
-    const s = state();
-    if (task.source === 'daily') return !!s.dailyAccepted[task.id];
-    return !!s.npcAccepted[task.id];
+    if (!task) return false;
+    if (typeof Quests !== 'undefined') return Quests.isAccepted(task.key || task.id);
+    return !!state().npcAccepted[task.id];
   }
 
   function acceptedTasks() {
@@ -405,7 +381,40 @@ const Comms = (function () {
 
   function availableTasks() {
     return dailyTasks().filter(function (t) { return !isAccepted(t); })
-      .concat(allNpcTasks().filter(function (t) { return !isAccepted(t); }));
+      .concat(allNpcTasks().filter(function (t) {
+        if (isAccepted(t)) return false;
+        return typeof Quests === 'undefined' || Quests.isUnlocked(t.key);
+      }));
+  }
+
+  function taskQuestState(task) {
+    if (!task || typeof Quests === 'undefined') {
+      const accepted = isAccepted(task);
+      return {
+        accepted: accepted, complete: false, claimed: false,
+        progress: 0, target: 0, pct: 0, objective: ''
+      };
+    }
+    const def = Quests.get(task.key);
+    const target = Quests.targetOf(def);
+    const progress = Quests.progress(task.key);
+    return {
+      accepted: Quests.isAccepted(task.key),
+      complete: Quests.isComplete(task.key),
+      claimed: Quests.isClaimed(task.key),
+      progress: progress,
+      target: target,
+      pct: target > 0 ? Math.min(100, progress / target * 100) : 0,
+      objective: Quests.objectiveText(def)
+    };
+  }
+
+  function taskActionButton(task, q) {
+    const id = UI.esc(task.id);
+    if (q.claimed) return '<button class="btn-mini" type="button" disabled>已领取</button>';
+    if (!q.accepted) return '<button class="btn-mini" type="button" data-accept="' + id + '">接取</button>';
+    if (q.complete) return '<button class="btn-mini ready" type="button" data-claim="' + id + '">领取奖励</button>';
+    return '<button class="btn-mini" type="button" disabled>进行中</button>';
   }
 
   function sourceText(task) {
@@ -415,23 +424,37 @@ const Comms = (function () {
   }
 
   function taskCard(task, accepted) {
-    return '<div class="comms-task-card ' + (accepted ? 'accepted' : 'available') + '">' +
+    const q = taskQuestState(task);
+    const stateText = q.claimed ? '已领取'
+      : (q.complete ? '已完成 · 可领取' : (q.accepted ? '已接取 · 进行中' : '可接取'));
+    return '<div class="comms-task-card ' + (q.accepted ? 'accepted' : 'available') +
+        (q.complete && !q.claimed ? ' complete' : '') + (q.claimed ? ' claimed' : '') + '">' +
       '<div class="ct-top">' +
         '<span class="ct-source ' + UI.esc(task.source) + '">' + UI.esc(sourceText(task)) + '</span>' +
         '<span class="ct-title">' + UI.esc(task.title) + '</span>' +
         '<span class="ct-reward">' + UI.fmt(task.reward) + ' NB</span>' +
       '</div>' +
       '<div class="ct-desc">' + UI.esc(task.desc) + '</div>' +
+      (q.target > 0
+        ? '<div class="ct-progress"><i style="width:' + q.pct.toFixed(1) + '%"></i></div>' +
+          '<div class="ct-objective">' + UI.esc(q.objective) + '</div>'
+        : '') +
       '<div class="ct-foot">' +
-        '<span class="ct-state">' + (accepted ? '已接取 · 进行中' : '可接取') + '</span>' +
-        (accepted ? '' : '<button class="btn-mini" type="button" data-accept="' + UI.esc(task.id) + '">接取</button>') +
+        '<span class="ct-state">' + stateText + '</span>' +
+        taskActionButton(task, q) +
       '</div>' +
     '</div>';
   }
 
   function contactTaskCard(task, accepted, selected) {
+    const q = taskQuestState(task);
+    const stateText = q.claimed ? '已领取'
+      : (q.complete ? '已完成 · 可领取' : (q.accepted ? '已接取 · 进行中' : '可接取'));
     return '<div class="comms-task-card contact-task' +
-        (accepted ? ' accepted' : ' available') + (selected ? ' selected' : '') + '"' +
+        (q.accepted ? ' accepted' : ' available') +
+        (q.complete && !q.claimed ? ' complete' : '') +
+        (q.claimed ? ' claimed' : '') +
+        (selected ? ' selected' : '') + '"' +
         ' role="button" tabindex="0" data-task-id="' + UI.esc(task.id) + '">' +
       '<div class="ct-top">' +
         '<span class="ct-source ' + UI.esc(task.source) + '">' + UI.esc(sourceText(task)) + '</span>' +
@@ -439,8 +462,12 @@ const Comms = (function () {
         '<span class="ct-reward">' + UI.fmt(task.reward) + ' NB</span>' +
       '</div>' +
       '<div class="ct-desc">' + UI.esc(task.desc) + '</div>' +
+      (q.target > 0
+        ? '<div class="ct-progress"><i style="width:' + q.pct.toFixed(1) + '%"></i></div>' +
+          '<div class="ct-objective">' + UI.esc(q.objective) + '</div>'
+        : '') +
       '<div class="ct-foot">' +
-        '<span class="ct-state">' + (accepted ? '已接取 · 进行中' : '可接取') + '</span>' +
+        '<span class="ct-state">' + stateText + '</span>' +
         '<span class="ct-open">查看详情 →</span>' +
       '</div>' +
     '</div>';
@@ -455,34 +482,48 @@ const Comms = (function () {
     if (!task) {
       return '<div class="comms-task-detail empty">' +
         '<div class="detail-kicker">任务详情</div>' +
-        '<p>点击左侧任意任务，在这里查看完整说明、奖励和接取状态。</p>' +
+        '<p>' + (list.length ? '点击左侧任意任务，在这里查看完整说明、奖励和进度。' : '该联系人当前没有投放中的任务。') + '</p>' +
       '</div>';
     }
-    const accepted = !!state().npcAccepted[task.id];
+    const q = taskQuestState(task);
+    const stateText = q.claimed ? '已领取'
+      : (q.complete ? '已完成 · 可领取' : (q.accepted ? '已接取 · 进行中' : '可接取'));
+    let action;
+    if (q.claimed) action = '<div class="ct-detail-note">奖励已经领取。</div>';
+    else if (q.complete) action = '<button class="comms-enter-chat" type="button" data-claim="' + UI.esc(task.id) + '">领取奖励</button>';
+    else if (q.accepted) action = '<div class="ct-detail-note">这条任务已经在你的任务板里，进度会在局内实时记录。</div>';
+    else action = '<button class="comms-enter-chat" type="button" data-accept="' + UI.esc(task.id) + '">接取任务</button>';
     return '<div class="comms-task-detail">' +
       '<span class="ct-source ' + UI.esc(task.source) + '">' + UI.esc(sourceText(task)) + '</span>' +
       '<h3>' + UI.esc(task.title) + '</h3>' +
       '<div class="ct-detail-reward">' + UI.fmt(task.reward) + ' <em>NB</em></div>' +
       '<p>' + UI.esc(task.desc) + '</p>' +
-      '<div class="ct-detail-meta">' +
-        '<span>状态</span><b class="' + (accepted ? 'done' : '') + '">' +
-          (accepted ? '已接取 · 进行中' : '可接取') +
-        '</b>' +
-      '</div>' +
-      (accepted
-        ? '<div class="ct-detail-note">这条任务已经在你的任务板里。</div>'
-        : '<button class="comms-enter-chat" type="button" data-accept="' + UI.esc(task.id) + '">接取任务</button>') +
-      '<div class="pane-tip">当前为占位任务，接取后只记录状态，暂不接入战斗进度。</div>' +
+      (q.target > 0
+        ? '<div class="ct-detail-meta"><span>目标</span><b>' + UI.esc(q.objective) + '</b></div>' +
+          '<div class="ct-progress"><i style="width:' + q.pct.toFixed(1) + '%"></i></div>'
+        : '') +
+      '<div class="ct-detail-meta"><span>状态</span><b class="' + (q.complete || q.claimed ? 'done' : '') + '">' +
+        stateText +
+      '</b></div>' +
+      action +
+      '<div class="pane-tip">接取后，局内击杀 / 拾取 / 撤离等行为会实时写入任务进度。</div>' +
     '</div>';
   }
 
   function bindAcceptButtons(root) {
     if (!root) return;
-    const buttons = root.querySelectorAll('[data-accept]');
-    for (let i = 0; i < buttons.length; i++) {
-      const b = buttons[i];
+    const accepts = root.querySelectorAll('[data-accept]');
+    for (let i = 0; i < accepts.length; i++) {
+      const b = accepts[i];
       b.addEventListener('click', function () {
         acceptTask(b.getAttribute('data-accept'));
+      });
+    }
+    const claims = root.querySelectorAll('[data-claim]');
+    for (let i = 0; i < claims.length; i++) {
+      const b = claims[i];
+      b.addEventListener('click', function () {
+        claimTask(b.getAttribute('data-claim'));
       });
     }
   }
@@ -498,16 +539,19 @@ const Comms = (function () {
   function acceptTask(id) {
     const task = findTask(id);
     if (!task) return;
-    const s = state();
-    if (task.source === 'daily') s.dailyAccepted[id] = true;
-    else s.npcAccepted[id] = true;
-    Store.save();
+    const r = typeof Quests !== 'undefined' ? Quests.accept(id) : { ok: false, msg: '任务系统不可用' };
     refresh();
-    UI.toast('已接取：' + task.title, 'good');
+    if (!r.ok) UI.toast(r.msg || '接取失败', 'warn');
+  }
+
+  function claimTask(id) {
+    if (typeof Quests === 'undefined') return;
+    const r = Quests.claim(id);
+    refresh();
+    if (!r.ok) UI.toast(r.msg || '领取失败', 'warn');
   }
 
   function renderTaskPage() {
-    const s = state();
     const daily = dailyTasks();
     const accepted = acceptedTasks();
     const available = availableTasks();
@@ -523,7 +567,7 @@ const Comms = (function () {
     if (availableBox) {
       availableBox.innerHTML = available.length
         ? available.map(function (t) { return taskCard(t, false); }).join('')
-        : '<div class="comms-empty">今天的任务已经全部接取。</div>';
+        : '<div class="comms-empty">当前没有可接取的任务。</div>';
       bindAcceptButtons(availableBox);
     }
 
@@ -533,10 +577,10 @@ const Comms = (function () {
     };
     setTxt('commsAcceptedCount', String(accepted.length));
     setTxt('commsAvailableCount', String(available.length));
-    setTxt('commsDailyDate', '今日委托 · ' + dayLabel());
-    setTxt('commsDailyStamp', dayKey());
+    setTxt('commsDailyDate', DAILY_ENABLED ? ('今日委托 · ' + dayLabel()) : 'ATA 主线 · 初生');
+    setTxt('commsDailyStamp', DAILY_ENABLED ? dayKey() : '—');
     const dailyAccepted = daily.filter(isAccepted).length;
-    setTxt('commsDailyAccepted', dailyAccepted + ' / 3');
+    setTxt('commsDailyAccepted', DAILY_ENABLED ? (dailyAccepted + ' / ' + daily.length) : '—');
   }
 
   function graphFor(id) {
@@ -671,9 +715,8 @@ const Comms = (function () {
     const npc = NPCS[id];
     const pane = UI.$(paneName(id));
     if (!npc || !pane) return;
-    const s = state();
     const tasks = npcTasks(id);
-    const accepted = tasks.filter(function (t) { return !!s.npcAccepted[t.id]; }).length;
+    const accepted = tasks.filter(function (t) { return isAccepted(t); }).length;
     const inChat = !!chatOpen[id];
     let bodyHtml = '';
 
@@ -730,9 +773,11 @@ const Comms = (function () {
         '<div class="comms-contact-body">' +
           '<div class="comms-contact-tasks">' +
             '<div class="sec-head">固定任务 <em>' + accepted + ' / ' + tasks.length + '</em></div>' +
-            (tasks.map(function (t) {
-              return contactTaskCard(t, !!s.npcAccepted[t.id], selectedTask[id] === t.id);
-            }).join('')) +
+            (tasks.length
+              ? tasks.map(function (t) {
+                  return contactTaskCard(t, isAccepted(t), selectedTask[id] === t.id);
+                }).join('')
+              : '<div class="comms-empty">该联系人当前没有投放中的任务。</div>') +
           '</div>' +
           taskDetailHtml(id) +
         '</div>';
@@ -883,6 +928,8 @@ const Comms = (function () {
 
   function refresh() {
     ensureDay();
+    const dailyPanel = UI.$('commsDailyPanel');
+    if (dailyPanel) dailyPanel.classList.toggle('hidden', !DAILY_ENABLED);
     renderTaskPage();
     NPC_IDS.forEach(function (id) { renderContact(id); });
   }

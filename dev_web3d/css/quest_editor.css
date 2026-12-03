@@ -31,6 +31,7 @@
 
 .qe-ai-tag {
   margin-left: auto;
+  flex: none;
   color: var(--green);
   font: 8px var(--mono);
   letter-spacing: .04em;
@@ -156,4 +157,224 @@
 
 @media (max-width: 780px) {
   .quest-editor .tt-node.quest-node { width: 226px; }
+}
+
+/* ---------- 占位任务 / 正式目标 ---------- */
+.quest-editor .tt-tree-tab.hidden-line {
+  opacity: .58;
+  border-style: dashed;
+}
+
+.qe-hidden-tag {
+  margin-left: 5px;
+  padding: 0 4px;
+  font: 7px var(--mono);
+  font-style: normal;
+  letter-spacing: .04em;
+  color: var(--dim2);
+  border: 1px dashed var(--line2);
+}
+
+.quest-editor .tt-node.quest-node.hidden-node {
+  opacity: .58;
+  border-left-style: dashed;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, .018) 0 6px, transparent 6px 12px),
+    linear-gradient(180deg, rgba(15, 19, 24, .9), rgba(7, 9, 12, .94));
+}
+
+.quest-editor .tt-node.quest-node.hidden-node.sel {
+  opacity: .86;
+  border-color: var(--dim2);
+}
+
+.quest-editor .tt-node.quest-node.hidden-node .tt-status-badge {
+  color: var(--dim2);
+}
+
+.qe-obj-tag {
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ice);
+  font: 8px var(--mono);
+  letter-spacing: .03em;
+  white-space: nowrap;
+}
+
+.qe-obj-tag.empty { color: var(--dim2); }
+
+.qe-unit {
+  font: 9px var(--mono);
+  font-style: normal;
+  color: var(--dim2);
+}
+
+/* ---------- 占位列表 ---------- */
+.qe-hidden-note,
+.qe-contract-note {
+  margin: 0 0 7px;
+  padding: 6px 8px;
+  border: 1px dashed var(--line2);
+  background: rgba(5, 7, 9, .35);
+  font: 8px/1.6 var(--mono);
+  color: var(--dim2);
+}
+
+.qe-hidden-list,
+.qe-contract-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 3px;
+  scrollbar-width: thin;
+  scrollbar-color: #2c3038 transparent;
+}
+
+.qe-hidden-card {
+  text-align: left;
+  cursor: pointer;
+  padding: 8px;
+  border: 1px dashed var(--line2);
+  background: rgba(9, 12, 15, .7);
+  color: var(--txt);
+}
+
+.qe-hidden-card:hover {
+  border-color: var(--dim);
+  background: rgba(15, 19, 24, .9);
+}
+
+.qe-hidden-top {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.qe-hidden-top b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+
+.qe-hidden-top em {
+  margin-left: auto;
+  font: 8px var(--mono);
+  font-style: normal;
+  color: var(--dim2);
+  white-space: nowrap;
+}
+
+.qe-hidden-meta {
+  margin-top: 3px;
+  font: 8px var(--mono);
+  color: var(--amber-dim);
+}
+
+.qe-hidden-desc {
+  margin-top: 4px;
+  font-size: 9px;
+  line-height: 1.45;
+  color: var(--dim);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.qe-hidden-empty {
+  padding: 16px 8px;
+  text-align: center;
+  border: 1px dashed var(--line);
+  font: 9px var(--mono);
+  color: var(--dim2);
+}
+
+/* ---------- 每日合约编辑 ---------- */
+.qe-contract-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 7px;
+  font: 9px var(--mono);
+  color: var(--dim);
+  cursor: pointer;
+}
+
+.qe-contract-toggle input { accent-color: var(--amber); }
+
+.qe-contract-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--amber);
+  background: rgba(9, 12, 15, .78);
+}
+
+.qe-contract-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qe-contract-top b {
+  font: 9px var(--mono);
+  color: var(--amber);
+}
+
+.qe-contract-top em {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 8px var(--mono);
+  font-style: normal;
+  color: var(--dim2);
+}
+
+.qe-contract-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font: 8px var(--mono);
+  letter-spacing: .05em;
+  color: var(--dim2);
+}
+
+.qe-contract-card input,
+.qe-contract-card textarea,
+.qe-contract-card select {
+  width: 100%;
+  padding: 5px 6px;
+  background: rgba(5, 7, 9, .72);
+  border: 1px solid var(--line);
+  color: var(--txt);
+  font: 10px var(--font);
+  outline: none;
+}
+
+.qe-contract-card textarea {
+  min-height: 48px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.qe-contract-card input:focus,
+.qe-contract-card textarea:focus,
+.qe-contract-card select:focus {
+  border-color: var(--amber);
+}
+
+.qe-contract-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
 }

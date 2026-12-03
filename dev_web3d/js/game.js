@@ -2145,6 +2145,7 @@ const G = (function () {
         if (e.type === 'spitter') spittersKilled++;
         HUD.kills(kills);
         HUD.hit(true);
+        if (typeof Quests !== 'undefined') Quests.onKill(e);
       }
       if (killer && killer.squadRef && !e.squadRef && typeof Speech !== 'undefined') {
         Speech.bark(killer, 'kill');
@@ -2302,6 +2303,7 @@ const G = (function () {
     looted += n;
     player.looted += n;
     HUD.loot(looted);
+    if (typeof Quests !== 'undefined') Quests.onLoot(n);
   }
 
   function tryLoot() {
@@ -7071,6 +7073,7 @@ const G = (function () {
     const pad0 = nearestPad(World.spawn.x, World.spawn.z);
     const d0 = Math.hypot(World.spawn.x - pad0.x, World.spawn.z - pad0.z);
     HUD.objective('撤离点 · ' + Math.round(d0) + ' m', false);
+    if (typeof Quests !== 'undefined') HUD.task(Quests.trackerText());
     if (isTest) {
       HUD.objective('测试场 · 靠近配装台按 F 选择装备', false);
       HUD.toast('训练场 · 初始空手 · 配装台按 F 切换武器 / 道具', 'good');
@@ -7154,22 +7157,19 @@ const G = (function () {
       Progression.endRun();
     }
 
-    const before = Store.contracts().map(function (c) { return c.progress; });
-    Contracts.applyRun({
-      win: win,
-      kills: kills,
-      loot: looted,
-      data: player.data,
-      haul: haul,
-      spitters: spittersKilled,
-      dismantled: player.dismantledValue
-    });
-    const after = Store.contracts();
-    const done = [];
-    for (let i = 0; i < after.length; i++) {
-      if (!after[i].claimed && after[i].progress >= after[i].target && before[i] < after[i].target) {
-        done.push(after[i].title);
-      }
+    /* 合约 / 每日委托入口暂时关闭：不结算合约进度，避免隐藏期间产生不可见进度。 */
+
+    /* 正式任务：撤离 / 带出 / 数据 / 分解类目标在结算时统一结算 */
+    if (typeof Quests !== 'undefined') {
+      Quests.onRunEnd({
+        win: win,
+        kills: kills,
+        loot: looted,
+        data: player.data,
+        haul: haul,
+        spitters: spittersKilled,
+        dismantled: player.dismantledValue
+      });
     }
 
     Store.recordRun({
@@ -7193,7 +7193,7 @@ const G = (function () {
       overflowValue: overflowValue,
       overflowElements: overflowElements,
       dismantled: player.dismantledValue,
-      contracts: done,
+      contracts: [],
       best: Store.best()
     });
   }

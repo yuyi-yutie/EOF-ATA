@@ -67,6 +67,7 @@
 
     <div class="hud-tc">
       <div class="objective" id="objective"><i></i><span id="objText">撤离点</span></div>
+      <div class="objective task-track hidden" id="taskTrack"><i></i><span id="taskText"></span></div>
     </div>
 
     <div class="hud-br">
@@ -352,7 +353,7 @@
           <div class="comms-board-main">
             <div class="comms-board-head">
               <span>任务列表</span>
-              <em id="commsDailyDate">今日委托 · —</em>
+              <em id="commsDailyDate">ATA 主线 · 初生</em>
             </div>
             <div class="sec-head">已接取 <em id="commsAcceptedCount">0</em></div>
             <div class="comms-task-list" id="commsAcceptedList"></div>
@@ -363,12 +364,12 @@
             <div class="panel-sec">
               <div class="sec-head">任务说明</div>
               <div class="rule-list">
-                <div><b>每日委托</b>每个自然日刷新 3 条，未接取会过期</div>
-                <div><b>固定任务</b>地才 / 轮子 / 导游 / 老兵 / ATA 的任务线不会刷新</div>
-                <div><b>接取</b>当前为占位状态，先记录在任务板</div>
+                <div><b>每日委托</b>每个自然日刷新 3 条，接取后在局内自动检测</div>
+                <div><b>领取</b>完成后回任务板领取数据奖励</div>
+                <div><b>占位任务</b>地才 / 轮子 / 导游 / 老兵保留在编辑器，暂不投放</div>
               </div>
             </div>
-            <div class="panel-sec">
+            <div class="panel-sec" id="commsDailyPanel">
               <div class="sec-head">每日委托 <em id="commsDailyStamp">—</em></div>
               <div class="cts-row"><span>今日刷新</span><b>3 条</b></div>
               <div class="cts-row"><span>已接取</span><b id="commsDailyAccepted">0 / 3</b></div>
@@ -684,7 +685,7 @@
 
 <script>
   window.__errs = [];
-  window.__build = '20261203a25';
+  window.__build = '20261203a27';
   console.info('EOFATA build ' + window.__build);
   document.title = 'EOFATA 3D — End of Future : ATA · ' + window.__build;
   window.addEventListener('error', function (e) {
@@ -698,7 +699,7 @@
     var files = [
       'config', 'items', 'techcatalog', 'techdesign_builtin', 'mastery', 'grid', 'store', 'mapstore', 'animdata', 'charmodels', 'weaponmodels', 'models', 'weaponview', 'weapondrag',
       'world', 'hangar', 'hall', 'gl', 'asset', 'ui', 'mobile', 'minimap', 'hud', 'mapscreen',
-      'itemtip', 'inventory', 'stash', 'techtree', 'shop', 'chipshop', 'contracts', 'dialoguedesign_builtin', 'dialoguegraph', 'comms',
+      'itemtip', 'inventory', 'stash', 'techtree', 'shop', 'chipshop', 'contracts', 'questdesign_builtin', 'quests', 'dialoguedesign_builtin', 'dialoguegraph', 'comms',
       'startmenu', 'armory', 'lobby', 'dialogue', 'speech', 'aidebug', 'touch', 'game', 'selftest'
     ];
     var v = window.__build + '.' + Date.now();

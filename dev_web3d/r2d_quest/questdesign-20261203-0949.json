@@ -1,0 +1,674 @@
+{
+  "schema": "eofata3d.questdesign",
+  "version": 1,
+  "revision": "20261201-quest2",
+  "name": "EOFATA 任务线设计稿",
+  "runtime": {
+    "attachTo": "comms"
+  },
+  "generatedFrom": "quest_editor",
+  "generatedAt": "2026-12-03T01:41:11.543Z",
+  "questlines": [
+    {
+      "id": "dicai",
+      "name": "地才",
+      "color": "#f0b04c",
+      "description": "芯片发明家的固定任务线 · 三条并列起始任务",
+      "nodes": [
+        {
+          "id": "dicai_arm",
+          "title": "旧机械臂里的芯片",
+          "desc": "从废弃机械臂的关节控制器里拆一枚还能读写的芯片，别把针脚掰断。",
+          "reward": 420,
+          "parents": [],
+          "x": -320,
+          "y": 20,
+          "aiPrompt": "在 js/comms.js 的 NPCS.dicai.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：取回机械臂控制器里的芯片。"
+        },
+        {
+          "id": "dicai_core",
+          "title": "核心芯片取样",
+          "desc": "带一枚完好的核心控制芯片回来，我要做稳定性测试。",
+          "reward": 320,
+          "parents": [],
+          "x": 0,
+          "y": 20,
+          "aiPrompt": "在 js/comms.js 的 NPCS.dicai.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：取回核心控制芯片。"
+        },
+        {
+          "id": "dicai_chip",
+          "title": "芯片校准",
+          "desc": "找三块同型号的校准芯片，烧坏的别拿来糊弄我。",
+          "reward": 260,
+          "parents": [],
+          "x": 320,
+          "y": 20,
+          "aiPrompt": "在 js/comms.js 的 NPCS.dicai.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：收集三块校准芯片。"
+        }
+      ]
+    },
+    {
+      "id": "lunzi",
+      "name": "轮子",
+      "color": "#6fd8ef",
+      "description": "拾荒者的固定任务线 · 三条并列起始任务",
+      "nodes": [
+        {
+          "id": "lunzi_route",
+          "title": "踩一条新路线",
+          "desc": "替我在东区踩一条能绕开清剿队的小路，别走太宽的大街。",
+          "reward": 240,
+          "parents": [],
+          "x": -320,
+          "y": 20,
+          "aiPrompt": "在 js/comms.js 的 NPCS.lunzi.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：完成路线踩点。"
+        },
+        {
+          "id": "lunzi_supply",
+          "title": "补给单",
+          "desc": "把一箱压缩饼干和两罐净水带到联络台，路上别自己先吃了。",
+          "reward": 180,
+          "parents": [],
+          "x": 0,
+          "y": 20,
+          "aiPrompt": "在 js/comms.js 的 NPCS.lunzi.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：交付补给。"
+        },
+        {
+          "id": "lunzi_probe",
+          "title": "失踪的探测器",
+          "desc": "我的探测器丢在旧地铁口了，帮我捡回来，上面的划痕好认。",
+          "reward": 360,
+          "parents": [],
+          "x": 320,
+          "y": 20,
+          "aiPrompt": "在 js/comms.js 的 NPCS.lunzi.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：找回探测器。"
+        }
+      ]
+    },
+    {
+      "id": "daoyou",
+      "name": "导游",
+      "color": "#5ad46a",
+      "description": "地图测绘员的固定任务线 · 三条并列起始任务",
+      "nodes": [
+        {
+          "id": "daoyou_map_edge",
+          "title": "边界测绘",
+          "desc": "去西区断桥附近记录地形，把能走和不能走的边界标在地图上。",
+          "reward": 220,
+          "parents": [],
+          "x": -320,
+          "y": 20,
+          "aiPrompt": "在 js/comms.js 的 NPCS.daoyou.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：记录西区断桥附近的可通行边界。"
+        },
+        {
+          "id": "daoyou_beacon",
+          "title": "信标复核",
+          "desc": "检查三座旧信标是否还亮着，坏掉的做记号，别自己拆。",
+          "reward": 260,
+          "parents": [],
+          "x": 0,
+          "y": 20,
+          "aiPrompt": "在 js/comms.js 的 NPCS.daoyou.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：复核三座旧信标。"
+        },
+        {
+          "id": "daoyou_shortcut",
+          "title": "撤离捷径",
+          "desc": "找一条从旧商场到撤离点的捷径，要求能背着货跑通。",
+          "reward": 340,
+          "parents": [],
+          "x": 320,
+          "y": 20,
+          "aiPrompt": "在 js/comms.js 的 NPCS.daoyou.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：找到并跑通一条撤离捷径。"
+        }
+      ]
+    },
+    {
+      "id": "laobing",
+      "name": "老兵",
+      "color": "#e2604f",
+      "description": "退役教官的枪械与躯体训练任务线 · 三条并列起始任务",
+      "nodes": [
+        {
+          "id": "laobing_rifle",
+          "title": "枪械保养",
+          "desc": "把一支旧步枪拆到零件状态再装回去，少一个销钉都算不合格。",
+          "reward": 300,
+          "parents": [],
+          "x": -320,
+          "y": 20,
+          "aiPrompt": "在 js/comms.js 的 NPCS.laobing.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：完成步枪拆装与保养。"
+        },
+        {
+          "id": "laobing_body",
+          "title": "躯体耐力测试",
+          "desc": "背着标准负重跑完训练路线，中途别把装备扔了。",
+          "reward": 360,
+          "parents": [],
+          "x": 0,
+          "y": 20,
+          "aiPrompt": "在 js/comms.js 的 NPCS.laobing.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：完成负重耐力测试。"
+        },
+        {
+          "id": "laobing_drill",
+          "title": "实弹校准",
+          "desc": "在靶场打出稳定弹着点，顺便记录这把枪的后坐力。",
+          "reward": 420,
+          "parents": [],
+          "x": 320,
+          "y": 20,
+          "aiPrompt": "在 js/comms.js 的 NPCS.laobing.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：完成实弹校准并记录后坐力。"
+        }
+      ]
+    },
+    {
+      "id": "ata",
+      "name": "ATA",
+      "color": "#b491f0",
+      "description": "ATA 的主线任务线 · 三条并列起始任务",
+      "nodes": [
+        {
+          "id": "ata_signal",
+          "title": "接入旧信号",
+          "desc": "在废弃中继站接入 ATA 的旧信道，确认还能收到来自设施深处的广播。",
+          "reward": 500,
+          "parents": [],
+          "x": -320,
+          "y": 20,
+          "aiPrompt": "在 js/comms.js 的 NPCS.ata.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：接入旧信道并确认广播。"
+        },
+        {
+          "id": "ata_core",
+          "title": "取回设施数据",
+          "desc": "进入旧设施取回一块数据核心，不要接入未知终端。",
+          "reward": 650,
+          "parents": [],
+          "x": 0,
+          "y": 20,
+          "aiPrompt": "在 js/comms.js 的 NPCS.ata.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：取回设施数据核心。"
+        },
+        {
+          "id": "ata_truth",
+          "title": "继续深入",
+          "desc": "沿着 ATA 标记的路线深入封锁区，确认信号源是否仍然存在。",
+          "reward": 800,
+          "parents": [],
+          "x": 320,
+          "y": 20,
+          "aiPrompt": "在 js/comms.js 的 NPCS.ata.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：深入封锁区确认信号源。"
+        },
+        {
+          "id": "quest_mx6w5t52_1kio",
+          "title": "初生",
+          "desc": "在任意地图中击杀3个敌对单位",
+          "reward": 100,
+          "parents": [],
+          "x": 20,
+          "y": 320,
+          "aiPrompt": ""
+        }
+      ]
+    }
+  ],
+  "exportedAt": "2026-12-03T01:49:21.215Z",
+  "implementation": {
+    "target": "js/comms.js",
+    "runtime": "comms",
+    "tasks": [
+      {
+        "taskId": "dicai/dicai_arm",
+        "questlineId": "dicai",
+        "questlineName": "地才",
+        "nodeId": "dicai_arm",
+        "title": "旧机械臂里的芯片",
+        "desc": "从废弃机械臂的关节控制器里拆一枚还能读写的芯片，别把针脚掰断。",
+        "reward": 420,
+        "parentIds": [],
+        "parentTitles": [],
+        "aiPrompt": "在 js/comms.js 的 NPCS.dicai.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：取回机械臂控制器里的芯片。",
+        "suggestedFiles": [
+          "js/comms.js",
+          "js/store.js"
+        ],
+        "suggestedFunctions": [
+          "Comms.init",
+          "Comms.refresh",
+          "Store.load",
+          "Store.save"
+        ],
+        "acceptance": [
+          "任务节点按前置关系解锁",
+          "奖励数值与设计稿一致",
+          "AI 描述中的目标 / 限制条件被实现",
+          "不破坏现有联络台与合约逻辑"
+        ]
+      },
+      {
+        "taskId": "dicai/dicai_core",
+        "questlineId": "dicai",
+        "questlineName": "地才",
+        "nodeId": "dicai_core",
+        "title": "核心芯片取样",
+        "desc": "带一枚完好的核心控制芯片回来，我要做稳定性测试。",
+        "reward": 320,
+        "parentIds": [],
+        "parentTitles": [],
+        "aiPrompt": "在 js/comms.js 的 NPCS.dicai.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：取回核心控制芯片。",
+        "suggestedFiles": [
+          "js/comms.js",
+          "js/store.js"
+        ],
+        "suggestedFunctions": [
+          "Comms.init",
+          "Comms.refresh",
+          "Store.load",
+          "Store.save"
+        ],
+        "acceptance": [
+          "任务节点按前置关系解锁",
+          "奖励数值与设计稿一致",
+          "AI 描述中的目标 / 限制条件被实现",
+          "不破坏现有联络台与合约逻辑"
+        ]
+      },
+      {
+        "taskId": "dicai/dicai_chip",
+        "questlineId": "dicai",
+        "questlineName": "地才",
+        "nodeId": "dicai_chip",
+        "title": "芯片校准",
+        "desc": "找三块同型号的校准芯片，烧坏的别拿来糊弄我。",
+        "reward": 260,
+        "parentIds": [],
+        "parentTitles": [],
+        "aiPrompt": "在 js/comms.js 的 NPCS.dicai.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：收集三块校准芯片。",
+        "suggestedFiles": [
+          "js/comms.js",
+          "js/store.js"
+        ],
+        "suggestedFunctions": [
+          "Comms.init",
+          "Comms.refresh",
+          "Store.load",
+          "Store.save"
+        ],
+        "acceptance": [
+          "任务节点按前置关系解锁",
+          "奖励数值与设计稿一致",
+          "AI 描述中的目标 / 限制条件被实现",
+          "不破坏现有联络台与合约逻辑"
+        ]
+      },
+      {
+        "taskId": "lunzi/lunzi_route",
+        "questlineId": "lunzi",
+        "questlineName": "轮子",
+        "nodeId": "lunzi_route",
+        "title": "踩一条新路线",
+        "desc": "替我在东区踩一条能绕开清剿队的小路，别走太宽的大街。",
+        "reward": 240,
+        "parentIds": [],
+        "parentTitles": [],
+        "aiPrompt": "在 js/comms.js 的 NPCS.lunzi.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：完成路线踩点。",
+        "suggestedFiles": [
+          "js/comms.js",
+          "js/store.js"
+        ],
+        "suggestedFunctions": [
+          "Comms.init",
+          "Comms.refresh",
+          "Store.load",
+          "Store.save"
+        ],
+        "acceptance": [
+          "任务节点按前置关系解锁",
+          "奖励数值与设计稿一致",
+          "AI 描述中的目标 / 限制条件被实现",
+          "不破坏现有联络台与合约逻辑"
+        ]
+      },
+      {
+        "taskId": "lunzi/lunzi_supply",
+        "questlineId": "lunzi",
+        "questlineName": "轮子",
+        "nodeId": "lunzi_supply",
+        "title": "补给单",
+        "desc": "把一箱压缩饼干和两罐净水带到联络台，路上别自己先吃了。",
+        "reward": 180,
+        "parentIds": [],
+        "parentTitles": [],
+        "aiPrompt": "在 js/comms.js 的 NPCS.lunzi.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：交付补给。",
+        "suggestedFiles": [
+          "js/comms.js",
+          "js/store.js"
+        ],
+        "suggestedFunctions": [
+          "Comms.init",
+          "Comms.refresh",
+          "Store.load",
+          "Store.save"
+        ],
+        "acceptance": [
+          "任务节点按前置关系解锁",
+          "奖励数值与设计稿一致",
+          "AI 描述中的目标 / 限制条件被实现",
+          "不破坏现有联络台与合约逻辑"
+        ]
+      },
+      {
+        "taskId": "lunzi/lunzi_probe",
+        "questlineId": "lunzi",
+        "questlineName": "轮子",
+        "nodeId": "lunzi_probe",
+        "title": "失踪的探测器",
+        "desc": "我的探测器丢在旧地铁口了，帮我捡回来，上面的划痕好认。",
+        "reward": 360,
+        "parentIds": [],
+        "parentTitles": [],
+        "aiPrompt": "在 js/comms.js 的 NPCS.lunzi.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：找回探测器。",
+        "suggestedFiles": [
+          "js/comms.js",
+          "js/store.js"
+        ],
+        "suggestedFunctions": [
+          "Comms.init",
+          "Comms.refresh",
+          "Store.load",
+          "Store.save"
+        ],
+        "acceptance": [
+          "任务节点按前置关系解锁",
+          "奖励数值与设计稿一致",
+          "AI 描述中的目标 / 限制条件被实现",
+          "不破坏现有联络台与合约逻辑"
+        ]
+      },
+      {
+        "taskId": "daoyou/daoyou_map_edge",
+        "questlineId": "daoyou",
+        "questlineName": "导游",
+        "nodeId": "daoyou_map_edge",
+        "title": "边界测绘",
+        "desc": "去西区断桥附近记录地形，把能走和不能走的边界标在地图上。",
+        "reward": 220,
+        "parentIds": [],
+        "parentTitles": [],
+        "aiPrompt": "在 js/comms.js 的 NPCS.daoyou.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：记录西区断桥附近的可通行边界。",
+        "suggestedFiles": [
+          "js/comms.js",
+          "js/store.js"
+        ],
+        "suggestedFunctions": [
+          "Comms.init",
+          "Comms.refresh",
+          "Store.load",
+          "Store.save"
+        ],
+        "acceptance": [
+          "任务节点按前置关系解锁",
+          "奖励数值与设计稿一致",
+          "AI 描述中的目标 / 限制条件被实现",
+          "不破坏现有联络台与合约逻辑"
+        ]
+      },
+      {
+        "taskId": "daoyou/daoyou_beacon",
+        "questlineId": "daoyou",
+        "questlineName": "导游",
+        "nodeId": "daoyou_beacon",
+        "title": "信标复核",
+        "desc": "检查三座旧信标是否还亮着，坏掉的做记号，别自己拆。",
+        "reward": 260,
+        "parentIds": [],
+        "parentTitles": [],
+        "aiPrompt": "在 js/comms.js 的 NPCS.daoyou.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：复核三座旧信标。",
+        "suggestedFiles": [
+          "js/comms.js",
+          "js/store.js"
+        ],
+        "suggestedFunctions": [
+          "Comms.init",
+          "Comms.refresh",
+          "Store.load",
+          "Store.save"
+        ],
+        "acceptance": [
+          "任务节点按前置关系解锁",
+          "奖励数值与设计稿一致",
+          "AI 描述中的目标 / 限制条件被实现",
+          "不破坏现有联络台与合约逻辑"
+        ]
+      },
+      {
+        "taskId": "daoyou/daoyou_shortcut",
+        "questlineId": "daoyou",
+        "questlineName": "导游",
+        "nodeId": "daoyou_shortcut",
+        "title": "撤离捷径",
+        "desc": "找一条从旧商场到撤离点的捷径，要求能背着货跑通。",
+        "reward": 340,
+        "parentIds": [],
+        "parentTitles": [],
+        "aiPrompt": "在 js/comms.js 的 NPCS.daoyou.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：找到并跑通一条撤离捷径。",
+        "suggestedFiles": [
+          "js/comms.js",
+          "js/store.js"
+        ],
+        "suggestedFunctions": [
+          "Comms.init",
+          "Comms.refresh",
+          "Store.load",
+          "Store.save"
+        ],
+        "acceptance": [
+          "任务节点按前置关系解锁",
+          "奖励数值与设计稿一致",
+          "AI 描述中的目标 / 限制条件被实现",
+          "不破坏现有联络台与合约逻辑"
+        ]
+      },
+      {
+        "taskId": "laobing/laobing_rifle",
+        "questlineId": "laobing",
+        "questlineName": "老兵",
+        "nodeId": "laobing_rifle",
+        "title": "枪械保养",
+        "desc": "把一支旧步枪拆到零件状态再装回去，少一个销钉都算不合格。",
+        "reward": 300,
+        "parentIds": [],
+        "parentTitles": [],
+        "aiPrompt": "在 js/comms.js 的 NPCS.laobing.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：完成步枪拆装与保养。",
+        "suggestedFiles": [
+          "js/comms.js",
+          "js/store.js"
+        ],
+        "suggestedFunctions": [
+          "Comms.init",
+          "Comms.refresh",
+          "Store.load",
+          "Store.save"
+        ],
+        "acceptance": [
+          "任务节点按前置关系解锁",
+          "奖励数值与设计稿一致",
+          "AI 描述中的目标 / 限制条件被实现",
+          "不破坏现有联络台与合约逻辑"
+        ]
+      },
+      {
+        "taskId": "laobing/laobing_body",
+        "questlineId": "laobing",
+        "questlineName": "老兵",
+        "nodeId": "laobing_body",
+        "title": "躯体耐力测试",
+        "desc": "背着标准负重跑完训练路线，中途别把装备扔了。",
+        "reward": 360,
+        "parentIds": [],
+        "parentTitles": [],
+        "aiPrompt": "在 js/comms.js 的 NPCS.laobing.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：完成负重耐力测试。",
+        "suggestedFiles": [
+          "js/comms.js",
+          "js/store.js"
+        ],
+        "suggestedFunctions": [
+          "Comms.init",
+          "Comms.refresh",
+          "Store.load",
+          "Store.save"
+        ],
+        "acceptance": [
+          "任务节点按前置关系解锁",
+          "奖励数值与设计稿一致",
+          "AI 描述中的目标 / 限制条件被实现",
+          "不破坏现有联络台与合约逻辑"
+        ]
+      },
+      {
+        "taskId": "laobing/laobing_drill",
+        "questlineId": "laobing",
+        "questlineName": "老兵",
+        "nodeId": "laobing_drill",
+        "title": "实弹校准",
+        "desc": "在靶场打出稳定弹着点，顺便记录这把枪的后坐力。",
+        "reward": 420,
+        "parentIds": [],
+        "parentTitles": [],
+        "aiPrompt": "在 js/comms.js 的 NPCS.laobing.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：完成实弹校准并记录后坐力。",
+        "suggestedFiles": [
+          "js/comms.js",
+          "js/store.js"
+        ],
+        "suggestedFunctions": [
+          "Comms.init",
+          "Comms.refresh",
+          "Store.load",
+          "Store.save"
+        ],
+        "acceptance": [
+          "任务节点按前置关系解锁",
+          "奖励数值与设计稿一致",
+          "AI 描述中的目标 / 限制条件被实现",
+          "不破坏现有联络台与合约逻辑"
+        ]
+      },
+      {
+        "taskId": "ata/ata_signal",
+        "questlineId": "ata",
+        "questlineName": "ATA",
+        "nodeId": "ata_signal",
+        "title": "接入旧信号",
+        "desc": "在废弃中继站接入 ATA 的旧信道，确认还能收到来自设施深处的广播。",
+        "reward": 500,
+        "parentIds": [],
+        "parentTitles": [],
+        "aiPrompt": "在 js/comms.js 的 NPCS.ata.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：接入旧信道并确认广播。",
+        "suggestedFiles": [
+          "js/comms.js",
+          "js/store.js"
+        ],
+        "suggestedFunctions": [
+          "Comms.init",
+          "Comms.refresh",
+          "Store.load",
+          "Store.save"
+        ],
+        "acceptance": [
+          "任务节点按前置关系解锁",
+          "奖励数值与设计稿一致",
+          "AI 描述中的目标 / 限制条件被实现",
+          "不破坏现有联络台与合约逻辑"
+        ]
+      },
+      {
+        "taskId": "ata/ata_core",
+        "questlineId": "ata",
+        "questlineName": "ATA",
+        "nodeId": "ata_core",
+        "title": "取回设施数据",
+        "desc": "进入旧设施取回一块数据核心，不要接入未知终端。",
+        "reward": 650,
+        "parentIds": [],
+        "parentTitles": [],
+        "aiPrompt": "在 js/comms.js 的 NPCS.ata.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：取回设施数据核心。",
+        "suggestedFiles": [
+          "js/comms.js",
+          "js/store.js"
+        ],
+        "suggestedFunctions": [
+          "Comms.init",
+          "Comms.refresh",
+          "Store.load",
+          "Store.save"
+        ],
+        "acceptance": [
+          "任务节点按前置关系解锁",
+          "奖励数值与设计稿一致",
+          "AI 描述中的目标 / 限制条件被实现",
+          "不破坏现有联络台与合约逻辑"
+        ]
+      },
+      {
+        "taskId": "ata/ata_truth",
+        "questlineId": "ata",
+        "questlineName": "ATA",
+        "nodeId": "ata_truth",
+        "title": "继续深入",
+        "desc": "沿着 ATA 标记的路线深入封锁区，确认信号源是否仍然存在。",
+        "reward": 800,
+        "parentIds": [],
+        "parentTitles": [],
+        "aiPrompt": "在 js/comms.js 的 NPCS.ata.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。 任务目标：深入封锁区确认信号源。",
+        "suggestedFiles": [
+          "js/comms.js",
+          "js/store.js"
+        ],
+        "suggestedFunctions": [
+          "Comms.init",
+          "Comms.refresh",
+          "Store.load",
+          "Store.save"
+        ],
+        "acceptance": [
+          "任务节点按前置关系解锁",
+          "奖励数值与设计稿一致",
+          "AI 描述中的目标 / 限制条件被实现",
+          "不破坏现有联络台与合约逻辑"
+        ]
+      },
+      {
+        "taskId": "ata/quest_mx6w5t52_1kio",
+        "questlineId": "ata",
+        "questlineName": "ATA",
+        "nodeId": "quest_mx6w5t52_1kio",
+        "title": "初生",
+        "desc": "在任意地图中击杀3个敌对单位",
+        "reward": 100,
+        "parentIds": [],
+        "parentTitles": [],
+        "aiPrompt": "",
+        "suggestedFiles": [
+          "js/comms.js",
+          "js/store.js"
+        ],
+        "suggestedFunctions": [
+          "Comms.init",
+          "Comms.refresh",
+          "Store.load",
+          "Store.save"
+        ],
+        "acceptance": [
+          "任务节点按前置关系解锁",
+          "奖励数值与设计稿一致",
+          "AI 描述中的目标 / 限制条件被实现",
+          "不破坏现有联络台与合约逻辑"
+        ]
+      }
+    ],
+    "summary": {
+      "questlines": 5,
+      "nodes": 16,
+      "tasks": 16,
+      "withAiPrompt": 15
+    }
+  }
+}

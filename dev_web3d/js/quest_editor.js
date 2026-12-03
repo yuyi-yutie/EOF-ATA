@@ -11,11 +11,28 @@
 const QuestEditor = (function () {
   const KEY = 'eofata3d.questdesign.v1';
   const SCHEMA = 'eofata3d.questdesign';
-  const VERSION = 1;
-  const REVISION = '20261201-quest2';
+  const VERSION = 2;
+  const REVISION = '20261203-quest4';
   const SNAP = 20;
   const NODE_W = 260;
   const NODE_H = 118;
+  const OBJECTIVE_TYPES = [
+    { id: 'none', name: '无检测目标', unit: '' },
+    { id: 'kill', name: '击杀敌对单位（实时）', unit: '个' },
+    { id: 'spitter', name: '击杀喷吐体（实时）', unit: '只' },
+    { id: 'loot', name: '拾取物资（实时）', unit: '件' },
+    { id: 'kills', name: '单局击杀（结算）', unit: '个' },
+    { id: 'haul', name: '单次撤离带出价值（结算）', unit: 'NB' },
+    { id: 'data', name: '获取数据（结算）', unit: 'NB' },
+    { id: 'dismantle', name: '分解物资价值（结算）', unit: 'NB' },
+    { id: 'extract', name: '成功撤离（结算）', unit: '次' }
+  ];
+  const ENEMY_FILTERS = [
+    { id: 'any', name: '任意敌对单位' },
+    { id: 'spitter', name: '喷吐体' },
+    { id: 'gunner', name: '拾荒者 / 清剿队' },
+    { id: 'undead', name: '亡灵' }
+  ];
   const COLORS = [
     { name: '琥珀', value: '#f0b04c' },
     { name: '冰蓝', value: '#6fd8ef' },
@@ -128,6 +145,12 @@ const QuestEditor = (function () {
   }
 
   function sampleDesign() {
+    /* 优先使用游戏运行时同一份内置设计稿，避免编辑器与游戏数据分叉。 */
+    if (typeof QUESTDESIGN_BUILTIN !== 'undefined') {
+      const builtin = clone(QUESTDESIGN_BUILTIN);
+      builtin.generatedAt = new Date().toISOString();
+      return normalizeDesign(builtin);
+    }
     const dicaiAi = '在 js/comms.js 的 NPCS.dicai.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。';
     const lunziAi = '在 js/comms.js 的 NPCS.lunzi.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。';
     const daoyouAi = '在 js/comms.js 的 NPCS.daoyou.tasks 中接入这条任务；作为独立起始任务，三条任务互不前置，奖励通过现有任务领取逻辑发放。';
@@ -202,6 +225,18 @@ const QuestEditor = (function () {
   }
 
   /* ---------------- 数据规范化 ---------------- */
+  function sanitizeObjective(raw) {
+    const o = (raw && typeof raw === 'object') ? raw : {};
+    const validType = OBJECTIVE_TYPES.some(function (t) { return t.id === o.type; });
+    const validEnemy = ENEMY_FILTERS.some(function (t) { return t.id === o.enemy; });
+    return {
+      type: validType ? o.type : 'none',
+      count: Math.max(0, int(o.count, 0)),
+      enemy: validEnemy ? o.enemy : 'any',
+      mode: o.mode === 'best' ? 'best' : 'add'
+    };
+  }
+
   function sanitizeNode(raw, line, index, ids) {
     if (!raw || typeof raw !== 'object') raw = {};
     let id = String(raw.id || '').trim();
@@ -221,7 +256,39 @@ const QuestEditor = (function () {
       parents: Array.isArray(raw.parents) ? raw.parents.map(String) : (raw.parent ? [String(raw.parent)] : []),
       x: isFinite(Number(raw.x)) ? Number(raw.x) : NaN,
       y: isFinite(Number(raw.y)) ? Number(raw.y) : NaN,
+      hidden: !!raw.hidden,
+      objective: sanitizeObjective(raw.objective),
       aiPrompt: String(raw.aiPrompt || '').slice(0, 3000)
+    };
+  }
+
+  function sanitizeContract(raw, index, used) {
+    if (!raw || typeof raw !== 'object') raw = {};
+    let id = String(raw.id || '').trim().replace(/[^A-Za-z0-9_-]/g, '_');
+    if (!id) id = 'contract_' + (index + 1);
+    if (used[id]) {
+      let k = 2;
+      while (used[id + '_' + k]) k++;
+      id = id + '_' + k;
+    }
+    used[id] = true;
+    return {
+      id: id,
+      title: String(raw.title || ('合约 ' + (index + 1))).slice(0, 40),
+      desc: String(raw.desc || '').slice(0, 200),
+      reward: Math.max(0, int(raw.reward, 100)),
+      single: !!raw.single,
+      objective: sanitizeObjective(raw.objective)
+    };
+  }
+
+  function normalizeContracts(raw) {
+    const c = (raw && typeof raw === 'object') ? raw : {};
+    const used = {};
+    const list = Array.isArray(c.daily) ? c.daily : [];
+    return {
+      enabled: !!c.enabled,
+      daily: list.map(function (item, i) { return sanitizeContract(item, i, used); })
     };
   }
 
@@ -239,6 +306,7 @@ const QuestEditor = (function () {
       runtime: { attachTo: 'comms' },
       generatedFrom: raw.generatedFrom || 'quest_editor',
       generatedAt: raw.generatedAt || new Date().toISOString(),
+      contracts: normalizeContracts(raw.contracts),
       questlines: []
     };
     raw.questlines.forEach(function (line, li) {
@@ -255,6 +323,7 @@ const QuestEditor = (function () {
         name: String(line.name || ('任务线 ' + (li + 1))).slice(0, 32),
         color: String(line.color || COLORS[li % COLORS.length].value),
         description: String(line.description || '').slice(0, 240),
+        hidden: !!line.hidden,
         nodes: []
       };
       const ids = {};
@@ -318,6 +387,11 @@ const QuestEditor = (function () {
     if (!design) return null;
     return design.questlines.filter(function (l) { return l.id === id; })[0] || null;
   }
+  function defaultLineId() {
+    if (!design || !design.questlines.length) return '';
+    const visible = design.questlines.filter(function (l) { return !l.hidden; })[0];
+    return visible ? visible.id : design.questlines[0].id;
+  }
   function nodeById(line, id) {
     if (!line) return null;
     return line.nodes.filter(function (n) { return n.id === id; })[0] || null;
@@ -328,6 +402,25 @@ const QuestEditor = (function () {
   }
   function parentsOf(node) {
     return node && Array.isArray(node.parents) ? node.parents : [];
+  }
+  function objectiveOf(node) {
+    return (node && node.objective) ? node.objective : { type: 'none', count: 0, enemy: 'any', mode: 'add' };
+  }
+  function objectiveMeta(type) {
+    return OBJECTIVE_TYPES.filter(function (t) { return t.id === type; })[0] || OBJECTIVE_TYPES[0];
+  }
+  function nodeHidden(line, node) {
+    return !!(line && line.hidden) || !!(node && node.hidden);
+  }
+  function hiddenNodes() {
+    const out = [];
+    if (!design) return out;
+    design.questlines.forEach(function (line) {
+      line.nodes.forEach(function (node) {
+        if (nodeHidden(line, node)) out.push({ line: line, node: node });
+      });
+    });
+    return out;
   }
   function childrenOf(line, node) {
     if (!line || !node) return [];
@@ -390,7 +483,7 @@ const QuestEditor = (function () {
   }
   function ensureSelection() {
     if (!design) return;
-    if (!lineById(lineId)) lineId = design.questlines[0] ? design.questlines[0].id : '';
+    if (!lineById(lineId)) lineId = defaultLineId();
     const line = activeLine();
     if (selection.nodeId && !nodeById(line, selection.nodeId)) selection.nodeId = null;
     selection.lineId = lineId;
@@ -410,6 +503,8 @@ const QuestEditor = (function () {
           title: node.title,
           desc: node.desc,
           reward: node.reward,
+          hidden: nodeHidden(line, node),
+          objective: objectiveOf(node),
           parentIds: parentsOf(node).slice(),
           parentTitles: parents.map(function (p) { return p.title; }),
           aiPrompt: node.aiPrompt || '',
@@ -444,7 +539,10 @@ const QuestEditor = (function () {
         questlines: design.questlines.length,
         nodes: design.questlines.reduce(function (s, l) { return s + l.nodes.length; }, 0),
         tasks: tasks.length,
-        withAiPrompt: tasks.filter(function (t) { return t.aiPrompt.trim(); }).length
+        hidden: tasks.filter(function (t) { return t.hidden; }).length,
+        withAiPrompt: tasks.filter(function (t) { return t.aiPrompt.trim(); }).length,
+        dailyContracts: design.contracts ? design.contracts.daily.length : 0,
+        contractsEnabled: !!(design.contracts && design.contracts.enabled)
       }
     };
     return out;
@@ -498,6 +596,12 @@ const QuestEditor = (function () {
         if (!n.title.trim()) issues.push({ level: 'warn', lineId: line.id, nodeId: n.id, text: '节点标题为空' });
         if (n.reward < 0) issues.push({ level: 'error', lineId: line.id, nodeId: n.id, text: '奖励不能为负数' });
         if (!n.aiPrompt.trim()) issues.push({ level: 'warn', lineId: line.id, nodeId: n.id, text: '缺少 AI 描述' });
+        if (!nodeHidden(line, n) && n.objective && n.objective.type !== 'none' && n.objective.count <= 0) {
+          issues.push({ level: 'error', lineId: line.id, nodeId: n.id, text: '任务目标数量必须大于 0' });
+        }
+        if (!nodeHidden(line, n) && (!n.objective || n.objective.type === 'none')) {
+          issues.push({ level: 'warn', lineId: line.id, nodeId: n.id, text: '投放中的任务没有可检测目标' });
+        }
         if (!parentsOf(n).length) starts++;
       });
       if (!starts) issues.push({ level: 'error', lineId: line.id, nodeId: null, text: '没有起始节点（无前置节点）' });
@@ -688,12 +792,16 @@ const QuestEditor = (function () {
   function renderLines() {
     if (!el.lines) return;
     el.lines.innerHTML = '';
-    design.questlines.forEach(function (line) {
+    const ordered = design.questlines.slice().sort(function (a, b) {
+      return (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0);
+    });
+    ordered.forEach(function (line) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'tt-tree-tab' + (line.id === lineId ? ' on' : '');
+      b.className = 'tt-tree-tab' + (line.id === lineId ? ' on' : '') + (line.hidden ? ' hidden-line' : '');
       b.style.setProperty('--tc', line.color);
-      b.innerHTML = esc(line.name) + '<span class="tt-tab-count">' + line.nodes.length + '</span>';
+      b.innerHTML = esc(line.name) + (line.hidden ? '<em class="qe-hidden-tag">占位</em>' : '') +
+        '<span class="tt-tab-count">' + line.nodes.length + '</span>';
       b.addEventListener('click', function () { switchLine(line.id); });
       el.lines.appendChild(b);
     });
@@ -774,16 +882,22 @@ const QuestEditor = (function () {
     const ai = (node.aiPrompt || '').trim();
     const parents = parentsOf(node).length;
     const sel = node.id === selection.nodeId ? ' sel' : '';
-    return '<div class="tt-node quest-node' + sel + '" data-node-id="' + esc(node.id) + '"' +
+    const hidden = nodeHidden(line, node);
+    const obj = objectiveOf(node);
+    const objMeta = objectiveMeta(obj.type);
+    return '<div class="tt-node quest-node' + sel + (hidden ? ' hidden-node' : '') + '" data-node-id="' + esc(node.id) + '"' +
       ' style="left:' + node.x + 'px;top:' + node.y + 'px;--nc:' + esc(line.color) + '"' +
       ' title="' + esc(node.title + ' · ' + node.id) + '">' +
-      '<span class="tt-status-badge">任务</span>' +
+      '<span class="tt-status-badge">' + (hidden ? '占位 · 不投放' : '任务') + '</span>' +
       '<span class="tt-kicker">QUEST NODE</span>' +
       '<span class="tt-name">' + esc(node.title) + '</span>' +
       '<span class="tt-desc">' + esc(node.desc || '（还没有描述）') + '</span>' +
       '<span class="tt-foot">' +
         '<span>+' + esc(node.reward) + ' NB</span>' +
         '<span>前置 ' + parents + '</span>' +
+        '<span class="qe-obj-tag' + (obj.type === 'none' ? ' empty' : '') + '">' +
+          esc(obj.type === 'none' ? '目标 —' : (objMeta.name.replace(/（.*?）/g, '') + ' ' + obj.count)) +
+        '</span>' +
         '<span class="qe-ai-tag' + (ai ? '' : ' empty') + '">' + (ai ? 'AI ✓' : 'AI —') + '</span>' +
       '</span>' +
       '<span class="tt-anchor-dot"></span>' +
@@ -820,6 +934,15 @@ const QuestEditor = (function () {
     const line = activeLine();
     if (!line || !el.links) return;
     el.links.innerHTML = linkMarkup(line);
+  }
+
+  function findNodeDom(id) {
+    if (!el.nodes) return null;
+    const list = el.nodes.querySelectorAll('.tt-node');
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].getAttribute('data-node-id') === id) return list[i];
+    }
+    return null;
   }
 
   /* ---------------- 渲染：属性 ---------------- */
@@ -868,6 +991,10 @@ const QuestEditor = (function () {
       html += field('名称', '<input id="' + prefix('lineName') + '" type="text" maxlength="32" value="' + esc(line.name) + '">');
       html += field('颜色', colorSelect(prefix('lineColor'), line.color));
       html += field('说明', '<textarea id="' + prefix('lineDesc') + '">' + esc(line.description) + '</textarea>');
+      html += field('投放状态', '<select id="' + prefix('lineHidden') + '">' +
+        '<option value="0"' + (line.hidden ? '' : ' selected') + '>游戏内显示</option>' +
+        '<option value="1"' + (line.hidden ? ' selected' : '') + '>占位 · 不投放</option>' +
+      '</select>');
       html += '<div class="ed-meta"><span>节点</span><b>' + line.nodes.length + '</b></div>';
       html += '<div class="ed-meta"><span>AI 描述</span><b>' + aiCount + ' / ' + line.nodes.length + '</b></div>';
       html += '<div class="ed-meta"><span>任务线 ID</span><b>' + esc(line.id) + '</b></div>';
@@ -880,6 +1007,10 @@ const QuestEditor = (function () {
       bindText(prefix('lineName'), function (v) { line.name = String(v).slice(0, 32); renderLines(); updateStatus(); }, {});
       bindSelect(prefix('lineColor'), function (v) { line.color = v; renderCanvas(); renderLines(); });
       bindText(prefix('lineDesc'), function (v) { line.description = String(v).slice(0, 240); }, {});
+      bindSelect(prefix('lineHidden'), function (v) {
+        line.hidden = v === '1';
+        renderCanvas(); renderLines(); renderHiddenList(); updateStatus();
+      });
       const addStart = $(prefix('addStart'));
       if (addStart) addStart.addEventListener('click', function () { addNode([]); });
       const delLine = $(prefix('delLine'));
@@ -894,6 +1025,36 @@ const QuestEditor = (function () {
     html += field('描述', '<textarea id="' + prefix('nodeDesc') + '" maxlength="500">' + esc(node.desc) + '</textarea>');
     html += field('奖励 NB', '<input id="' + prefix('nodeReward') + '" type="number" min="0" step="10" value="' + node.reward + '">');
     html += field('前置任务', parentRows(line, node));
+
+    const obj = objectiveOf(node);
+    const objMeta = objectiveMeta(obj.type);
+    html += field('投放状态', '<select id="' + prefix('nodeHidden') + '">' +
+      '<option value="0"' + (node.hidden ? '' : ' selected') + '>游戏内显示</option>' +
+      '<option value="1"' + (node.hidden ? ' selected' : '') + '>占位 · 不投放</option>' +
+    '</select>');
+
+    html += '<div class="tt-section-title">任务目标</div>';
+    html += '<div class="qe-ai-note">正式任务系统会按这里的目标实时检测。占位任务不参与游戏内检测。</div>';
+    html += field('检测类型', '<select id="' + prefix('objType') + '">' +
+      OBJECTIVE_TYPES.map(function (t) {
+        return '<option value="' + t.id + '"' + (t.id === obj.type ? ' selected' : '') + '>' + esc(t.name) + '</option>';
+      }).join('') +
+    '</select>');
+    if (obj.type !== 'none') {
+      html += field('目标数量', '<input id="' + prefix('objCount') + '" type="number" min="0" step="1" value="' + obj.count + '">' +
+        (objMeta.unit ? ' <em class="qe-unit">' + esc(objMeta.unit) + '</em>' : ''));
+      if (obj.type === 'kill') {
+        html += field('敌人筛选', '<select id="' + prefix('objEnemy') + '">' +
+          ENEMY_FILTERS.map(function (t) {
+            return '<option value="' + t.id + '"' + (t.id === obj.enemy ? ' selected' : '') + '>' + esc(t.name) + '</option>';
+          }).join('') +
+        '</select>');
+      }
+      html += field('计数方式', '<select id="' + prefix('objMode') + '">' +
+        '<option value="add"' + (obj.mode === 'add' ? ' selected' : '') + '>累计</option>' +
+        '<option value="best"' + (obj.mode === 'best' ? ' selected' : '') + '>单局最好成绩</option>' +
+      '</select>');
+    }
 
     html += '<div class="tt-section-title">AI 描述</div>';
     html += '<div class="qe-ai-note">这里写给 AI / 开发看的实现说明，不会显示在游戏内任务描述中。建议写清目标、限制、接入文件与验收条件。</div>';
@@ -915,6 +1076,48 @@ const QuestEditor = (function () {
     bindText(prefix('nodeTitle'), function (v) { node.title = String(v).slice(0, 80); renderCanvas(); renderAiTasks(); updateStatus(); }, {});
     bindText(prefix('nodeDesc'), function (v) { node.desc = String(v).slice(0, 500); renderCanvas(); }, {});
     bindText(prefix('nodeReward'), function (v) { node.reward = Math.max(0, int(v, 0)); renderCanvas(); }, {});
+    bindSelect(prefix('nodeHidden'), function (v) {
+      node.hidden = v === '1';
+      renderCanvas(); renderHiddenList(); updateStatus();
+    });
+    bindSelect(prefix('objType'), function (v) {
+      node.objective = sanitizeObjective({
+        type: v,
+        count: node.objective && node.objective.count ? node.objective.count : (v === 'none' ? 0 : 1),
+        enemy: node.objective ? node.objective.enemy : 'any',
+        mode: node.objective ? node.objective.mode : 'add'
+      });
+      renderInspector(); renderCanvas(); updateStatus();
+    });
+    const objCountInput = $(prefix('objCount'));
+    if (objCountInput) {
+      let rememberedCount = false;
+      objCountInput.addEventListener('focus', function () {
+        if (!rememberedCount) { remember(); rememberedCount = true; }
+      });
+      objCountInput.addEventListener('input', function () {
+        node.objective = sanitizeObjective({
+          type: node.objective.type,
+          count: int(objCountInput.value, 0),
+          enemy: node.objective.enemy,
+          mode: node.objective.mode
+        });
+        markDirty();
+      });
+      objCountInput.addEventListener('blur', function () { rememberedCount = false; saveNow(); renderCanvas(); });
+    }
+    const objEnemy = $(prefix('objEnemy'));
+    if (objEnemy) objEnemy.addEventListener('change', function () {
+      remember();
+      node.objective.enemy = objEnemy.value;
+      markDirty(); renderCanvas();
+    });
+    const objMode = $(prefix('objMode'));
+    if (objMode) objMode.addEventListener('change', function () {
+      remember();
+      node.objective.mode = objMode.value === 'best' ? 'best' : 'add';
+      markDirty(); renderCanvas();
+    });
     bindParentRows(line, node);
     bindText(prefix('aiPrompt'), function (v) { node.aiPrompt = String(v).slice(0, 3000); renderCanvas(); renderAiTasks(); updateStatus(); }, {});
     const copyBtn = $(prefix('copyNodeAi'));
@@ -1025,6 +1228,136 @@ const QuestEditor = (function () {
     });
   }
 
+  /* ---------------- 渲染：占位任务 / 每日合约 ---------------- */
+  function renderHiddenList() {
+    if (!el.hiddenList) return;
+    const list = hiddenNodes();
+    if (el.hiddenCount) el.hiddenCount.textContent = String(list.length);
+    if (el.hiddenHint) el.hiddenHint.textContent = list.length ? (list.length + ' 个') : '0 个';
+    el.hiddenList.innerHTML = '';
+    if (!list.length) {
+      el.hiddenList.innerHTML = '<div class="qe-hidden-empty">没有占位任务。</div>';
+      return;
+    }
+    list.forEach(function (item) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'qe-hidden-card';
+      card.innerHTML =
+        '<div class="qe-hidden-top"><b>' + esc(item.node.title) + '</b><em>' +
+          esc(item.line.name) + (item.line.hidden ? ' · 整条线' : '') + '</em></div>' +
+        '<div class="qe-hidden-meta">' + esc(item.node.id) + ' · +' + esc(item.node.reward) + ' NB</div>' +
+        '<div class="qe-hidden-desc">' + esc(item.node.desc || '（没有描述）') + '</div>';
+      card.addEventListener('click', function () {
+        if (lineId !== item.line.id) switchLine(item.line.id);
+        selectNode(item.line.id, item.node.id);
+      });
+      el.hiddenList.appendChild(card);
+    });
+  }
+
+  function renderContracts() {
+    if (!el.contractList) return;
+    if (!design.contracts) design.contracts = { enabled: false, daily: [] };
+    if (el.contractEnabled) el.contractEnabled.checked = !!design.contracts.enabled;
+    if (el.contractCount) el.contractCount.textContent = String(design.contracts.daily.length);
+    if (el.contractHint) el.contractHint.textContent = '每日抽 3 · ' + design.contracts.daily.length + ' 条候选';
+    el.contractList.innerHTML = '';
+    if (!design.contracts.daily.length) {
+      el.contractList.innerHTML = '<div class="qe-hidden-empty">还没有每日合约。</div>';
+      return;
+    }
+    design.contracts.daily.forEach(function (c, index) {
+      const obj = objectiveOf(c);
+      const card = document.createElement('div');
+      card.className = 'qe-contract-card';
+      card.innerHTML =
+        '<div class="qe-contract-top">' +
+          '<b>#' + (index + 1) + '</b><em>' + esc(c.id) + '</em>' +
+          '<button type="button" class="tt-parent-del" data-contract-del="' + index + '" title="删除合约">×</button>' +
+        '</div>' +
+        '<label>标题<input type="text" maxlength="40" data-cfield="title" value="' + esc(c.title) + '"></label>' +
+        '<label>说明<textarea maxlength="200" data-cfield="desc">' + esc(c.desc) + '</textarea></label>' +
+        '<div class="qe-contract-row">' +
+          '<label>奖励 NB<input type="number" min="0" step="10" data-cfield="reward" value="' + esc(c.reward) + '"></label>' +
+          '<label>数量<input type="number" min="0" step="1" data-cnum="1" value="' + esc(obj.count) + '"></label>' +
+        '</div>' +
+        '<label>检测类型<select data-ctype>' +
+          OBJECTIVE_TYPES.map(function (t) {
+            return '<option value="' + t.id + '"' + (t.id === obj.type ? ' selected' : '') + '>' + esc(t.name) + '</option>';
+          }).join('') +
+        '</select></label>' +
+        '<label>计数方式<select data-cmode>' +
+          '<option value="add"' + (obj.mode === 'add' ? ' selected' : '') + '>累计</option>' +
+          '<option value="best"' + (obj.mode === 'best' ? ' selected' : '') + '>单局最好成绩</option>' +
+        '</select></label>';
+
+      const inputs = card.querySelectorAll('[data-cfield]');
+      for (let i = 0; i < inputs.length; i++) {
+        (function (input) {
+          input.addEventListener('input', function () {
+            const field = input.getAttribute('data-cfield');
+            if (field === 'reward') c.reward = Math.max(0, int(input.value, 0));
+            else if (field === 'title') c.title = String(input.value).slice(0, 40);
+            else if (field === 'desc') c.desc = String(input.value).slice(0, 200);
+            markDirty();
+          });
+        })(inputs[i]);
+      }
+      const num = card.querySelector('[data-cnum]');
+      if (num) num.addEventListener('input', function () {
+        c.objective = sanitizeObjective({
+          type: c.objective.type, count: int(num.value, 0),
+          enemy: c.objective.enemy, mode: c.objective.mode
+        });
+        markDirty();
+      });
+      const typeSel = card.querySelector('[data-ctype]');
+      if (typeSel) typeSel.addEventListener('change', function () {
+        remember();
+        c.objective = sanitizeObjective({
+          type: typeSel.value,
+          count: c.objective.count || 1,
+          enemy: c.objective.enemy,
+          mode: c.objective.mode
+        });
+        markDirty();
+        renderContracts();
+      });
+      const modeSel = card.querySelector('[data-cmode]');
+      if (modeSel) modeSel.addEventListener('change', function () {
+        remember();
+        c.objective.mode = modeSel.value === 'best' ? 'best' : 'add';
+        c.single = c.objective.mode === 'best';
+        markDirty();
+      });
+      const del = card.querySelector('[data-contract-del]');
+      if (del) del.addEventListener('click', function () {
+        remember();
+        design.contracts.daily.splice(index, 1);
+        markDirty();
+        renderAll();
+      });
+      el.contractList.appendChild(card);
+    });
+  }
+
+  function addContract() {
+    if (!design.contracts) design.contracts = { enabled: false, daily: [] };
+    remember();
+    design.contracts.daily.push(sanitizeContract({
+      title: '新每日合约',
+      desc: '描述完成条件。',
+      reward: 100,
+      single: false,
+      objective: { type: 'kills', count: 5, enemy: 'any', mode: 'best' }
+    }, design.contracts.daily.length, {}));
+    markDirty();
+    renderAll();
+    sideTab = 'contracts';
+    renderSideTabs();
+  }
+
   function renderIssues() {
     if (!el.issues) return;
     el.issues.innerHTML = '';
@@ -1080,6 +1413,8 @@ const QuestEditor = (function () {
     renderIssues();
     renderTools();
     renderSideTabs();
+    renderHiddenList();
+    renderContracts();
     updateHint();
     updateStatus();
   }
@@ -1135,7 +1470,7 @@ const QuestEditor = (function () {
     if (!confirm('删除任务线「' + line.name + '」及其所有节点？')) return;
     remember();
     design.questlines = design.questlines.filter(function (l) { return l.id !== line.id; });
-    lineId = design.questlines[0].id;
+    lineId = defaultLineId();
     selection = { lineId: lineId, nodeId: null };
     markDirty();
     renderAll();
@@ -1223,8 +1558,10 @@ const QuestEditor = (function () {
     selectNode(lineId, node.id);
     if (tool === 'pan' || spaceDown) { startPan(e); return; }
     if (tool === 'add') return;
+    /* selectNode 会重建画布，必须重新取当前 DOM，否则拖动的是已脱离文档的旧节点。 */
+    const liveDom = findNodeDom(node.id) || dom;
     drag = {
-      type: 'node', node: node, dom: dom, id: e.pointerId,
+      type: 'node', node: node, dom: liveDom, id: e.pointerId,
       sx: e.clientX, sy: e.clientY, ox: node.x, oy: node.y
     };
     el.canvas.classList.add('moving-node');
@@ -1378,7 +1715,7 @@ const QuestEditor = (function () {
     reader.onload = function () {
       try {
         design = normalizeDesign(JSON.parse(String(reader.result || '')));
-        lineId = design.questlines[0].id;
+        lineId = defaultLineId();
         selection = { lineId: lineId, nodeId: null };
         undoStack = [];
         redoStack = [];
@@ -1403,6 +1740,7 @@ const QuestEditor = (function () {
     el.import = $('qeImport');
     el.export = $('qeExport');
     el.copyAi = $('qeCopyAi');
+    el.daily = $('qeDaily');
     el.reset = $('qeReset');
     el.sideToggle = $('qeSideToggle');
     el.tools = $('qeTools');
@@ -1428,6 +1766,14 @@ const QuestEditor = (function () {
     el.aiTasks = $('qeAiTasks');
     el.copyAiPane = $('qeCopyAiPane');
     el.taskList = $('qeTaskList');
+    el.contractCount = $('qeContractCount');
+    el.contractHint = $('qeContractHint');
+    el.contractEnabled = $('qeContractEnabled');
+    el.contractList = $('qeContractList');
+    el.contractAdd = $('qeContractAdd');
+    el.hiddenCount = $('qeHiddenCount');
+    el.hiddenHint = $('qeHiddenHint');
+    el.hiddenList = $('qeHiddenList');
     el.validState = $('qeValidState');
     el.issues = $('qeIssues');
     el.statusLine = $('qeStatusLine');
@@ -1462,7 +1808,7 @@ const QuestEditor = (function () {
     } else {
       design = sampleDesign();
     }
-    lineId = design.questlines[0].id;
+    lineId = defaultLineId();
     selection = { lineId: lineId, nodeId: null };
     undoStack = [];
     redoStack = [];
@@ -1476,11 +1822,27 @@ const QuestEditor = (function () {
     el.import.addEventListener('click', function () { el.file.click(); });
     el.export.addEventListener('click', downloadJson);
     el.copyAi.addEventListener('click', copyAllAi);
+    if (el.daily) {
+      el.daily.addEventListener('click', function () {
+        sideTab = 'contracts';
+        el.app.classList.add('side-open');
+        renderSideTabs();
+        renderContracts();
+      });
+    }
     el.copyAiPane.addEventListener('click', copyAllAi);
+    if (el.contractEnabled) {
+      el.contractEnabled.addEventListener('change', function () {
+        if (!design.contracts) design.contracts = { enabled: false, daily: [] };
+        design.contracts.enabled = !!el.contractEnabled.checked;
+        markDirty();
+      });
+    }
+    if (el.contractAdd) el.contractAdd.addEventListener('click', addContract);
     el.reset.addEventListener('click', function () {
       if (!confirm('恢复为示例任务线？当前设计会被覆盖。')) return;
       design = sampleDesign();
-      lineId = design.questlines[0].id;
+      lineId = defaultLineId();
       selection = { lineId: lineId, nodeId: null };
       undoStack = [];
       redoStack = [];
@@ -1502,7 +1864,8 @@ const QuestEditor = (function () {
     });
     for (let i = 0; i < el.sideTabs.length; i++) {
       el.sideTabs[i].addEventListener('click', function () {
-        sideTab = el.sideTabs[i].getAttribute('data-side-tab') === 'ai' ? 'ai' : 'inspect';
+        const value = el.sideTabs[i].getAttribute('data-side-tab');
+        sideTab = (value === 'ai' || value === 'contracts' || value === 'hidden') ? value : 'inspect';
         renderSideTabs();
       });
     }

@@ -26,6 +26,7 @@ const HUD = (function () {
       data: $('dataNum'),
       camInfo: $('camInfo'),
       objective: $('objective'), objText: $('objText'),
+      taskTrack: $('taskTrack'), taskText: $('taskText'),
       slots: $('slots'),
       gadgets: $('gadgets'),
       prompt: $('prompt'),
@@ -460,6 +461,7 @@ const HUD = (function () {
     el.reload.classList.add('hidden');
     prompt(null);
     objective('撤离点', false);
+    task('');
     el.hpNum.textContent = Math.ceil(p.maxHp);
     el.shdNum.textContent = Math.ceil(p.maxShield);
     if (el.shdLabel) el.shdLabel.textContent = p.shieldId === 'exoskeleton' ? 'EXO' : 'VGD';
@@ -514,6 +516,18 @@ const HUD = (function () {
     if (!el.objective) return;
     el.objective.classList.toggle('on', !!near);
     el.objText.textContent = text;
+  }
+
+  /* 局内任务追踪：显示已接取任务与进度；空字符串隐藏 */
+  function task(text) {
+    if (!el.taskTrack) return;
+    if (!text) {
+      el.taskTrack.classList.add('hidden');
+      if (el.taskText) el.taskText.textContent = '';
+      return;
+    }
+    el.taskTrack.classList.remove('hidden');
+    if (el.taskText) el.taskText.textContent = text;
   }
 
   function setCombatMode(on) {
@@ -654,6 +668,7 @@ const HUD = (function () {
     setCursorVisible: setCursorVisible,
     aimAt: aimAt,
     objective: objective,
+    task: task,
     buildSlots: buildSlots, updateSlots: updateSlots,
     buildGadgets: buildGadgets, updateGadgets: updateGadgets,
     extract: extract, respawn: respawn, damage: damage, toast: toast, hit: hit,
