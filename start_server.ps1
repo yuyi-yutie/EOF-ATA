@@ -33,16 +33,22 @@ try {
 if ($PortInUse) {
   Write-Host ''
   Write-Host "[提示] 端口 $Port 已经有服务在运行，直接使用现有服务。" -ForegroundColor Yellow
+  Write-Host '       如果编辑器「导出」仍下载到浏览器，说明旧服务没有保存接口；请关闭旧控制台后重新启动。' -ForegroundColor DarkYellow
 } else {
   $Py = Get-Command python -ErrorAction SilentlyContinue
-  $PyArgs = @('-m', 'http.server', "$Port", '--bind', '127.0.0.1')
   if (-not $Py) {
     $Py = Get-Command py -ErrorAction SilentlyContinue
-    $PyArgs = @('-3', '-m', 'http.server', "$Port", '--bind', '127.0.0.1')
   }
   if (-not $Py) {
-    Show-ErrorAndExit '未找到 Python，无法启动静态服务器。请先安装 Python。'
+    Show-ErrorAndExit '未找到 Python，无法启动本地开发服务器。请先安装 Python。'
   }
+  $ServerScript = Join-Path $Web 'tools\dev_server.py'
+  if (-not (Test-Path $ServerScript)) {
+    Show-ErrorAndExit "找不到 $ServerScript。"
+  }
+  $PyArgs = @()
+  if ($Py.Name -match '^py(\.exe)?$') { $PyArgs += '-3' }
+  $PyArgs += @($ServerScript, "$Port")
 
   Write-Host ''
   Write-Host '[启动] 正在启动本地静态服务器...' -ForegroundColor Cyan
@@ -95,6 +101,7 @@ while ($true) {
   Write-Host ''
   Write-Host '  提示：请通过上面的 http:// 地址打开，不要用 file://，' -ForegroundColor DarkYellow
   Write-Host '        否则浏览器会拦截 Blender 模型资产。' -ForegroundColor DarkYellow
+  Write-Host '        编辑器「导出」会直接写入 maps / r2d_quest / r2d_techtree / r2d_dialogue。' -ForegroundColor DarkYellow
   Write-Host ''
   $Choice = (Read-Host '请选择要打开的页面').Trim().ToUpperInvariant()
 

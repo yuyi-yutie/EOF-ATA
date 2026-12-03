@@ -1225,21 +1225,34 @@ const DialogueEditor = (function () {
 
   function downloadJson() {
     const data = buildExport();
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
+    const text = JSON.stringify(data, null, 2);
     const d = new Date();
     const stamp = d.getFullYear() +
       String(d.getMonth() + 1).padStart(2, '0') +
       String(d.getDate()).padStart(2, '0') + '-' +
       String(d.getHours()).padStart(2, '0') +
       String(d.getMinutes()).padStart(2, '0');
+    const filename = 'dialoguedesign-' + stamp + '.json';
+    if (typeof EditorSave === 'undefined') {
+      legacyDownload(filename, text);
+      toast('已导出对话 JSON', 'good');
+      return;
+    }
+    EditorSave.save({ dir: 'r2d_dialogue', filename: filename, text: text }).then(function (res) {
+      if (res.ok) toast('已保存到 ' + res.path, 'good');
+      else toast('已下载 ' + filename + '（未连接本地保存服务，重启 start_server 可直写仓库）', 'warn');
+    });
+  }
+
+  function legacyDownload(filename, text) {
+    const blob = new Blob([text], { type: 'application/json' });
+    const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'dialoguedesign-' + stamp + '.json';
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-    toast('已导出对话 JSON', 'good');
   }
 
   function importFile(file) {

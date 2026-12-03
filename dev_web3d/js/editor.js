@@ -2952,17 +2952,30 @@ const Editor = (function () {
   function exportMap() {
     saveNow(true);
     const text = MAPSTORE.exportText(map);
+    const filename = (map.name || 'map').replace(/[\\/:*?"<>|]+/g, '_') + '.json';
+    if (typeof EditorSave === 'undefined') {
+      downloadText(filename, text);
+      toast('已导出地图 JSON', 'good');
+      return;
+    }
+    EditorSave.save({ dir: 'maps', filename: filename, text: text }).then(function (res) {
+      if (res.ok) toast('已保存到 ' + res.path, 'good');
+      else toast('已下载 ' + filename + '（未连接本地保存服务，重启 start_server 可直写仓库）', 'warn');
+    });
+  }
+
+  /* EditorSave 不存在时的兜底（例如旧页面缓存） */
+  function downloadText(filename, text) {
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = (map.name || 'map').replace(/[\\/:*?"<>|]+/g, '_') + '.json';
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     setTimeout(function () {
       URL.revokeObjectURL(a.href);
       if (a.parentNode) a.parentNode.removeChild(a);
     }, 400);
-    toast('已导出地图 JSON', 'good');
   }
 
   function importMap(file) {

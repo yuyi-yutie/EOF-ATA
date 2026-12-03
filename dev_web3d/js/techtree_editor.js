@@ -2422,18 +2422,30 @@ const TechEditor = (function () {
   function downloadJson() {
     const data = buildExport();
     const text = JSON.stringify(data, null, 2);
+    const date = new Date();
+    const pad = function (n) { return String(n).padStart(2, '0'); };
+    const filename = 'techdesign-' + date.getFullYear() + pad(date.getMonth() + 1) + pad(date.getDate()) +
+      '-' + pad(date.getHours()) + pad(date.getMinutes()) + '.json';
+    if (typeof EditorSave === 'undefined') {
+      legacyDownload(filename, text);
+      toast('已导出 JSON（含未实现任务）', 'good');
+      return;
+    }
+    EditorSave.save({ dir: 'r2d_techtree', filename: filename, text: text }).then(function (res) {
+      if (res.ok) toast('已保存到 ' + res.path, 'good');
+      else toast('已下载 ' + filename + '（未连接本地保存服务，重启 start_server 可直写仓库）', 'warn');
+    });
+  }
+
+  function legacyDownload(filename, text) {
     const blob = new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    const date = new Date();
-    const pad = function (n) { return String(n).padStart(2, '0'); };
-    a.download = 'techdesign-' + date.getFullYear() + pad(date.getMonth() + 1) + pad(date.getDate()) +
-      '-' + pad(date.getHours()) + pad(date.getMinutes()) + '.json';
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-    toast('已导出 JSON（含未实现任务）', 'good');
   }
 
   function importFile(file) {
