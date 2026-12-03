@@ -11,7 +11,7 @@
 <link rel="icon" href="data:," />
 <link rel="stylesheet" href="css/editor.css?v=20261130a2" />
 <link rel="stylesheet" href="css/techtree_editor.css?v=20261201a18" />
-<link rel="stylesheet" href="css/quest_editor.css?v=20261203a1" />
+<link rel="stylesheet" href="css/quest_editor.css?v=20261203a5" />
 </head>
 <body>
 <div id="edApp" class="tt-app quest-editor">
@@ -57,7 +57,7 @@
     <div class="tt-side-tabs">
       <button type="button" class="tt-side-tab on" data-side-tab="inspect">属性</button>
       <button type="button" class="tt-side-tab" data-side-tab="contracts">每日委托 <em id="qeContractCount">0</em></button>
-      <button type="button" class="tt-side-tab" data-side-tab="hidden">占位 <em id="qeHiddenCount">0</em></button>
+      <button type="button" class="tt-side-tab" data-side-tab="hidden">未投放 <em id="qeHiddenCount">0</em></button>
       <button type="button" class="tt-side-tab" data-side-tab="ai">AI 任务 <em id="qeAiCount">0</em></button>
     </div>
     <section class="tt-side-pane on" data-side-pane="inspect">
@@ -77,8 +77,8 @@
     </section>
     <section class="tt-side-pane" data-side-pane="hidden">
       <div class="ed-panel grow">
-        <div class="ed-panel-head">占位任务 <em id="qeHiddenHint">不投放</em></div>
-        <div class="qe-hidden-note">这些任务仍保留在设计稿里，可以继续编辑；它们不会出现在游戏任务板或联络台中。</div>
+        <div class="ed-panel-head">占位 / 待实现任务 <em id="qeHiddenHint">不投放</em></div>
+        <div class="qe-hidden-note">这里列出所有不会进入游戏的任务：「占位」和「待实现」都只保留在设计稿里，可以继续编辑。</div>
         <div class="qe-hidden-list" id="qeHiddenList"></div>
       </div>
     </section>
@@ -100,7 +100,7 @@
     <span id="qeStatusCursor">x 0 · y 0</span>
     <span id="qeStatusCount"></span>
     <span id="qeStatusAi"></span>
-    <span class="ed-status-right" id="qeBuild">v20261203a3</span>
+    <span class="ed-status-right" id="qeBuild">v20261203a5</span>
     <span class="ed-status-right" id="qeStatusSaved">未保存</span>
   </footer>
 </div>
@@ -108,7 +108,7 @@
 <input type="file" id="qeFile" accept=".json,application/json" hidden />
 <div id="qeToast" class="ed-toast"></div>
 
-<script src="js/questdesign_builtin.js?v=20261203a3"></script>
-<script src="js/quest_editor.js?v=20261203a3"></script>
+<script src="js/questdesign_builtin.js?v=20261203a5"></script>
+<script src="js/quest_editor.js?v=20261203a5"></script>
 </body>
 </html>

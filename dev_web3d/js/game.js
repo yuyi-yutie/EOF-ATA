@@ -944,6 +944,7 @@ const G = (function () {
     }
     player.slot = slot;
     player.weapon = wi;
+    if (typeof Quests !== 'undefined' && Quests.onMagazineChanged) Quests.onMagazineChanged();
     recalcWeaponMods();
     HUD.buildSlots(player);
     HUD.mag(player.weapon);
@@ -971,6 +972,7 @@ const G = (function () {
     if (player.weapon >= 0) HUD.mag(player.weapon);
     HUD.updateSlots(player);
     if (TOUCH_MODE && player.weapon >= 0) TOUCH.setAuto(!!WEAPONS[player.weapon].auto);
+    if (typeof Quests !== 'undefined' && Quests.onMagazineChanged) Quests.onMagazineChanged();
     return true;
   }
 
@@ -1059,6 +1061,7 @@ const G = (function () {
     }
     if (player.slot < 0) player.slot = 0;
     player.weapon = player.carried.length ? player.carried[player.slot].weaponId : -1;
+    if (typeof Quests !== 'undefined' && Quests.onMagazineChanged) Quests.onMagazineChanged();
     player.reload = 0;
     HUD.buildSlots(player);
     if (player.weapon >= 0) HUD.mag(player.weapon);
@@ -1074,6 +1077,7 @@ const G = (function () {
     if (s < 0 || s >= player.carried.length || s === player.slot) return;
     player.slot = s;
     player.weapon = player.carried[s].weaponId;
+    if (typeof Quests !== 'undefined' && Quests.onMagazineChanged) Quests.onMagazineChanged();
     player.cool = Math.max(player.cool, 0.25);
     player.reload = 0;
     HUD.mag(player.weapon);
@@ -1101,6 +1105,7 @@ const G = (function () {
     const m = modsOf(player.slot);
     player.reloadDur = w.reload * player.reloadMul * Math.max(0.4, 1 - m.reload);
     player.reload = player.reloadDur;
+    if (typeof Quests !== 'undefined' && Quests.onMagazineChanged) Quests.onMagazineChanged();
   }
 
   function finishReload() {
@@ -1299,6 +1304,51 @@ const G = (function () {
       pitch: pitch, scale: 0.92, reloading: reloading,
       magY: magY, magScale: magScale
     };
+  }
+
+  function hasLaserPointer(item) {
+    if (!item || !Array.isArray(item.chips)) return false;
+    for (let i = 0; i < item.chips.length; i++) {
+      if (item.chips[i] && item.chips[i].chipId === 'laser_pointer') return true;
+    }
+    return false;
+  }
+
+  /* 激光指示芯片：从当前枪口沿实际枪口方向投射一条红色激光，
+     遇到墙体 / 房屋 / 掩体箱后停止。只在装备的武器装有该芯片时绘制。 */
+  function drawLaserSight(geo, sway) {
+    if (player.dead || player.weapon < 0) return;
+    const item = player.carried[player.slot];
+    if (!hasLaserPointer(item)) return;
+    const pose = playerGunPose(sway);
+    if (!pose) return;
+    const m = safeMuzzle(playerMuzzle(pose));
+    const yaw = normAngle(pose.yaw + (pose.yawOffset || 0));
+    const dx = Math.sin(yaw), dz = Math.cos(yaw);
+    const maxD = 70;
+    let dist = maxD;
+    const wh = World.rayWallHit(m.x, m.z, dx, dz, maxD);
+    if (wh && wh.axis) dist = Math.min(dist, wh.d);
+    const bh = World.rayBarrierHit(m.x, m.z, dx, dz, maxD);
+    if (bh) dist = Math.min(dist, bh.d);
+    if (dist < 0.05) return;
+    const ex = m.x + dx * dist, ez = m.z + dz * dist;
+    const pulse = 0.92 + 0.08 * Math.sin(time * 7.5);
+    geo.box({
+      x: (m.x + ex) * 0.5, y: m.y, z: (m.z + ez) * 0.5,
+      sx: 0.026 * pulse, sy: 0.026 * pulse, sz: dist, yaw: yaw,
+      color: [1.0, 0.045, 0.035], outline: 0, emis: true
+    });
+    geo.box({
+      x: (m.x + ex) * 0.5, y: m.y, z: (m.z + ez) * 0.5,
+      sx: 0.010, sy: 0.010, sz: dist, yaw: yaw,
+      color: [1.0, 0.50, 0.38], outline: 0, emis: true
+    });
+    geo.box({
+      x: ex, y: m.y, z: ez,
+      sx: 0.09, sy: 0.09, sz: 0.09, yaw: yaw,
+      color: [1.0, 0.08, 0.05], outline: 0, emis: true
+    });
   }
 
   function drawPlayerGun(geo, sway) {
@@ -2031,7 +2081,7 @@ const G = (function () {
         damagePlayer(dmg);
       } else if (isPlayer) {
         damageEnemy(best, dmg, Math.atan2(best.x - src.x, best.z - src.z), b.c,
-          false, true, undefined, undefined, undefined, b.wi);
+          false, true, undefined, undefined, undefined, b.wi, true);
       } else {
         damageEnemy(best, dmg, Math.atan2(best.x - src.x, best.z - src.z), b.c,
           true, false, src.x, src.z, srcRef);
@@ -2082,7 +2132,7 @@ const G = (function () {
     }
   }
 
-  function damageEnemy(e, dmg, ang, col, silent, credit, fromX, fromZ, killer, srcWi) {
+  function damageEnemy(e, dmg, ang, col, silent, credit, fromX, fromZ, killer, srcWi, chainHit) {
     if (!e || e.dead) return;
     /* 玩家来源的伤害用玩家真实位置，而不是手雷 / 燃烧区中心；
        这样清剿小队只会在“玩家确实从屋内攻击”时获得屋内情报。 */
@@ -2145,7 +2195,14 @@ const G = (function () {
         if (e.type === 'spitter') spittersKilled++;
         HUD.kills(kills);
         HUD.hit(true);
-        if (typeof Quests !== 'undefined') Quests.onKill(e);
+        if (typeof Quests !== 'undefined') {
+          const wdef = (srcWi !== undefined && srcWi >= 0 && WEAPONS[srcWi]) ? WEAPONS[srcWi] : null;
+          Quests.onKill(e, {
+            weaponId: srcWi,
+            weaponTag: wdef ? wdef.tag : '',
+            chain: !!chainHit
+          });
+        }
       }
       if (killer && killer.squadRef && !e.squadRef && typeof Speech !== 'undefined') {
         Speech.bark(killer, 'kill');
@@ -5440,6 +5497,7 @@ const G = (function () {
     };
     MODELS.drawUnit(geo, player.charKey, playerUnit);
     drawPlayerGun(geo, pStance);
+    drawLaserSight(geo, pStance);
     if (um) {
       MODELS.drawUnit(um, player.charKey, playerUnit);
       drawPlayerGun(um, pStance);
@@ -6863,14 +6921,17 @@ const G = (function () {
 
     /* 房屋 / 掩体箱资产如果晚于场景静态几何加载完成，补一次静态重建 */
     if (typeof ASSETS !== 'undefined' &&
-        ((ASSETS.house && !ASSETS.house.ready) || (ASSETS.barrier && !ASSETS.barrier.ready))) {
+        ((ASSETS.house && !ASSETS.house.ready) ||
+         (ASSETS.barrier && !ASSETS.barrier.ready) ||
+         (ASSETS.wallgap && !ASSETS.wallgap.ready))) {
       ASSETS.load().then(function () {
         if (mode !== 'mission') return;
         let hasBarrier = false;
         for (let i = 0; i < World.props.length; i++) {
           if (World.props[i].kind === 'barrier') { hasBarrier = true; break; }
         }
-        if ((World.houses && World.houses.length) || hasBarrier) {
+        if ((World.houses && World.houses.length) || hasBarrier ||
+            (World.wallGaps && World.wallGaps.length)) {
           R.buildStatic(function (geo) { World.buildStatic(geo); });
           if (typeof MINIMAP !== 'undefined') MINIMAP.build();
         }
@@ -6957,16 +7018,44 @@ const G = (function () {
     trainingGadgets = [];
     closeTrainingLoadout();
 
-    player.x = World.spawn.x;
-    player.z = World.spawn.z;
+    let spawnOverride = null;
+    const spawnRaw = QS.get('spawn');
+    if (spawnRaw) {
+      const parts = String(spawnRaw).split(',');
+      const sx = parseFloat(parts[0]);
+      const sz = parseFloat(parts[1]);
+      if (isFinite(sx) && isFinite(sz)) spawnOverride = { x: sx, z: sz };
+    }
+    player.x = spawnOverride ? spawnOverride.x : World.spawn.x;
+    player.z = spawnOverride ? spawnOverride.z : World.spawn.z;
     player.gadgetTarget = { x: player.x, z: player.z };
-    player.yaw = World.customMap ? (World.spawnYaw || 0) : (TOUCH_MODE ? Math.PI : 0);
+    player.yaw = spawnOverride ? 0 : (World.customMap ? (World.spawnYaw || 0) : (TOUCH_MODE ? Math.PI : 0));
     player.moveYaw = player.yaw;
     player.aimYaw = player.yaw;
     player.headWorldYaw = player.yaw;
     player.headYaw = 0;
     player.aimActive = false;
     player.swayT = 0;
+    /* 正式任务：本局开始 / 进入地图检测；接送任务物品的刷新点。 */
+    const mapInfo = {
+      mapId: World.mapId,
+      mapName: World.mapName,
+      custom: World.mapId !== 'proc_city',
+      procedural: !isTest && World.mapId === 'proc_city',
+      test: isTest
+    };
+    let questItemSpawned = '';
+    if (typeof Quests !== 'undefined') {
+      Quests.onRunStart();
+      Quests.onMapEnter(mapInfo);
+      if (!isTest) {
+        const questItem = Quests.questItemForRun(mapInfo);
+        if (questItem) {
+          questItemSpawned = questItem;
+          spawnQuestItem(questItem);
+        }
+      }
+    }
     player.moveBlend = 0;
     player.gunCarryMix = 0;
     player.sprintBlend = 0;
@@ -7070,8 +7159,8 @@ const G = (function () {
     HUD.hideEnd();
     HUD.data(player.data);
     HUD.prompt(null);
-    const pad0 = nearestPad(World.spawn.x, World.spawn.z);
-    const d0 = Math.hypot(World.spawn.x - pad0.x, World.spawn.z - pad0.z);
+    const pad0 = nearestPad(player.x, player.z);
+    const d0 = Math.hypot(player.x - pad0.x, player.z - pad0.z);
     HUD.objective('撤离点 · ' + Math.round(d0) + ' m', false);
     if (typeof Quests !== 'undefined') HUD.task(Quests.trackerText());
     if (isTest) {
@@ -7080,6 +7169,7 @@ const G = (function () {
     } else {
       HUD.toast('进入设施 · 搜刮物资并寻找撤离台', 'good');
     }
+    if (questItemSpawned) HUD.toast('任务物品已刷新：' + questItemSpawned, 'good');
     setPause(false);
     if (TOUCH_MODE) {
       touchInvSuspended = false;
@@ -7134,6 +7224,7 @@ const G = (function () {
 
     const haul = player.inv.reduce(function (s, it) { return s + (it.value || 0); }, 0);
     const itemCount = player.inv.length;
+    const carriedNames = player.inv.map(function (it) { return it && it.name ? it.name : ''; }).filter(Boolean);
     const t = time;
     let stored = 0, overflow = 0, overflowValue = 0, overflowElements = {};
 
@@ -7168,7 +7259,12 @@ const G = (function () {
         data: player.data,
         haul: haul,
         spitters: spittersKilled,
-        dismantled: player.dismantledValue
+        dismantled: player.dismantledValue,
+        items: carriedNames,
+        mapId: World.mapId,
+        mapName: World.mapName,
+        custom: World.mapId !== 'proc_city',
+        procedural: World.mapId === 'proc_city'
       });
     }
 
@@ -7259,6 +7355,15 @@ const G = (function () {
   }
 
   /* 测试场固定靶：不移动、不攻击，血量较高，站在刷新点可整体重置 */
+  function spawnQuestItem(name) {
+    if (!name || typeof ITEMS === 'undefined' || !ITEMS.makeQuestItem) return;
+    const p = World.randomFloorPoint({ x: player.x, z: player.z }, 10);
+    World.loot.push({
+      x: p.x, z: p.z, kind: 'case', taken: false, tier: 'epic',
+      item: ITEMS.makeQuestItem(name)
+    });
+  }
+
   function spawnTestEnemies() {
     enemies = [];
     if (!World.test || !World.test.spawns) return;

@@ -561,6 +561,19 @@ const Store = (function () {
     return true;
   }
 
+  /* 任务上交：从仓库移除指定数量的芯片，优先移除数据价值最低的。 */
+  function removeStashChips(n) {
+    n = Math.max(0, n | 0);
+    if (!n) return true;
+    const chips = data.stash.filter(function (it) { return it && it.kind === 'chip'; });
+    if (chips.length < n) return false;
+    chips.sort(function (a, b) { return (a.value || 0) - (b.value || 0); });
+    const remove = new Set(chips.slice(0, n));
+    data.stash = data.stash.filter(function (it) { return !remove.has(it); });
+    save();
+    return true;
+  }
+
   function stashDismantle(it) {
     if (!stashRemove(it)) return 0;
     let v = Math.max(0, it.value || 0);
@@ -1102,6 +1115,7 @@ const Store = (function () {
     stash: function () { return data.stash; },
     stashAdd: stashAdd, stashAddMany: stashAddMany, stashRemove: stashRemove,
     stashDismantle: stashDismantle, stashDismantleAll: stashDismantleAll, stashRepack: stashRepack,
+    removeStashChips: removeStashChips,
     stashCount: stashCount, stashValue: stashValue, stashCells: stashCells,
     buyAugment: buyAugment,
     loadout: loadout, setLoadout: setLoadout, setGadgets: setGadgets,

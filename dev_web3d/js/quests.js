@@ -18,7 +18,12 @@ const Quests = (function () {
     data: { label: '获取数据', unit: 'NB', runEnd: true },
     spitter: { label: '击杀喷吐体', unit: '只', live: true },
     extract: { label: '成功撤离', unit: '次', runEnd: true },
-    dismantle: { label: '分解物资价值', unit: 'NB', runEnd: true }
+    dismantle: { label: '分解物资价值', unit: 'NB', runEnd: true },
+    chips: { label: '上交芯片', unit: '个' },
+    enter_map: { label: '进入指定地图', unit: '次' },
+    bring_item: { label: '带出指定物品', unit: '个', runEnd: true },
+    mag_kills: { label: '单弹夹击杀', unit: '个', live: true },
+    chain_kills: { label: '连锁伤害击杀', unit: '个', live: true }
   };
 
   const ENEMY_FILTERS = {
@@ -29,6 +34,8 @@ const Quests = (function () {
   };
 
   let cache = null;
+  let magStreaks = {};
+  let chainKills = {};
 
   function design() {
     return (typeof QUESTDESIGN_BUILTIN !== 'undefined' && QUESTDESIGN_BUILTIN)
@@ -63,7 +70,12 @@ const Quests = (function () {
       type: OBJECTIVES[o.type] ? o.type : 'none',
       count: Math.max(0, Math.floor(Number(o.count) || 0)),
       enemy: ENEMY_FILTERS[o.enemy] ? o.enemy : 'any',
-      mode: o.mode === 'best' ? 'best' : 'add'
+      mode: o.mode === 'best' ? 'best' : 'add',
+      mapFilter: String(o.mapFilter || '').slice(0, 32),
+      itemName: String(o.itemName || '').slice(0, 64),
+      weaponTag: String(o.weaponTag || '').slice(0, 12),
+      requireExtract: !!o.requireExtract,
+      noKills: !!o.noKills
     };
   }
 
@@ -72,7 +84,7 @@ const Quests = (function () {
     const lines = design().questlines || [];
     lines.forEach(function (line) {
       if (!line || !line.id) return;
-      const lineHidden = !!line.hidden;
+      const lineHidden = !!(line.hidden || line.pending);
       (line.nodes || []).forEach(function (node) {
         if (!node || !node.id) return;
         out.push({
@@ -83,7 +95,8 @@ const Quests = (function () {
           title: String(node.title || '未命名任务'),
           desc: String(node.desc || ''),
           reward: Math.max(0, Math.floor(Number(node.reward) || 0)),
-          hidden: lineHidden || !!node.hidden,
+          hidden: lineHidden || !!(node.hidden || node.pending),
+          pending: !!node.pending,
           parents: (node.parents || []).map(function (pid) { return line.id + '/' + pid; }),
           objective: normalizeObjective(node.objective)
         });
@@ -178,8 +191,32 @@ const Quests = (function () {
     return task && task.objective ? task.objective.count : 0;
   }
 
+  function mapMatches(obj, info) {
+    const filter = obj && obj.mapFilter ? String(obj.mapFilter) : '';
+    if (!filter || filter === 'any') return true;
+    info = info || {};
+    if (filter === 'procedural' || filter === 'random') return !!info.procedural;
+    if (filter === 'custom') return !!info.custom;
+    return String(info.mapName || '').indexOf(filter) >= 0 ||
+      String(info.mapId || '') === filter ||
+      String(info.mapId || '').indexOf(filter) >= 0;
+  }
+
+  function stashChipCount() {
+    if (typeof Store === 'undefined' || !Store.stash) return 0;
+    const stash = Store.stash() || [];
+    let n = 0;
+    for (let i = 0; i < stash.length; i++) if (stash[i] && stash[i].kind === 'chip') n++;
+    return n;
+  }
+
   function progress(key) {
     const t = get(key);
+    if (!t) return 0;
+    if (t.objective.type === 'chips') {
+      if (state().claimed[key] || state().completed[key]) return targetOf(t);
+      return Math.min(targetOf(t), stashChipCount());
+    }
     const value = Math.max(0, Math.floor(Number(state().progress[key]) || 0));
     return t ? Math.min(targetOf(t), value) : value;
   }
@@ -198,6 +235,7 @@ const Quests = (function () {
     const key = t.key;
     if (state().completed[key]) return true;
     const target = targetOf(t);
+    if (t.objective.requireExtract) return false;
     return target > 0 && progress(key) >= target;
   }
 
@@ -255,7 +293,7 @@ const Quests = (function () {
     const next = Math.min(target, Math.max(cur, nextValue));
     if (next === cur) return false;
     st.progress[task.key] = next;
-    if (next >= target) st.completed[task.key] = true;
+    if (next >= target && !task.objective.requireExtract) st.completed[task.key] = true;
     return true;
   }
 
@@ -280,7 +318,69 @@ const Quests = (function () {
     return true;
   }
 
-  function onKill(enemy) {
+  function onRunStart() {
+    magStreaks = {};
+    chainKills = {};
+    const st = state();
+    let changed = false;
+    const list = runtimeTasks();
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i];
+      if (!isAccepted(t.key) || isClaimed(t.key) || st.completed[t.key]) continue;
+      const type = t.objective.type;
+      const reset = type === 'mag_kills' || type === 'chain_kills' ||
+        t.objective.requireExtract || (type === 'extract' && t.objective.noKills);
+      if (reset && st.progress[t.key]) {
+        st.progress[t.key] = 0;
+        changed = true;
+      }
+    }
+    if (changed) Store.save();
+    refreshHud();
+  }
+
+  function onMagazineChanged() {
+    magStreaks = {};
+  }
+
+  function onMapEnter(info) {
+    info = info || {};
+    const list = runtimeTasks();
+    let changed = false;
+    const completed = [];
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i];
+      if (t.objective.type !== 'enter_map' || !isAccepted(t.key) || isClaimed(t.key)) continue;
+      if (isComplete(t) || !mapMatches(t.objective, info)) continue;
+      const st = state();
+      st.progress[t.key] = targetOf(t);
+      st.completed[t.key] = true;
+      changed = true;
+      completed.push(t.title);
+    }
+    afterProgress(changed, completed);
+  }
+
+  function questItemForRun(info) {
+    const list = runtimeTasks();
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i];
+      if (t.objective.type !== 'bring_item') continue;
+      if (!isAccepted(t.key) || isClaimed(t.key) || isComplete(t)) continue;
+      if (!t.objective.itemName) continue;
+      if (!mapMatches(t.objective, info || {})) continue;
+      return t.objective.itemName;
+    }
+    return '';
+  }
+
+  function onKill(enemy, info) {
+    info = info || {};
+    const tag = String(info.weaponTag || '');
+    if (tag) {
+      magStreaks[tag] = (magStreaks[tag] || 0) + 1;
+      if (info.chain) chainKills[tag] = (chainKills[tag] || 0) + 1;
+    }
     const list = runtimeTasks();
     let changed = false;
     const completed = [];
@@ -288,12 +388,25 @@ const Quests = (function () {
       const t = list[i];
       if (!isAccepted(t.key) || isClaimed(t.key)) continue;
       const type = t.objective.type;
-      if (type !== 'kill' && type !== 'spitter') continue;
-      if (type === 'spitter' && (!enemy || enemy.type !== 'spitter')) continue;
-      if (type === 'kill' && !enemyMatches(t, enemy)) continue;
-      if (bump(t, 1, 'add')) {
-        changed = true;
-        if (isComplete(t)) completed.push(t.title);
+      if (type === 'kill' || type === 'spitter') {
+        if (type === 'spitter' && (!enemy || enemy.type !== 'spitter')) continue;
+        if (type === 'kill' && !enemyMatches(t, enemy)) continue;
+        if (bump(t, 1, 'add')) {
+          changed = true;
+          if (isComplete(t)) completed.push(t.title);
+        }
+      } else if (type === 'mag_kills') {
+        if (!tag || tag !== t.objective.weaponTag) continue;
+        if (bump(t, magStreaks[tag] || 0, 'best')) {
+          changed = true;
+          if (isComplete(t)) completed.push(t.title);
+        }
+      } else if (type === 'chain_kills') {
+        if (!info.chain || !tag || tag !== t.objective.weaponTag) continue;
+        if (bump(t, chainKills[tag] || 0, 'best')) {
+          changed = true;
+          if (isComplete(t)) completed.push(t.title);
+        }
       }
     }
     afterProgress(changed, completed);
@@ -315,22 +428,78 @@ const Quests = (function () {
     afterProgress(changed, completed);
   }
 
-  /* result: { win, kills, loot, data, haul, spitters, dismantled } */
+  /* result: { win, kills, loot, data, haul, spitters, dismantled, items, procedural, custom, mapName, mapId } */
   function onRunEnd(result) {
     result = result || {};
     const list = runtimeTasks();
+    const st = state();
     let changed = false;
     const completed = [];
     for (let i = 0; i < list.length; i++) {
       const t = list[i];
-      if (!isAccepted(t.key) || isClaimed(t.key)) continue;
-      const type = t.objective.type;
-      let amount = 0;
-      let mode = t.objective.mode;
+      if (!isAccepted(t.key) || isClaimed(t.key) || isComplete(t)) continue;
+      const o = t.objective;
+      const type = o.type;
+      const target = targetOf(t);
+
+      /* 击杀 + 撤离：击杀进度只在本次行动内累计，撤离成功才完成。 */
+      if (o.requireExtract) {
+        if (result.win && progress(t.key) >= target) {
+          st.completed[t.key] = true;
+          changed = true;
+          completed.push(t.title);
+        } else if (st.progress[t.key]) {
+          st.progress[t.key] = 0;
+          changed = true;
+        }
+        continue;
+      }
+
       if (type === 'extract') {
-        if (result.win) amount = 1;
-        mode = 'add';
-      } else if (type === 'haul') {
+        if (o.noKills) {
+          if (result.win && (result.kills || 0) === 0) {
+            if (bump(t, 1, 'add')) {
+              changed = true;
+              if (isComplete(t)) completed.push(t.title);
+            }
+          } else if (st.progress[t.key]) {
+            st.progress[t.key] = 0;
+            changed = true;
+          }
+        } else if (result.win && mapMatches(o, result)) {
+          if (bump(t, 1, 'add')) {
+            changed = true;
+            if (isComplete(t)) completed.push(t.title);
+          }
+        }
+        continue;
+      }
+
+      if (type === 'bring_item') {
+        if (result.win && mapMatches(o, result) && o.itemName &&
+            (result.items || []).indexOf(o.itemName) >= 0) {
+          if (bump(t, 1, 'add')) {
+            changed = true;
+            if (isComplete(t)) completed.push(t.title);
+          }
+        }
+        continue;
+      }
+
+      /* 单弹夹 / 连锁击杀是单局挑战：没完成就把本局进度清掉。 */
+      if (type === 'mag_kills' || type === 'chain_kills') {
+        if (st.progress[t.key]) {
+          st.progress[t.key] = 0;
+          changed = true;
+        }
+        continue;
+      }
+
+      if (type === 'enter_map' || type === 'chips' || type === 'none') continue;
+
+      let amount = 0;
+      let mode = o.mode;
+      if (type === 'haul') {
         if (result.win) amount = result.haul || 0;
         mode = 'best';
       } else if (type === 'kills') {
@@ -374,6 +543,12 @@ const Quests = (function () {
     if (!isAccepted(key)) return { ok: false, msg: '任务尚未接取' };
     if (isClaimed(key)) return { ok: false, msg: '奖励已领取' };
     if (!isComplete(t)) return { ok: false, msg: '任务尚未完成' };
+    if (t.objective.type === 'chips') {
+      const need = targetOf(t);
+      if (!Store.removeStashChips || !Store.removeStashChips(need)) {
+        return { ok: false, msg: '仓库里的芯片不足 ' + need + ' 个' };
+      }
+    }
     state().claimed[key] = true;
     Store.addBank(t.reward);
     Store.save();
@@ -390,11 +565,29 @@ const Quests = (function () {
     return progress(task.key) + ' / ' + target;
   }
 
+  function mapLabel(filter) {
+    if (!filter || filter === 'any') return '任意地图';
+    if (filter === 'procedural' || filter === 'random') return '混乱区';
+    if (filter === 'custom') return '自定义地图';
+    return filter;
+  }
+
   function objectiveText(task) {
     if (!task) return '';
     const o = task.objective;
     const meta = OBJECTIVES[o.type] || OBJECTIVES.none;
     if (o.type === 'none') return meta.label;
+    if (o.type === 'chips') return '上交芯片 ' + progressText(task) + ' 个';
+    if (o.type === 'enter_map') return '进入' + mapLabel(o.mapFilter) + ' ' + progressText(task) + ' 次';
+    if (o.type === 'bring_item') return '带出「' + (o.itemName || '任务物品') + '」 ' + progressText(task) + ' 个';
+    if (o.type === 'mag_kills') return (o.weaponTag || '任意') + '武器单弹夹击杀 ' + progressText(task) + ' 个';
+    if (o.type === 'chain_kills') return (o.weaponTag || '任意') + '武器连锁击杀 ' + progressText(task) + ' 个';
+    if (o.type === 'extract' && o.noKills) return '零击杀撤离 ' + progressText(task) + ' 次';
+    if (o.type === 'extract' && o.mapFilter) return '在' + mapLabel(o.mapFilter) + '撤离 ' + progressText(task) + ' 次';
+    if (o.type === 'kill' && o.requireExtract) {
+      const filter = ENEMY_FILTERS[o.enemy] || ENEMY_FILTERS.any;
+      return filter + ' ' + progressText(task) + ' 个并成功撤离';
+    }
     const filter = o.type === 'kill' ? (ENEMY_FILTERS[o.enemy] || ENEMY_FILTERS.any) : meta.label;
     return filter + ' ' + progressText(task) + (meta.unit ? ' ' + meta.unit : '');
   }
@@ -431,6 +624,10 @@ const Quests = (function () {
     claim: claim,
     trackerText: trackerText,
     refreshHud: refreshHud,
+    onRunStart: onRunStart,
+    onMagazineChanged: onMagazineChanged,
+    onMapEnter: onMapEnter,
+    questItemForRun: questItemForRun,
     onKill: onKill,
     onLoot: onLoot,
     onRunEnd: onRunEnd,

@@ -48,6 +48,7 @@ const MAPSTORE = (function () {
       cell: CELL,
       floor: floor,
       houses: [],
+      wallGaps: [],
       props: [],
       chests: [],
       loot: [],
@@ -98,6 +99,9 @@ const MAPSTORE = (function () {
       (h.openWalls || []).forEach(function (w) { w.cx += dCx; w.cz += dCz; });
       delete h._bounds;
     });
+    (map.wallGaps || []).forEach(function (g) {
+      g.cells = (g.cells || []).map(function (c) { return [c[0] + dCx, c[1] + dCz]; });
+    });
 
     const dx = left * CELL, dz = top * CELL;
     [map.props, map.chests, map.loot, map.enemies, map.playerSpawns, map.extractions, map.notes]
@@ -124,7 +128,7 @@ const MAPSTORE = (function () {
     const rows = map.rows - top - bottom;
     if (cols < 16 || rows < 16) return { error: 'min-size', cols: cols, rows: rows };
     const stats = {
-      houseCells: 0, houses: 0, doors: 0, partitions: 0, openWalls: 0,
+      houseCells: 0, houses: 0, doors: 0, partitions: 0, openWalls: 0, wallGaps: 0,
       props: 0, chests: 0, loot: 0, enemies: 0, spawns: 0, extractions: 0, notes: 0
     };
     const dx = left * CELL, dz = top * CELL;
@@ -176,6 +180,19 @@ const MAPSTORE = (function () {
       keptHouses.push(nh);
     });
 
+    const keptGaps = [];
+    (map.wallGaps || []).forEach(function (g) {
+      let ok = true;
+      const cells = [];
+      (g.cells || []).forEach(function (c) {
+        const cx = c[0] - left, cz = c[1] - top;
+        if (cx < 0 || cz < 0 || cx >= cols || cz >= rows) { ok = false; return; }
+        cells.push([cx, cz]);
+      });
+      if (!ok || cells.length !== 2) { stats.wallGaps++; return; }
+      keptGaps.push({ id: g.id, cells: cells });
+    });
+
     /* 点位类：保留中心格仍在新范围内的对象 */
     function cropPoints(list, key) {
       const out = [];
@@ -218,6 +235,7 @@ const MAPSTORE = (function () {
     map.rows = rows;
     map.floor = floor;
     map.houses = keptHouses;
+    map.wallGaps = keptGaps;
     map.props = keptProps;
     map.chests = keptChests;
     map.loot = keptLoot;
@@ -365,6 +383,7 @@ const MAPSTORE = (function () {
       cell: CELL,
       floor: [],
       houses: [],
+      wallGaps: [],
       props: [],
       chests: [],
       loot: [],
@@ -441,6 +460,36 @@ const MAPSTORE = (function () {
         house.openWalls.push({ cx: cx, cz: cz, dir: w.dir });
       });
       if (house.cells.length) map.houses.push(house);
+    });
+
+    /* 围墙缺口：两格相邻的独立墙体，变成可通行的 4m × 2m 缺口。
+       缺口内部按地板处理；已有房屋占用的格子不允许成为缺口。 */
+    const gapOwners = cellOwners(map);
+    const gapSeen = {};
+    (Array.isArray(src.wallGaps) ? src.wallGaps : []).forEach(function (g) {
+      if (!g || !Array.isArray(g.cells) || g.cells.length !== 2) return;
+      const cellOf = function (c) {
+        if (Array.isArray(c)) return { cx: num(c[0], NaN) | 0, cz: num(c[1], NaN) | 0 };
+        if (!c) return null;
+        return { cx: num(c.cx, NaN) | 0, cz: num(c.cz, NaN) | 0 };
+      };
+      const c1 = cellOf(g.cells[0]);
+      const c2 = cellOf(g.cells[1]);
+      if (!c1 || !c2) return;
+      if (!inBounds(map, c1.cx, c1.cz) || !inBounds(map, c2.cx, c2.cz)) return;
+      if (Math.abs(c1.cx - c2.cx) + Math.abs(c1.cz - c2.cz) !== 1) return;
+      if (gapOwners[houseCellKey(c1.cx, c1.cz)] || gapOwners[houseCellKey(c2.cx, c2.cz)]) return;
+      const a = c1.cx < c2.cx || (c1.cx === c2.cx && c1.cz <= c2.cz) ? c1 : c2;
+      const b = a === c1 ? c2 : c1;
+      const key = houseCellKey(a.cx, a.cz) + '|' + houseCellKey(b.cx, b.cz);
+      if (gapSeen[key]) return;
+      gapSeen[key] = 1;
+      setCellValue(map, a.cx, a.cz, 1);
+      setCellValue(map, b.cx, b.cz, 1);
+      map.wallGaps.push({
+        id: g.id ? String(g.id).slice(0, 48) : uid('gap'),
+        cells: [[a.cx, a.cz], [b.cx, b.cz]]
+      });
     });
 
     function putPoint(list, p, fields) {
@@ -612,6 +661,27 @@ const MAPSTORE = (function () {
           issues.push({ level: 'warn', msg: '内墙没有连接同一栋房屋的两个格子', ref: h });
         }
       });
+    });
+
+    (map.wallGaps || []).forEach(function (g) {
+      if (!g || !Array.isArray(g.cells) || g.cells.length !== 2) {
+        issues.push({ level: 'warn', msg: '围墙缺口数据不完整', ref: g });
+        return;
+      }
+      const a = g.cells[0], b = g.cells[1];
+      if (!inBounds(map, a[0], a[1]) || !inBounds(map, b[0], b[1])) {
+        issues.push({ level: 'error', msg: '围墙缺口超出地图边界', ref: g });
+        return;
+      }
+      if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) !== 1) {
+        issues.push({ level: 'warn', msg: '围墙缺口的两格必须相邻', ref: g });
+      }
+      if (!cellValue(map, a[0], a[1]) || !cellValue(map, b[0], b[1])) {
+        issues.push({ level: 'error', msg: '围墙缺口内部必须是可通行地板', ref: g });
+      }
+      if (ownerSeen[houseCellKey(a[0], a[1])] || ownerSeen[houseCellKey(b[0], b[1])]) {
+        issues.push({ level: 'warn', msg: '围墙缺口不能放在房屋格上', ref: g });
+      }
     });
 
     const points = [

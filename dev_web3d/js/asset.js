@@ -7,7 +7,7 @@
    ============================================================ */
 
 const ASSETS = (function () {
-  const V = '20261203a24';
+  const V = '20261203a32';
   const DEVICE_IDS = ['armory', 'printer', 'storage', 'fabricator', 'comms', 'teleporter'];
   const chest = {
     ready: false,
@@ -49,6 +49,7 @@ const ASSETS = (function () {
   const devices = { ready: false, list: {}, error: null };
   /* 掩体箱：单个 Blender 网格，按地图里的 w / d / h 做非等比缩放 */
   const barrier = { ready: false, body: null, center: [0, 0.375, 0], size: [2.4, 0.75, 0.9], error: null };
+  const wallgap = { ready: false, body: null, center: [0, 1.2, 0], size: [4.0, 2.4, 2.0], error: null };
   let loading = null;
 
   function parseMtl(text) {
@@ -265,6 +266,12 @@ const ASSETS = (function () {
       }).catch(function () { return null; }),
       get('assets/barrier/barrier.mtl?v=' + V).then(function (r) {
         return r.ok ? r.text() : '';
+      }).catch(function () { return ''; }),
+      get('assets/wallgap/wallgap.obj?v=' + V).then(function (r) {
+        return r.ok ? r.text() : null;
+      }).catch(function () { return null; }),
+      get('assets/wallgap/wallgap.mtl?v=' + V).then(function (r) {
+        return r.ok ? r.text() : '';
       }).catch(function () { return ''; })
     ]).then(function (res) {
       function assign(target, objText, mtlText, json) {
@@ -326,6 +333,23 @@ const ASSETS = (function () {
         }
         return target;
       }
+      function assignWallGap(target, objText, mtlText) {
+        if (!objText) return target;
+        const groups = parseObj(objText, parseMtl(mtlText), true);
+        /* wallgap_body 名字里含 wall，会被 groupOf 归到 wall 组；这里合并所有组。 */
+        const arr = [];
+        for (const k in groups) {
+          for (let i = 0; i < groups[k].length; i++) arr.push(groups[k][i]);
+        }
+        target.body = arr;
+        if (arr.length) {
+          const b = boundsOf(arr);
+          target.center = b.center;
+          target.size = b.size;
+          target.ready = true;
+        }
+        return target;
+      }
       assign(chest, res[0], res[1], res[2]);
       assign(weaponcrate, res[3], res[4], res[5]);
       assignHouse(house, res[6], res[7], res[8]);
@@ -344,7 +368,8 @@ const ASSETS = (function () {
         return !!(devices.list[id] && devices.list[id].length);
       });
       assignBarrier(barrier, res[10], res[11]);
-      return { chest: chest, weaponcrate: weaponcrate, house: house, devices: devices, barrier: barrier };
+      assignWallGap(wallgap, res[12], res[13]);
+      return { chest: chest, weaponcrate: weaponcrate, house: house, devices: devices, barrier: barrier, wallgap: wallgap };
     }).catch(function (err) {
       chest.error = String(err);
       weaponcrate.error = String(err);
@@ -356,7 +381,9 @@ const ASSETS = (function () {
       house.ready = false;
       devices.ready = false;
       barrier.ready = false;
-      return { chest: chest, weaponcrate: weaponcrate, house: house, devices: devices, barrier: barrier };
+      wallgap.ready = false;
+      wallgap.error = String(err);
+      return { chest: chest, weaponcrate: weaponcrate, house: house, devices: devices, barrier: barrier, wallgap: wallgap };
     });
     return loading;
   }
@@ -372,6 +399,7 @@ const ASSETS = (function () {
     house: house,
     devices: devices,
     barrier: barrier,
+    wallgap: wallgap,
     load: load
   };
 })();

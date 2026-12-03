@@ -129,6 +129,7 @@ const CHIP_TYPES = [
   { id: 'cycle', name: '循环芯片', stat: 'rate', pct: 0.10, short: '速+10%', color: '#ffd166', desc: '射速 +10%', weight: 10, tierId: 'fine', value: 80, price: 160 },
   { id: 'loader', name: '装填芯片', stat: 'reload', pct: 0.10, short: '装+10%', color: '#6fd8ef', desc: '换弹速度 +10%', weight: 10, tierId: 'common', value: 70, price: 140 },
   { id: 'gyro', name: '陀螺芯片', stat: 'recoil', pct: 0.15, short: '稳-15%', color: '#b491f0', desc: '后坐力 -15%', weight: 10, tierId: 'fine', value: 100, price: 200 },
+  { id: 'laser_pointer', name: '激光指示芯片', short: '枪口激光', color: '#ff4d4d', desc: '枪口发射红色激光，便于瞄准', weight: 8, tierId: 'fine', value: 90, price: 180 },
 
   { id: 'sonic_amp', name: '声学共振芯片', short: '声域+30%', color: '#ffb648', forTag: '声学', bonus: { coneRange: 0.30 }, elements: { acoustic: 20 }, desc: '声学专属 · 冲击波范围 +30%', weight: 3, tierId: 'rare', value: 200, price: 400 },
   { id: 'laser_prism', name: '光学棱镜芯片', short: '反射+1', color: '#8fe3f2', forTag: '光学', bonus: { bounce: 1 }, elements: { optical: 22 }, desc: '光学专属 · 激光反射次数 +1', weight: 3, tierId: 'rare', value: 220, price: 440 },
@@ -319,6 +320,21 @@ const ITEMS = (function () {
     }, { found: true });
   }
 
+  /* 任务专用物品：固定名称、2×2、史诗品质，不参与普通掉落池。 */
+  function makeQuestItem(name, opts) {
+    const t = tier((opts && opts.tierId) || 'epic');
+    return {
+      kind: 'material',
+      name: String(name || '任务物品').slice(0, 32),
+      tierId: t.id,
+      w: 2, h: 2,
+      value: 0,
+      time: t.time,
+      elements: {},
+      gx: 0, gy: 0, rot: 0
+    };
+  }
+
   function makeChipItem(entry, opts) {
     const def = chipDef(entry && entry.chipId);
     if (!def) return null;
@@ -456,6 +472,7 @@ const ITEMS = (function () {
     chipRestriction: chipRestriction,
     computeMods: computeMods,
     makeChipItem: makeChipItem,
+    makeQuestItem: makeQuestItem,
     makeWeaponItem: makeWeaponItem,
     weaponChips: weaponChips,
     chipEntry: chipEntry,

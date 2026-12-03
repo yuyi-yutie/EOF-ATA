@@ -175,6 +175,16 @@
   border: 1px dashed var(--line2);
 }
 
+.qe-hidden-tag.pending {
+  color: #6fd8ef;
+  border-color: rgba(111, 216, 239, .42);
+}
+
+.quest-editor .tt-tree-tab.pending-line {
+  opacity: .72;
+  border-style: dotted;
+}
+
 .quest-editor .tt-node.quest-node.hidden-node {
   opacity: .58;
   border-left-style: dashed;
@@ -186,6 +196,28 @@
 .quest-editor .tt-node.quest-node.hidden-node.sel {
   opacity: .86;
   border-color: var(--dim2);
+}
+
+.quest-editor .tt-node.quest-node.pending-node {
+  opacity: .72;
+  border-left-color: #6fd8ef;
+  background:
+    repeating-linear-gradient(135deg, rgba(111, 216, 239, .025) 0 6px, transparent 6px 12px),
+    linear-gradient(180deg, rgba(15, 19, 24, .9), rgba(7, 9, 12, .94));
+}
+
+.quest-editor .tt-node.quest-node.pending-node.sel {
+  opacity: .9;
+  border-color: #6fd8ef;
+}
+
+.quest-editor .tt-node.quest-node.pending-node .tt-status-badge {
+  color: #6fd8ef;
+}
+
+.qe-hidden-card.pending {
+  border-color: rgba(111, 216, 239, .38);
+  border-left-color: #6fd8ef;
 }
 
 .quest-editor .tt-node.quest-node.hidden-node .tt-status-badge {
@@ -208,6 +240,20 @@
   font: 9px var(--mono);
   font-style: normal;
   color: var(--dim2);
+}
+
+.qe-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  font: 9px var(--mono);
+  color: var(--dim);
+  cursor: pointer;
+}
+
+.qe-check input {
+  accent-color: var(--amber);
 }
 
 /* ---------- 占位列表 ---------- */

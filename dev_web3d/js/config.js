@@ -19,6 +19,7 @@ const CFG = {
 
   WALL_H: 2.4,
   WALL_T: 2.0,        // 墙体占满整格
+  WALL_GAP_SIDE_W: 0.44,  // 围墙缺口两侧残墙沿墙方向的长度
 
   /* 镜头 */
   CAM: {

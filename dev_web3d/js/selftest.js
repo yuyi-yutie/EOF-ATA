@@ -963,7 +963,7 @@
 
       /* ---------- 10b. 正式任务「初生」 ---------- */
       const ataTasks = Quests.tasksForLine('ata');
-      eq('ata visible tasks', ataTasks.length, 1);
+      eq('ata visible tasks', ataTasks.length, 2);
       eq('ata first task title', ataTasks[0].title, '初生');
       const questKey = ataTasks[0].key;
       check('hidden placeholder not visible', !Quests.visibleTasks().some(function (t) { return t.key === 'ata/ata_signal'; }));
@@ -976,7 +976,9 @@
       check('初生 not complete yet', !Quests.isComplete(questKey));
       Quests.onKill({ type: 'zombie', gunner: false });
       eq('初生 progress capped', Quests.progress(questKey), 3);
-      check('初生 complete', Quests.isComplete(questKey));
+      check('初生 not complete without extract', !Quests.isComplete(questKey));
+      Quests.onRunEnd({ win: true, kills: 3, loot: 0, data: 0, haul: 0, spitters: 0, dismantled: 0, items: [], procedural: true });
+      check('初生 complete after extract', Quests.isComplete(questKey));
       const beforeQuestClaim = Store.bank();
       const claimRes = Quests.claim(questKey);
       check('claim 初生', claimRes.ok, claimRes.msg);

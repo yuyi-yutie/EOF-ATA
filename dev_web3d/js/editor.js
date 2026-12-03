@@ -33,12 +33,14 @@ const Editor = (function () {
     { id: 'door', key: 'D', name: '门', icon: '◫', hint: '点击外墙 / 内墙切换单开门；右键移除门' },
     { id: 'doubleDoor', key: 'B', name: '双开门', icon: '◫◫', hint: '点击外墙 / 内墙放置双倍宽双开门；需要相邻两段同向墙面' },
     { id: 'openWall', key: 'Q', name: '拆外墙', icon: '▨', hint: '点击房屋外墙：移除 / 恢复一段外墙，保留地板' },
+    { id: 'wallGap', key: 'Z', name: '围墙缺口', icon: '◱', hint: '点击相邻两格实心墙体：变成中间约 3.12m 可通行、左右保留完整高墙的缺口；右键恢复' },
     { sep: true },
     { id: 'supply', key: '1', name: '物资箱', icon: '▣', hint: '点击放置物资箱；拖动移动' },
     { id: 'weapon', key: '2', name: '武器箱', icon: '▤', hint: '点击放置武器箱；拖动移动' },
     { id: 'loot', key: '3', name: '露天物资', icon: '◆', hint: '点击放置露天物资刷新点；右侧可调品质倾向' },
     { id: 'enemy', key: '4', name: '敌人', icon: '☠', hint: '点击放置敌人刷新点；右侧可调类型 / 数量 / 半径' },
     { id: 'player', key: '5', name: '玩家出生', icon: '➤', hint: '点击放置玩家出生点；右侧可调朝向' },
+    { id: 'testSpawn', key: '8', name: '试玩出生', icon: '⚑', hint: '点击任意位置设置临时试玩出生点；不写入地图 JSON；右键清除' },
     { id: 'extract', key: '6', name: '撤离点', icon: '◎', hint: '点击放置撤离点；右侧可调半径 / 停留时间' },
     { id: 'prop', key: '7', name: '障碍物', icon: '▧', hint: '点击放置木箱 / 油桶 / 掩体箱；参与移动、子弹与 AI 视线遮挡' },
     { sep: true },
@@ -67,6 +69,8 @@ const Editor = (function () {
   let drag = null;
   let hover = null;
   let mouseWorld = { x: 0, z: 0 };
+  let clipboard = null;
+  let testSpawn = null;
   let spaceDown = false;
   let brush = 1;
   let propKind = 'crate';
@@ -218,6 +222,7 @@ const Editor = (function () {
     if (houseHasCell(h, cx, cz)) return false;
     const owners = ownerMap();
     if (owners[keyOf(cx, cz)]) return false;
+    removeGapAtCell(cx, cz);
     h.cells.push([cx, cz]);
     MAPSTORE.setCellValue(map, cx, cz, 1);
     invalidateOwners();
@@ -341,7 +346,7 @@ const Editor = (function () {
     tool = id;
     drag = null;
     document.body.classList.remove('tool-select', 'tool-pan', 'tool-floor', 'tool-wall',
-      'tool-house', 'tool-partition', 'tool-door', 'tool-doubleDoor', 'tool-openWall',
+      'tool-house', 'tool-partition', 'tool-door', 'tool-doubleDoor', 'tool-openWall', 'tool-wallGap',
       'tool-note', 'tool-erase', 'tool-point');
     document.body.classList.add('tool-' + id);
     const list = el.tools.querySelectorAll('.ed-tool');
@@ -364,11 +369,13 @@ const Editor = (function () {
 
   function applyFloor(cell) {
     if (!MAPSTORE.inBounds(map, cell.cx, cell.cz)) return;
+    removeGapAtCell(cell.cx, cell.cz);
     MAPSTORE.setCellValue(map, cell.cx, cell.cz, 1);
   }
 
   function applyWall(cell) {
     if (!MAPSTORE.inBounds(map, cell.cx, cell.cz)) return;
+    removeGapAtCell(cell.cx, cell.cz);
     const owners = ownerMap();
     const h = owners[keyOf(cell.cx, cell.cz)];
     if (h) removeHouseCell(h, cell.cx, cell.cz);
@@ -458,6 +465,119 @@ const Editor = (function () {
     }
     selection = { kind: 'house', ref: h };
     markDirty();
+  }
+
+  function removeGapAtCell(cx, cz) {
+    if (!map.wallGaps || !map.wallGaps.length) return false;
+    const before = map.wallGaps.length;
+    map.wallGaps = map.wallGaps.filter(function (g) {
+      return !(g.cells || []).some(function (c) { return c[0] === cx && c[1] === cz; });
+    });
+    return map.wallGaps.length !== before;
+  }
+
+  function wallGapAtCell(cx, cz) {
+    const list = map.wallGaps || [];
+    for (let i = 0; i < list.length; i++) {
+      const cells = list[i].cells || [];
+      for (let k = 0; k < cells.length; k++) {
+        if (cells[k][0] === cx && cells[k][1] === cz) {
+          return { gap: list[i], cell: cells[k] };
+        }
+      }
+    }
+    return null;
+  }
+
+  /* 找与光标所在墙体相邻的另一格墙体，形成 2 格长缺口。
+     光标更靠近左右时优先横向配对，更靠近上下时优先纵向配对。 */
+  function wallGapPairAt(w) {
+    const c = cellAt(w);
+    if (!MAPSTORE.inBounds(map, c.cx, c.cz)) return null;
+    const existing = wallGapAtCell(c.cx, c.cz);
+    if (existing) {
+      const cells = existing.gap.cells.map(function (p) { return { cx: p[0], cz: p[1] }; });
+      return { cells: cells, yaw: cells[0].cz === cells[1].cz ? 0 : Math.PI * 0.5, existing: true };
+    }
+    const owners = ownerMap();
+    const isWall = function (cx, cz) {
+      return MAPSTORE.inBounds(map, cx, cz) &&
+        !owners[keyOf(cx, cz)] &&
+        MAPSTORE.cellValue(map, cx, cz) === 0;
+    };
+    if (!isWall(c.cx, c.cz)) return null;
+
+    const center = MAPSTORE.cellCenter(c.cx, c.cz);
+    const dx = w.x - center.x;
+    const dz = w.z - center.z;
+    const hPair = function () {
+      if (isWall(c.cx + 1, c.cz) && (dx >= 0 || !isWall(c.cx - 1, c.cz))) {
+        return [{ cx: c.cx, cz: c.cz }, { cx: c.cx + 1, cz: c.cz }];
+      }
+      if (isWall(c.cx - 1, c.cz)) {
+        return [{ cx: c.cx - 1, cz: c.cz }, { cx: c.cx, cz: c.cz }];
+      }
+      return null;
+    };
+    const vPair = function () {
+      if (isWall(c.cx, c.cz + 1) && (dz >= 0 || !isWall(c.cx, c.cz - 1))) {
+        return [{ cx: c.cx, cz: c.cz }, { cx: c.cx, cz: c.cz + 1 }];
+      }
+      if (isWall(c.cx, c.cz - 1)) {
+        return [{ cx: c.cx, cz: c.cz - 1 }, { cx: c.cx, cz: c.cz }];
+      }
+      return null;
+    };
+    const preferH = Math.abs(dx) >= Math.abs(dz);
+    const pair = preferH ? (hPair() || vPair()) : (vPair() || hPair());
+    if (!pair) return null;
+    return { cells: pair, yaw: pair[0].cz === pair[1].cz ? 0 : Math.PI * 0.5 };
+  }
+
+  function toggleWallGapAt(w, removeOnly) {
+    const c = cellAt(w);
+    const existing = wallGapAtCell(c.cx, c.cz);
+    if (existing) {
+      pushHistory();
+      const cells = existing.gap.cells || [];
+      map.wallGaps = (map.wallGaps || []).filter(function (g) { return g !== existing.gap; });
+      cells.forEach(function (p) {
+        if (MAPSTORE.inBounds(map, p[0], p[1]) &&
+            !ownerMap()[keyOf(p[0], p[1])]) {
+          MAPSTORE.setCellValue(map, p[0], p[1], 0);
+        }
+      });
+      invalidateOwners();
+      markDirty();
+      updateValidation();
+      renderInspector();
+      toast('已恢复围墙');
+      return;
+    }
+    if (removeOnly) {
+      toast('这里没有围墙缺口', 'warn');
+      return;
+    }
+    const pair = wallGapPairAt(w);
+    if (!pair) {
+      toast('需要相邻的两格实心墙体才能放置围墙缺口', 'warn');
+      return;
+    }
+    pushHistory();
+    pair.cells.forEach(function (p) {
+      removeGapAtCell(p.cx, p.cz);
+      MAPSTORE.setCellValue(map, p.cx, p.cz, 1);
+    });
+    map.wallGaps = map.wallGaps || [];
+    map.wallGaps.push({
+      id: MAPSTORE.uid('gap'),
+      cells: pair.cells.map(function (p) { return [p.cx, p.cz]; })
+    });
+    invalidateOwners();
+    markDirty();
+    updateValidation();
+    renderInspector();
+    toast('已放置围墙缺口 · 2 格 · 4m', 'good');
   }
 
   function clearPartitionDouble(house, entry) {
@@ -771,6 +891,19 @@ const Editor = (function () {
     }
     if (e.button === 2) {
       e.preventDefault();
+      if (tool === 'testSpawn') {
+        testSpawn = null;
+        selection = null;
+        activeHouse = null;
+        toast('已清除试玩出生点');
+        renderInspector();
+        updateStatus();
+        return;
+      }
+      if (tool === 'wallGap') {
+        toggleWallGapAt(w, true);
+        return;
+      }
       if (tool === 'door' || tool === 'doubleDoor') { removeDoorAt(w); }
       else if (tool === 'openWall') { toggleOpenWallAt(w); }
       else if (tool === 'partition') { removePartitionAt(w); }
@@ -811,6 +944,24 @@ const Editor = (function () {
           };
         }
       }
+      return;
+    }
+
+    if (tool === 'testSpawn') {
+      testSpawn = { x: snapVal(w.x, e.shiftKey), z: snapVal(w.z, e.shiftKey) };
+      const c = cellAt(w);
+      const onFloor = MAPSTORE.inBounds(map, c.cx, c.cz) && MAPSTORE.cellValue(map, c.cx, c.cz);
+      toast('试玩出生点已设置 · x ' + fmt1(testSpawn.x) + ' · z ' + fmt1(testSpawn.z) +
+        (onFloor ? '' : ' · 注意：该格不是地板，试玩可能卡住'), onFloor ? 'good' : 'warn');
+      selection = null;
+      activeHouse = null;
+      renderInspector();
+      updateStatus();
+      return;
+    }
+
+    if (tool === 'wallGap') {
+      toggleWallGapAt(w, false);
       return;
     }
 
@@ -1107,6 +1258,11 @@ const Editor = (function () {
       }
     }
 
+    /* 围墙缺口标记 */
+    if (layersOn.floor && map.wallGaps && map.wallGaps.length) {
+      map.wallGaps.forEach(drawWallGapMarker);
+    }
+
     /* 网格 */
     if (layersOn.grid) {
       const maxLines = 240;
@@ -1149,6 +1305,7 @@ const Editor = (function () {
     if (layersOn.enemies) map.enemies.forEach(drawEnemy);
     if (layersOn.spawns) {
       map.playerSpawns.forEach(drawPlayerSpawn);
+      if (testSpawn) drawTestSpawn(testSpawn);
       map.extractions.forEach(drawExtraction);
     }
     map.notes.forEach(drawNote);
@@ -1164,6 +1321,63 @@ const Editor = (function () {
     ctx.strokeRect(a.x, a.y, map.cols * CELL * view.scale, map.rows * CELL * view.scale);
 
     if (invalidRefs.size || warnRefs.size) drawInvalidRefs();
+  }
+
+  function drawWallGapMarker(g) {
+    const cells = g.cells || [];
+    if (cells.length < 2) return;
+    const ca = MAPSTORE.cellCenter(cells[0][0], cells[0][1]);
+    const cb = MAPSTORE.cellCenter(cells[1][0], cells[1][1]);
+    const sideW = Math.max(0.3, (typeof CFG !== 'undefined' && CFG.WALL_GAP_SIDE_W) ? CFG.WALL_GAP_SIDE_W : 0.72);
+    const horizontal = ca.z === cb.z;
+    const gx = (ca.x + cb.x) * 0.5;
+    const gz = (ca.z + cb.z) * 0.5;
+    const x0 = gx - CELL, z0 = gz - CELL * 0.5;
+    const w = CELL * 2, h = CELL;
+    const p = w2s(x0, z0);
+    const sw = w * view.scale, sh = h * view.scale;
+    const sidePx = sideW * view.scale;
+    const openPx = sw - sidePx * 2;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(240,176,76,.10)';
+    ctx.fillRect(p.x, p.y, sw, sh);
+    ctx.strokeStyle = 'rgba(240,176,76,.6)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 4]);
+    ctx.strokeRect(p.x + 1, p.y + 1, sw - 2, sh - 2);
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(123,110,92,.95)';
+    ctx.strokeStyle = 'rgba(30,24,18,.65)';
+    if (horizontal) {
+      ctx.fillRect(p.x, p.y, sidePx, sh);
+      ctx.fillRect(p.x + sw - sidePx, p.y, sidePx, sh);
+      ctx.strokeRect(p.x, p.y, sidePx, sh);
+      ctx.strokeRect(p.x + sw - sidePx, p.y, sidePx, sh);
+      ctx.strokeStyle = 'rgba(240,176,76,.55)';
+      ctx.beginPath();
+      ctx.moveTo(p.x + sidePx, p.y);
+      ctx.lineTo(p.x + sidePx, p.y + sh);
+      ctx.moveTo(p.x + sw - sidePx, p.y);
+      ctx.lineTo(p.x + sw - sidePx, p.y + sh);
+      ctx.stroke();
+    } else {
+      ctx.fillRect(p.x, p.y, sw, sidePx);
+      ctx.fillRect(p.x, p.y + sh - sidePx, sw, sidePx);
+      ctx.strokeRect(p.x, p.y, sw, sidePx);
+      ctx.strokeRect(p.x, p.y + sh - sidePx, sw, sidePx);
+      ctx.strokeStyle = 'rgba(240,176,76,.55)';
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y + sidePx);
+      ctx.lineTo(p.x + sw, p.y + sidePx);
+      ctx.moveTo(p.x, p.y + sh - sidePx);
+      ctx.lineTo(p.x + sw, p.y + sh - sidePx);
+      ctx.stroke();
+    }
+    ctx.restore();
+    if (layersOn.labels && view.scale > 9) {
+      drawLabel('缺口 ' + (openPx / view.scale).toFixed(1) + 'm', p.x + sw * 0.5, p.y + sh * 0.5, '#f0c27a');
+    }
   }
 
   function drawHouse(h, owners) {
@@ -1479,6 +1693,30 @@ const Editor = (function () {
     if (selected) ring(q.x, q.y, 15, 'rgba(240,176,76,.95)');
   }
 
+  function drawTestSpawn(p) {
+    const q = pointPx(p.x, p.z);
+    const r = Math.max(11, 0.7 * view.scale);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(90,212,106,.95)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.arc(q.x, q.y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(q.x, q.y + r * 0.55);
+    ctx.lineTo(q.x, q.y - r * 0.85);
+    ctx.lineTo(q.x + r * 0.55, q.y - r * 0.55);
+    ctx.lineTo(q.x, q.y - r * 0.25);
+    ctx.fillStyle = 'rgba(90,212,106,.9)';
+    ctx.fill();
+    ctx.restore();
+    if (layersOn.labels && view.scale > 8) {
+      drawLabel('试玩出生', q.x, q.y - r - 7, '#bdf4a6');
+    }
+  }
+
   function drawExtraction(p) {
     const q = pointPx(p.x, p.z);
     const invalid = invalidRefs.has(p);
@@ -1552,6 +1790,23 @@ const Editor = (function () {
         ctx.strokeRect(p.x + 0.5, p.y + 0.5, CELL * view.scale - 1, CELL * view.scale - 1);
       });
       ctx.restore();
+      return;
+    }
+    if (tool === 'wallGap' && hover) {
+      const pair = wallGapPairAt(hover);
+      if (pair) {
+        pair.cells.forEach(function (cell) {
+          const p = w2s(cell.cx * CELL, cell.cz * CELL);
+          const w = CELL * view.scale;
+          ctx.save();
+          ctx.fillStyle = pair.existing ? 'rgba(226,96,79,.22)' : 'rgba(240,176,76,.22)';
+          ctx.fillRect(p.x, p.y, w, w);
+          ctx.strokeStyle = pair.existing ? 'rgba(226,96,79,.9)' : 'rgba(240,176,76,.9)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(p.x + 1, p.y + 1, w - 2, w - 2);
+          ctx.restore();
+        });
+      }
       return;
     }
     if (tool === 'partition' || tool === 'door' || tool === 'doubleDoor' || tool === 'openWall') {
@@ -1664,8 +1919,12 @@ const Editor = (function () {
       metaRow('露天物资点', map.loot.length + ' 个') +
       metaRow('敌人刷新点', map.enemies.length + ' 个') +
       metaRow('撤离点', map.extractions.length + ' 个') +
+      metaRow('围墙缺口', (map.wallGaps || []).length + ' 处') +
       metaRow('设计标签', map.notes.length + ' 个') +
-      '<div class="ed-btn-row"><button type="button" class="ed-btn small" id="edResizeMap">调整地图尺寸…</button></div>' +
+      metaRow('试玩出生点', testSpawn ? (fmt1(testSpawn.x) + ' / ' + fmt1(testSpawn.z)) : '未设置（使用第一个玩家出生点）') +
+      '<div class="ed-btn-row"><button type="button" class="ed-btn small" id="edResizeMap">调整地图尺寸…</button>' +
+      '<button type="button" class="ed-btn small" id="edSetTestSpawn">设置试玩出生点 (8)</button>' +
+      (testSpawn ? '<button type="button" class="ed-btn small" id="edClearTestSpawn">清除试玩出生点</button>' : '') + '</div>' +
       '<div class="ed-section-title">工具设置</div>' +
       '<div class="ed-field"><label>地板 / 墙体笔刷 <b>' + brush + '×' + brush + '</b></label>' +
         '<select data-mapopt="brush">' +
@@ -1706,6 +1965,18 @@ const Editor = (function () {
     if (helpBtn) helpBtn.addEventListener('click', openHelp);
     const resizeBtn = $('edResizeMap');
     if (resizeBtn) resizeBtn.addEventListener('click', openResizeDialog);
+    const setTestSpawnBtn = $('edSetTestSpawn');
+    if (setTestSpawnBtn) setTestSpawnBtn.addEventListener('click', function () {
+      selectTool('testSpawn');
+      toast('点击地图任意位置设置试玩出生点；右键清除');
+    });
+    const clearTestSpawnBtn = $('edClearTestSpawn');
+    if (clearTestSpawnBtn) clearTestSpawnBtn.addEventListener('click', function () {
+      testSpawn = null;
+      renderInspector();
+      updateStatus();
+      toast('已清除试玩出生点');
+    });
 
     if (!obj) return;
     root.querySelectorAll('[data-prop]').forEach(function (input) {
@@ -1770,6 +2041,10 @@ const Editor = (function () {
     if (delBtn) delBtn.addEventListener('click', deleteSelection);
     const dupBtn = $('edDuplicate');
     if (dupBtn) dupBtn.addEventListener('click', duplicateSelection);
+    const copySelBtn = $('edCopySel');
+    if (copySelBtn) copySelBtn.addEventListener('click', copySelection);
+    const pasteSelBtn = $('edPasteSel');
+    if (pasteSelBtn) pasteSelBtn.addEventListener('click', pasteSelection);
     const rotBtn = $('edRotate');
     if (rotBtn) rotBtn.addEventListener('click', rotateSelection);
     const centerBtn = $('edCenterSel');
@@ -1929,6 +2204,8 @@ const Editor = (function () {
       '</div>' +
       '<button type="button" class="ed-btn small" id="edEndHouse">结束当前房屋 (Esc)</button>' +
       '<button type="button" class="ed-btn small" id="edCenterSel">定位到房屋</button>' +
+      '<button type="button" class="ed-btn small" id="edCopySel">复制房屋</button>' +
+      '<button type="button" class="ed-btn small" id="edPasteSel">粘贴到光标</button>' +
       '<button type="button" class="ed-btn small" id="edFillHouse" title="把房屋轮廓包住的内部格子补成房屋，不会填掉 L / T / 凹形缺口">填充房间内部</button>' +
       '<button type="button" class="ed-btn small" id="edCarveHouse" title="把房屋外接矩形内、不属于这栋房屋的格子清成墙体 / 空地">清空轮廓缺口地板</button>' +
       '<button type="button" class="ed-btn small danger" id="edDelete">删除整栋房屋</button>';
@@ -1949,7 +2226,8 @@ const Editor = (function () {
       extra +
       field('旋转 (°)', 'rot', angleDeg(p.rot), { step: 5 }) +
       '<button type="button" class="ed-btn small" id="edRotate">旋转 90°</button>' +
-      '<button type="button" class="ed-btn small" id="edDuplicate">复制</button>' +
+      '<button type="button" class="ed-btn small" id="edCopySel">复制</button>' +
+      '<button type="button" class="ed-btn small" id="edPasteSel">粘贴到光标</button>' +
       '<button type="button" class="ed-btn small danger" id="edDelete">删除</button>');
   }
 
@@ -2052,6 +2330,128 @@ const Editor = (function () {
     toast('已复制');
   }
 
+  function copySelection() {
+    if (!selection || !selection.ref) {
+      toast('先选择一个房屋或障碍物', 'warn');
+      return;
+    }
+    if (selection.kind === 'prop') {
+      clipboard = { kind: 'prop', data: JSON.parse(JSON.stringify(selection.ref)) };
+      toast('已复制障碍物 · Ctrl+V 粘贴到光标', 'good');
+      return;
+    }
+    if (selection.kind === 'house') {
+      const h = selection.ref;
+      const cells = MAPSTORE.houseCells(h);
+      const b = MAPSTORE.houseBounds(h);
+      if (!cells.length || !b) return;
+      clipboard = {
+        kind: 'house',
+        anchor: { cx: b.minX, cz: b.minZ },
+        data: {
+          name: h.name || '房屋',
+          cells: cells.map(function (c) { return [c.cx, c.cz]; }),
+          doors: (h.doors || []).map(function (d) { return Object.assign({}, d); }),
+          partitions: (h.partitions || []).map(function (p) { return Object.assign({}, p); }),
+          openWalls: (h.openWalls || []).map(function (w) { return Object.assign({}, w); })
+        }
+      };
+      toast('已复制房屋 · Ctrl+V 粘贴到光标', 'good');
+      return;
+    }
+    toast('只能复制房屋或障碍物', 'warn');
+  }
+
+  function findHousePaste(cells, dx, dz, owners) {
+    const can = function (ox, oz) {
+      for (let i = 0; i < cells.length; i++) {
+        const nx = cells[i][0] + ox;
+        const nz = cells[i][1] + oz;
+        if (!MAPSTORE.inBounds(map, nx, nz)) return false;
+        if (owners[keyOf(nx, nz)]) return false;
+      }
+      return true;
+    };
+    if (can(dx, dz)) return { dx: dx, dz: dz };
+    for (let r = 1; r <= 24; r++) {
+      for (let ox = -r; ox <= r; ox++) {
+        for (let oz = -r; oz <= r; oz++) {
+          if (Math.max(Math.abs(ox), Math.abs(oz)) !== r) continue;
+          if (can(dx + ox, dz + oz)) return { dx: dx + ox, dz: dz + oz };
+        }
+      }
+    }
+    return null;
+  }
+
+  function pasteSelection() {
+    if (!clipboard) {
+      toast('剪贴板为空 · 先用 Ctrl+C 复制', 'warn');
+      return;
+    }
+    if (clipboard.kind === 'house') {
+      const data = clipboard.data;
+      let startDx = 1, startDz = 1;
+      if (hover) {
+        const c = cellAt(mouseWorld);
+        const cx = clamp(c.cx, 0, map.cols - 1);
+        const cz = clamp(c.cz, 0, map.rows - 1);
+        startDx = cx - clipboard.anchor.cx;
+        startDz = cz - clipboard.anchor.cz;
+      }
+      const place = findHousePaste(data.cells, startDx, startDz, ownerMap());
+      if (!place) {
+        toast('附近没有足够空间放置房屋', 'warn');
+        return;
+      }
+      pushHistory();
+      const clone = {
+        id: MAPSTORE.uid('h'),
+        name: (data.name || '房屋') + ' 副本',
+        cells: data.cells.map(function (c) { return [c[0] + place.dx, c[1] + place.dz]; }),
+        doors: (data.doors || []).map(function (d) { return Object.assign({}, d, { cx: d.cx + place.dx, cz: d.cz + place.dz }); }),
+        partitions: (data.partitions || []).map(function (p) { return Object.assign({}, p, { cx: p.cx + place.dx, cz: p.cz + place.dz }); }),
+        openWalls: (data.openWalls || []).map(function (w) { return Object.assign({}, w, { cx: w.cx + place.dx, cz: w.cz + place.dz }); })
+      };
+      map.houses.push(clone);
+      clone.cells.forEach(function (c) { MAPSTORE.setCellValue(map, c[0], c[1], 1); });
+      invalidateOwners();
+      activeHouse = clone;
+      selection = { kind: 'house', ref: clone };
+      markDirty();
+      updateValidation();
+      renderInspector();
+      toast('已粘贴房屋 · ' + clone.cells.length + ' 格', 'good');
+      return;
+    }
+    if (clipboard.kind === 'prop') {
+      const data = clipboard.data;
+      const copy = JSON.parse(JSON.stringify(data));
+      let x = data.x + 1, z = data.z + 1;
+      if (hover) {
+        x = snapVal(mouseWorld.x, false);
+        z = snapVal(mouseWorld.z, false);
+      }
+      x = clamp(x, 0.1, map.cols * CELL - 0.1);
+      z = clamp(z, 0.1, map.rows * CELL - 0.1);
+      if (Math.abs(x - data.x) < 0.01 && Math.abs(z - data.z) < 0.01) {
+        x = clamp(x + CELL, 0.1, map.cols * CELL - 0.1);
+        z = clamp(z + CELL, 0.1, map.rows * CELL - 0.1);
+      }
+      copy.x = x;
+      copy.z = z;
+      pushHistory();
+      map.props.push(copy);
+      selection = { kind: 'prop', ref: copy };
+      activeHouse = null;
+      markDirty();
+      updateValidation();
+      renderInspector();
+      toast('已粘贴障碍物', 'good');
+      return;
+    }
+  }
+
   function rotateSelection() {
     if (!selection || !selection.ref) return;
     pushHistory();
@@ -2095,6 +2495,14 @@ const Editor = (function () {
   }
 
   function hoverSpanText() {
+    if (tool === 'wallGap') {
+      if (!hover) return '';
+      const pair = wallGapPairAt(hover);
+      if (!pair) return '围墙缺口 · 需要相邻两格实心墙体';
+      return (pair.existing ? '围墙缺口（点击恢复）' : '围墙缺口 2 格') +
+        ' · ' + pair.cells[0].cx + ',' + pair.cells[0].cz +
+        ' + ' + pair.cells[1].cx + ',' + pair.cells[1].cz;
+    }
     if (tool !== 'doubleDoor' || !hover) return '';
     const e = houseEdgeAt(hover);
     if (!e) return '';
@@ -2121,7 +2529,8 @@ const Editor = (function () {
     el.statusCount.textContent =
       '地板 ' + countFloor() + ' · 房屋 ' + map.houses.length +
       ' · 箱 ' + map.chests.length + ' · 物资 ' + map.loot.length +
-      ' · 敌人 ' + totalEnemies() + ' · 撤离 ' + map.extractions.length;
+      ' · 敌人 ' + totalEnemies() + ' · 撤离 ' + map.extractions.length +
+      ' · 缺口 ' + (map.wallGaps || []).length;
     el.statusSaved.textContent = dirty ? '未保存' : '已保存';
     el.statusSaved.className = 'ed-status-right' + (dirty ? ' dirty' : '');
     updateZoomLabel();
@@ -2204,6 +2613,8 @@ const Editor = (function () {
     el.name.value = map.name;
     selection = null;
     activeHouse = null;
+    clipboard = null;
+    testSpawn = null;
     history = [];
     future = [];
     dirty = false;
@@ -2295,7 +2706,7 @@ const Editor = (function () {
     const inputs = ['edGrowLeft', 'edGrowRight', 'edGrowTop', 'edGrowBottom'].map($);
 
     function removalTotal(r) {
-      return r.houses + r.houseCells + r.doors + r.partitions + r.openWalls + r.props + r.chests +
+      return r.houses + r.houseCells + r.doors + r.partitions + r.openWalls + (r.wallGaps || 0) + r.props + r.chests +
         r.loot + r.enemies + r.spawns + r.extractions + r.notes;
     }
     function removalText(r) {
@@ -2305,6 +2716,7 @@ const Editor = (function () {
       if (r.doors) parts.push(r.doors + ' 扇门');
       if (r.partitions) parts.push(r.partitions + ' 段内墙');
       if (r.openWalls) parts.push(r.openWalls + ' 段拆掉的外墙');
+      if (r.wallGaps) parts.push(r.wallGaps + ' 处围墙缺口');
       if (r.props) parts.push(r.props + ' 个障碍物');
       if (r.chests) parts.push(r.chests + ' 个箱子');
       if (r.loot) parts.push(r.loot + ' 个露天物资点');
@@ -2497,13 +2909,18 @@ const Editor = (function () {
         '<div><b>1 / 2</b> 物资箱 / 武器箱</div><div><b>3</b> 露天物资点</div>' +
         '<div><b>4</b> 敌人刷新点</div><div><b>5</b> 玩家出生点</div>' +
         '<div><b>6</b> 撤离点</div><div><b>7</b> 障碍物</div>' +
-        '<div><b>Delete</b> 删除选择</div><div><b>Ctrl+D</b> 复制选择</div>' +
+        '<div><b>8</b> 临时试玩出生点</div><div><b>Z</b> 围墙缺口（两格实心墙体）</div>' +
+        '<div><b>Ctrl+C / Ctrl+V</b> 复制 / 粘贴房屋与障碍物</div>' +
+        '<div><b>Delete</b> 删除选择</div><div><b>Ctrl+D</b> 原地复制选择</div>' +
         '<div><b>Ctrl+Z / Ctrl+Y</b> 撤销 / 重做</div><div><b>Ctrl+S</b> 保存</div>' +
         '<div><b>F</b> 适应窗口</div><div><b>Esc</b> 取消选择 / 结束当前房屋</div>' +
         '<div><b>Shift+拖动</b> 自由摆放（0.1m 吸附）</div><div><b>滚轮</b> 缩放</div>' +
       '</div>' +
       '<div class="ed-note">房屋外墙自动生成；画成 L / T / 凹形都可以。内墙只能放在同一栋房屋的两个相邻格之间。' +
       '门工具点外墙放外门，点内墙切换内门。' +
+      '选中房屋后可用「填充房间内部」把轮廓内部一次补齐；选中房屋或障碍物后可 Ctrl+C / Ctrl+V 粘贴到光标位置。' +
+      '临时试玩出生点使用工具 8 标记，不会写入地图 JSON；试玩时会从该点开始，右键可清除。' +
+      '围墙缺口工具 Z 只能点地图上由 X 画出的相邻两格实心墙体，会变成中间约 3.12m 可通行、左右保留完整高墙的缺口；残墙有碰撞和视线遮挡，不能放在房屋里。' +
       '顶部「尺寸」可以扩大或缩小地图面积，支持向左 / 右 / 上 / 下调整空间；扩大时已有内容整体保留，缩小时会先提示将被裁掉的边缘内容。' +
       '每张地图至少需要 1 个玩家出生点和 1 个撤离点才能出击。</div>',
       [{ text: '知道了', cls: 'primary' }]);
@@ -2576,16 +2993,22 @@ const Editor = (function () {
       if (!go) return;
     }
     const v = MAPSTORE.validate(map);
-    if (v.errors.length) {
-      const go = confirm('地图还有 ' + v.errors.length + ' 处错误：\n\n' +
-        v.errors.slice(0, 5).map(function (i) { return '· ' + i.msg; }).join('\n') +
+    const errors = testSpawn
+      ? v.errors.filter(function (i) { return i.msg.indexOf('缺少玩家出生点') < 0; })
+      : v.errors;
+    if (errors.length) {
+      const go = confirm('地图还有 ' + errors.length + ' 处错误：\n\n' +
+        errors.slice(0, 5).map(function (i) { return '· ' + i.msg; }).join('\n') +
         '\n\n仍然开始试玩？');
       if (!go) return;
     }
     /* 试玩默认配发两把力学武器：轨道步枪 + 压制重机枪 */
-    const url = 'index.html?map=' + encodeURIComponent(map.id) + '&go=mission&weapons=3,5';
+    let url = 'index.html?map=' + encodeURIComponent(map.id) + '&go=mission&weapons=3,5';
+    if (testSpawn) {
+      url += '&spawn=' + encodeURIComponent(fmt1(testSpawn.x) + ',' + fmt1(testSpawn.z));
+    }
     window.open(url, '_blank', 'noopener');
-    toast('已在新标签页打开试玩', 'good');
+    toast(testSpawn ? '已从临时试玩出生点打开试玩' : '已在新标签页打开试玩', 'good');
   }
 
   /* ================= 键盘 ================= */
@@ -2620,6 +3043,12 @@ const Editor = (function () {
     if ((e.ctrlKey || e.metaKey) && (e.key === 'd' || e.key === 'D')) {
       e.preventDefault(); duplicateSelection(); return;
     }
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C')) {
+      e.preventDefault(); copySelection(); return;
+    }
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'v' || e.key === 'V')) {
+      e.preventDefault(); pasteSelection(); return;
+    }
     if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault(); deleteSelection(); return;
     }
@@ -2628,9 +3057,9 @@ const Editor = (function () {
     const key = e.key.toUpperCase();
     const mapKeys = {
       V: 'select', G: 'floor', X: 'wall', H: 'house', P: 'partition',
-      D: 'door', B: 'doubleDoor', Q: 'openWall', T: 'note', E: 'erase',
+      D: 'door', B: 'doubleDoor', Q: 'openWall', Z: 'wallGap', T: 'note', E: 'erase',
       '1': 'supply', '2': 'weapon', '3': 'loot',
-      '4': 'enemy', '5': 'player', '6': 'extract', '7': 'prop'
+      '4': 'enemy', '5': 'player', '6': 'extract', '7': 'prop', '8': 'testSpawn'
     };
     if (mapKeys[key]) {
       e.preventDefault();

@@ -16,6 +16,7 @@ const World = (function () {
   let respawn = null;
   let test = null;
   let props = [];
+  let wallGaps = [];
   let loot = [];
   let chests = [];
   let houses = [];
@@ -1561,7 +1562,7 @@ const World = (function () {
     rngState = (seed || 1234567) >>> 0 || 1;
     W = CFG.MAP_W; H = CFG.MAP_H;
     floor = new Uint8Array(W * H);
-    rooms = []; props = []; loot = [];
+    rooms = []; props = []; wallGaps = []; loot = [];
     respawn = null; test = null;
     chests = []; houses = []; houseCellIndex = null; pathWallEdges = null; navWalk = null; pathCornerBlocked = null;
     roadCells = null; laneMarks = []; cityStyle = false; plazaCells = null;
@@ -2669,7 +2670,7 @@ const World = (function () {
     W = 24; H = 24;
     floor = new Uint8Array(W * H);
     rooms = [{ x: 1, z: 1, w: W - 2, h: H - 2, cx: W >> 1, cz: H >> 1 }];
-    props = []; loot = []; respawn = null; test = null; chests = []; houses = []; houseCellIndex = null; pathWallEdges = null; navWalk = null; pathCornerBlocked = null;
+    props = []; wallGaps = []; loot = []; respawn = null; test = null; chests = []; houses = []; houseCellIndex = null; pathWallEdges = null; navWalk = null; pathCornerBlocked = null;
     roadCells = null; laneMarks = []; cityStyle = false; plazaCells = null;
     pads = []; enemySpawns = []; customMap = false;
     spawnYaw = 0; floorPoints = []; mapId = ''; mapName = '';
@@ -2813,7 +2814,7 @@ const World = (function () {
     W = Math.max(8, map.cols | 0);
     H = Math.max(8, map.rows | 0);
     floor = new Uint8Array(W * H);
-    rooms = []; props = []; loot = []; chests = []; houses = []; houseCellIndex = null; pathWallEdges = null; navWalk = null; pathCornerBlocked = null;
+    rooms = []; props = []; wallGaps = []; loot = []; chests = []; houses = []; houseCellIndex = null; pathWallEdges = null; navWalk = null; pathCornerBlocked = null;
     roadCells = null; laneMarks = []; cityStyle = false; plazaCells = null;
     pads = []; enemySpawns = []; respawn = null; test = null;
     customMap = true;
@@ -2871,6 +2872,34 @@ const World = (function () {
     (map.houses || []).forEach(function (spec) {
       const h = makeGridHouse(spec);
       if (h) houses.push(h);
+    });
+
+    wallGaps = [];
+    (map.wallGaps || []).forEach(function (g) {
+      if (!g || !Array.isArray(g.cells) || g.cells.length !== 2) return;
+      const a = g.cells[0], b = g.cells[1];
+      if (!Array.isArray(a) || !Array.isArray(b)) return;
+      const ax = a[0] | 0, az = a[1] | 0, bx = b[0] | 0, bz = b[1] | 0;
+      if (!inside(ax, az) || !inside(bx, bz)) return;
+      if (Math.abs(ax - bx) + Math.abs(az - bz) !== 1) return;
+      floor[idx(ax, az)] = 1;
+      floor[idx(bx, bz)] = 1;
+      const ca = cellCenter(ax, az);
+      const cb = cellCenter(bx, bz);
+      const yaw = (az === bz) ? 0 : Math.PI * 0.5;
+      const dirX = Math.cos(yaw), dirZ = -Math.sin(yaw);
+      const sideW = Math.max(0.3, (CFG && CFG.WALL_GAP_SIDE_W) ? CFG.WALL_GAP_SIDE_W : 0.72);
+      const sideOff = CELL - sideW * 0.5;
+      wallGaps.push({
+        cells: [[ax, az], [bx, bz]],
+        x: (ca.x + cb.x) * 0.5,
+        z: (ca.z + cb.z) * 0.5,
+        yaw: yaw,
+        solids: [
+          { x: (ca.x + cb.x) * 0.5 - dirX * sideOff, z: (ca.z + cb.z) * 0.5 - dirZ * sideOff, yaw: yaw, hx: sideW * 0.5, hz: CELL * 0.5 },
+          { x: (ca.x + cb.x) * 0.5 + dirX * sideOff, z: (ca.z + cb.z) * 0.5 + dirZ * sideOff, yaw: yaw, hx: sideW * 0.5, hz: CELL * 0.5 }
+        ]
+      });
     });
 
     (map.props || []).forEach(function (p) {
@@ -2984,6 +3013,7 @@ const World = (function () {
   function buildStatic(geo) {
     const P = PAL;
     const BARRIER_ASSET = (typeof ASSETS !== 'undefined' && ASSETS.barrier) ? ASSETS.barrier : null;
+    const WALLGAP_ASSET = (typeof ASSETS !== 'undefined' && ASSETS.wallgap) ? ASSETS.wallgap : null;
     /* 勾缝底面 */
     geo.plane({
       x: W * CELL * 0.5, y: 0, z: H * CELL * 0.5,
@@ -3076,6 +3106,54 @@ const World = (function () {
           sx: CELL, sy: h, sz: CELL,
           color: PAL.wall, outline: 0.020, shadow: true
         });
+      }
+    }
+
+    /* 围墙缺口：两格实心墙体已经被转换为地板，这里只放低矮碎石模型。
+       模型不参与碰撞 / 视线 / 子弹阻挡，保持完全通行。 */
+    for (let i = 0; i < wallGaps.length; i++) {
+      const g = wallGaps[i];
+      if (WALLGAP_ASSET && WALLGAP_ASSET.ready && WALLGAP_ASSET.body && WALLGAP_ASSET.body.length) {
+        const size = WALLGAP_ASSET.size || [4, 0.62, 2];
+        geo.mesh(WALLGAP_ASSET.body, {
+          x: g.x, y: 0.005, z: g.z, yaw: g.yaw,
+          scaleX: 4 / Math.max(0.01, size[0]),
+          scaleY: 1,
+          scaleZ: 2 / Math.max(0.01, size[2])
+        });
+      } else {
+        /* 资产未加载或 file:// 拦截时的兜底：两侧完整墙 + 低矮碎石带 */
+        const sideW = Math.max(0.3, (CFG && CFG.WALL_GAP_SIDE_W) ? CFG.WALL_GAP_SIDE_W : 0.72);
+        const sideOff = CELL - sideW * 0.5;
+        const dirX = Math.cos(g.yaw), dirZ = -Math.sin(g.yaw);
+        for (let s = -1; s <= 1; s += 2) {
+          geo.box({
+            x: g.x + dirX * sideOff * s, y: CFG.WALL_H * 0.5,
+            z: g.z + dirZ * sideOff * s,
+            sx: sideW, sy: CFG.WALL_H, sz: CELL, yaw: g.yaw,
+            color: PAL.wall, outline: 0.020, shadow: true
+          });
+        }
+        geo.box({
+          x: g.x, y: 0.025, z: g.z,
+          sx: 3.9, sy: 0.05, sz: 1.9, yaw: g.yaw,
+          color: [0.36, 0.33, 0.29], outline: 0
+        });
+        const cos = Math.cos(g.yaw), sin = Math.sin(g.yaw);
+        const chunks = [
+          [-1.2, 0.18, 0.5, 0.21], [-0.5, -0.3, 0.42, 0.16],
+          [0.25, 0.35, 0.5, 0.19], [1.1, -0.15, 0.36, 0.14]
+        ];
+        for (let k = 0; k < chunks.length; k++) {
+          const c = chunks[k];
+          geo.box({
+            x: g.x + c[0] * cos + c[1] * sin,
+            y: c[3] * 0.5 + 0.02,
+            z: g.z - c[0] * sin + c[1] * cos,
+            sx: c[2], sy: c[3], sz: c[2] * 0.7, yaw: g.yaw + 0.35,
+            color: [0.5, 0.455, 0.4], outline: 0.012
+          });
+        }
       }
     }
 
@@ -3226,8 +3304,54 @@ const World = (function () {
     return null;
   }
 
-  /* 射线与掩体箱矩形求交：激光 / 射线武器用，返回最近命中和法线。
-     矩形旋转约定与 rectOverlap2 保持一致。 */
+  function rayGapHit(x0, z0, dx, dz, maxD) {
+    let best = null;
+    for (let gi = 0; gi < wallGaps.length; gi++) {
+      const solids = wallGaps[gi].solids || [];
+      for (let i = 0; i < solids.length; i++) {
+        const sol = solids[i];
+        const yaw = sol.yaw || 0;
+        const c = Math.cos(yaw), s = Math.sin(yaw);
+        const ox = x0 - sol.x, oz = z0 - sol.z;
+        const lx = c * ox - s * oz;
+        const lz = s * ox + c * oz;
+        const ldx = c * dx - s * dz;
+        const ldz = s * dx + c * dz;
+        const hx = sol.hx, hz = sol.hz;
+        let tmin = -Infinity, tmax = Infinity;
+        let nlx = 0, nlz = 0;
+        let miss = false;
+        if (Math.abs(ldx) < 1e-8) {
+          if (lx < -hx || lx > hx) miss = true;
+        } else {
+          let t1 = (-hx - lx) / ldx, t2 = (hx - lx) / ldx, n = -1;
+          if (t1 > t2) { const tt = t1; t1 = t2; t2 = tt; n = 1; }
+          if (t1 > tmin) { tmin = t1; nlx = n; nlz = 0; }
+          if (t2 < tmax) tmax = t2;
+        }
+        if (!miss) {
+          if (Math.abs(ldz) < 1e-8) {
+            if (lz < -hz || lz > hz) miss = true;
+          } else {
+            let t1 = (-hz - lz) / ldz, t2 = (hz - lz) / ldz, n = -1;
+            if (t1 > t2) { const tt = t1; t1 = t2; t2 = tt; n = 1; }
+            if (t1 > tmin) { tmin = t1; nlx = 0; nlz = n; }
+            if (t2 < tmax) tmax = t2;
+          }
+        }
+        if (miss || tmax < 0 || tmin > tmax || tmin < 0 || tmin > maxD) continue;
+        if (!best || tmin < best.d) {
+          best = {
+            d: tmin,
+            nx: c * nlx + s * nlz,
+            nz: -s * nlx + c * nlz
+          };
+        }
+      }
+    }
+    return best;
+  }
+
   function rayBarrierHit(x0, z0, dx, dz, maxD) {
     let best = null;
     for (let i = 0; i < props.length; i++) {
@@ -3273,6 +3397,17 @@ const World = (function () {
     return best;
   }
 
+  function gapSolidBlocked(x, z, r) {
+    for (let i = 0; i < wallGaps.length; i++) {
+      const solids = wallGaps[i].solids || [];
+      for (let k = 0; k < solids.length; k++) {
+        const s = solids[k];
+        if (rectOverlap2(s.x, s.z, s.yaw, s.hx, s.hz, x, z, r)) return true;
+      }
+    }
+    return false;
+  }
+
   function blocked(x, z, r, passDoors) {
     for (let dz = -1; dz <= 1; dz++) {
       for (let dx = -1; dx <= 1; dx++) {
@@ -3292,6 +3427,7 @@ const World = (function () {
       if (ch.corpse || ch.cr <= 0) continue;
       if (rectOverlap(ch.x, ch.z, ch.yaw || 0, 0.62, x, z, r)) return true;
     }
+    if (gapSolidBlocked(x, z, r)) return true;
     if (houseBlocked(x, z, r, passDoors)) return true;
     return false;
   }
@@ -3306,6 +3442,7 @@ const World = (function () {
       if (p.kind === 'barrier') continue;
       if (propOverlap(p, x, z, 0)) return true;
     }
+    if (gapSolidBlocked(x, z, 0)) return true;
     if (houseBlocked(x, z, 0)) return true;
     return false;
   }
@@ -3496,11 +3633,16 @@ const World = (function () {
 
   function rayWallHit(x0, z0, dx, dz, maxD) {
     const grid = rayGridWallHit(x0, z0, dx, dz, maxD);
+    let best = grid;
     const hh = houseRayHit(x0, z0, dx, dz, maxD);
-    if (hh && hh.d < grid.d - 1e-6) {
-      return { d: hh.d, axis: 'house', nx: hh.nx, nz: hh.nz };
+    if (hh && hh.d < best.d - 1e-6) {
+      best = { d: hh.d, axis: 'house', nx: hh.nx, nz: hh.nz };
     }
-    return grid;
+    const gh = rayGapHit(x0, z0, dx, dz, maxD);
+    if (gh && gh.d < best.d - 1e-6) {
+      best = { d: gh.d, axis: 'gap', nx: gh.nx, nz: gh.nz };
+    }
+    return best;
   }
 
   /* 视线：两点之间是否被墙挡住 */
@@ -3716,6 +3858,7 @@ const World = (function () {
     houseAt: houseAt,
     houseDistance: houseDistance,
     get houses() { return houses; },
+    get wallGaps() { return wallGaps; },
     get W() { return W; },
     get H() { return H; },
     get rooms() { return rooms; },

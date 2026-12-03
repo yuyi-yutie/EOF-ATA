@@ -12,7 +12,7 @@ const QuestEditor = (function () {
   const KEY = 'eofata3d.questdesign.v1';
   const SCHEMA = 'eofata3d.questdesign';
   const VERSION = 2;
-  const REVISION = '20261203-quest4';
+  const REVISION = '20261203-quest5';
   const SNAP = 20;
   const NODE_W = 260;
   const NODE_H = 118;
@@ -25,8 +25,14 @@ const QuestEditor = (function () {
     { id: 'haul', name: '单次撤离带出价值（结算）', unit: 'NB' },
     { id: 'data', name: '获取数据（结算）', unit: 'NB' },
     { id: 'dismantle', name: '分解物资价值（结算）', unit: 'NB' },
-    { id: 'extract', name: '成功撤离（结算）', unit: '次' }
+    { id: 'extract', name: '成功撤离（结算）', unit: '次' },
+    { id: 'chips', name: '上交芯片', unit: '个' },
+    { id: 'enter_map', name: '进入指定地图', unit: '次' },
+    { id: 'bring_item', name: '带出指定物品', unit: '个' },
+    { id: 'mag_kills', name: '单弹夹击杀', unit: '个' },
+    { id: 'chain_kills', name: '连锁伤害击杀', unit: '个' }
   ];
+  const WEAPON_TAGS = ['力学', '声学', '光学', '热学', '电学'];
   const ENEMY_FILTERS = [
     { id: 'any', name: '任意敌对单位' },
     { id: 'spitter', name: '喷吐体' },
@@ -137,9 +143,12 @@ const QuestEditor = (function () {
       title: title,
       desc: desc || '',
       reward: reward || 0,
+      rewardAi: '',
       parents: (parents || []).slice(),
       x: x,
       y: y,
+      hidden: false,
+      pending: false,
       aiPrompt: aiPrompt || ''
     };
   }
@@ -233,7 +242,12 @@ const QuestEditor = (function () {
       type: validType ? o.type : 'none',
       count: Math.max(0, int(o.count, 0)),
       enemy: validEnemy ? o.enemy : 'any',
-      mode: o.mode === 'best' ? 'best' : 'add'
+      mode: o.mode === 'best' ? 'best' : 'add',
+      mapFilter: String(o.mapFilter || '').slice(0, 32),
+      itemName: String(o.itemName || '').slice(0, 64),
+      weaponTag: WEAPON_TAGS.indexOf(o.weaponTag) >= 0 ? o.weaponTag : '',
+      requireExtract: !!o.requireExtract,
+      noKills: !!o.noKills
     };
   }
 
@@ -253,10 +267,12 @@ const QuestEditor = (function () {
       title: String(raw.title || ('任务 ' + (index + 1))).slice(0, 80),
       desc: String(raw.desc || '').slice(0, 500),
       reward: Math.max(0, int(raw.reward, 0)),
+      rewardAi: String(raw.rewardAi || '').slice(0, 2000),
       parents: Array.isArray(raw.parents) ? raw.parents.map(String) : (raw.parent ? [String(raw.parent)] : []),
       x: isFinite(Number(raw.x)) ? Number(raw.x) : NaN,
       y: isFinite(Number(raw.y)) ? Number(raw.y) : NaN,
       hidden: !!raw.hidden,
+      pending: !!raw.pending,
       objective: sanitizeObjective(raw.objective),
       aiPrompt: String(raw.aiPrompt || '').slice(0, 3000)
     };
@@ -324,6 +340,7 @@ const QuestEditor = (function () {
         color: String(line.color || COLORS[li % COLORS.length].value),
         description: String(line.description || '').slice(0, 240),
         hidden: !!line.hidden,
+        pending: !!line.pending,
         nodes: []
       };
       const ids = {};
@@ -409,8 +426,16 @@ const QuestEditor = (function () {
   function objectiveMeta(type) {
     return OBJECTIVE_TYPES.filter(function (t) { return t.id === type; })[0] || OBJECTIVE_TYPES[0];
   }
+  function nodePending(line, node) {
+    return !!(line && line.pending) || !!(node && node.pending);
+  }
   function nodeHidden(line, node) {
-    return !!(line && line.hidden) || !!(node && node.hidden);
+    return !!(line && line.hidden) || !!(node && node.hidden) || nodePending(line, node);
+  }
+  function nodeStatus(line, node) {
+    if (nodePending(line, node)) return 'pending';
+    if (!!(line && line.hidden) || !!(node && node.hidden)) return 'hidden';
+    return 'live';
   }
   function hiddenNodes() {
     const out = [];
@@ -503,7 +528,9 @@ const QuestEditor = (function () {
           title: node.title,
           desc: node.desc,
           reward: node.reward,
+          rewardAi: node.rewardAi || '',
           hidden: nodeHidden(line, node),
+          pending: nodePending(line, node),
           objective: objectiveOf(node),
           parentIds: parentsOf(node).slice(),
           parentTitles: parents.map(function (p) { return p.title; }),
@@ -598,6 +625,13 @@ const QuestEditor = (function () {
         if (!n.aiPrompt.trim()) issues.push({ level: 'warn', lineId: line.id, nodeId: n.id, text: '缺少 AI 描述' });
         if (!nodeHidden(line, n) && n.objective && n.objective.type !== 'none' && n.objective.count <= 0) {
           issues.push({ level: 'error', lineId: line.id, nodeId: n.id, text: '任务目标数量必须大于 0' });
+        }
+        if (!nodeHidden(line, n) && n.objective && n.objective.type === 'bring_item' && !n.objective.itemName) {
+          issues.push({ level: 'warn', lineId: line.id, nodeId: n.id, text: '带出物品任务没有填写物品名称' });
+        }
+        if (!nodeHidden(line, n) && n.objective &&
+            (n.objective.type === 'mag_kills' || n.objective.type === 'chain_kills') && !n.objective.weaponTag) {
+          issues.push({ level: 'warn', lineId: line.id, nodeId: n.id, text: '武器击杀任务没有选择武器系列' });
         }
         if (!nodeHidden(line, n) && (!n.objective || n.objective.type === 'none')) {
           issues.push({ level: 'warn', lineId: line.id, nodeId: n.id, text: '投放中的任务没有可检测目标' });
@@ -793,14 +827,19 @@ const QuestEditor = (function () {
     if (!el.lines) return;
     el.lines.innerHTML = '';
     const ordered = design.questlines.slice().sort(function (a, b) {
-      return (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0);
+      const sa = (a.hidden || a.pending) ? 1 : 0;
+      const sb = (b.hidden || b.pending) ? 1 : 0;
+      return sa - sb;
     });
     ordered.forEach(function (line) {
       const b = document.createElement('button');
+      const inactive = !!(line.hidden || line.pending);
       b.type = 'button';
-      b.className = 'tt-tree-tab' + (line.id === lineId ? ' on' : '') + (line.hidden ? ' hidden-line' : '');
+      b.className = 'tt-tree-tab' + (line.id === lineId ? ' on' : '') +
+        (inactive ? ' hidden-line' : '') + (line.pending ? ' pending-line' : '');
       b.style.setProperty('--tc', line.color);
-      b.innerHTML = esc(line.name) + (line.hidden ? '<em class="qe-hidden-tag">占位</em>' : '') +
+      b.innerHTML = esc(line.name) +
+        (line.pending ? '<em class="qe-hidden-tag pending">待实现</em>' : (line.hidden ? '<em class="qe-hidden-tag">占位</em>' : '')) +
         '<span class="tt-tab-count">' + line.nodes.length + '</span>';
       b.addEventListener('click', function () { switchLine(line.id); });
       el.lines.appendChild(b);
@@ -882,13 +921,17 @@ const QuestEditor = (function () {
     const ai = (node.aiPrompt || '').trim();
     const parents = parentsOf(node).length;
     const sel = node.id === selection.nodeId ? ' sel' : '';
-    const hidden = nodeHidden(line, node);
+    const status = nodeStatus(line, node);
+    const hidden = status !== 'live';
     const obj = objectiveOf(node);
     const objMeta = objectiveMeta(obj.type);
-    return '<div class="tt-node quest-node' + sel + (hidden ? ' hidden-node' : '') + '" data-node-id="' + esc(node.id) + '"' +
+    return '<div class="tt-node quest-node' + sel + (hidden ? ' hidden-node' : '') +
+        (status === 'pending' ? ' pending-node' : '') + '" data-node-id="' + esc(node.id) + '"' +
       ' style="left:' + node.x + 'px;top:' + node.y + 'px;--nc:' + esc(line.color) + '"' +
       ' title="' + esc(node.title + ' · ' + node.id) + '">' +
-      '<span class="tt-status-badge">' + (hidden ? '占位 · 不投放' : '任务') + '</span>' +
+      '<span class="tt-status-badge">' +
+        (status === 'pending' ? '待实现 · 未投放' : (hidden ? '占位 · 不投放' : '任务')) +
+      '</span>' +
       '<span class="tt-kicker">QUEST NODE</span>' +
       '<span class="tt-name">' + esc(node.title) + '</span>' +
       '<span class="tt-desc">' + esc(node.desc || '（还没有描述）') + '</span>' +
@@ -992,8 +1035,9 @@ const QuestEditor = (function () {
       html += field('颜色', colorSelect(prefix('lineColor'), line.color));
       html += field('说明', '<textarea id="' + prefix('lineDesc') + '">' + esc(line.description) + '</textarea>');
       html += field('投放状态', '<select id="' + prefix('lineHidden') + '">' +
-        '<option value="0"' + (line.hidden ? '' : ' selected') + '>游戏内显示</option>' +
-        '<option value="1"' + (line.hidden ? ' selected' : '') + '>占位 · 不投放</option>' +
+        '<option value="live"' + (!line.hidden && !line.pending ? ' selected' : '') + '>游戏内显示</option>' +
+        '<option value="hidden"' + (line.hidden ? ' selected' : '') + '>占位 · 不投放</option>' +
+        '<option value="pending"' + (line.pending ? ' selected' : '') + '>待实现 · 不投放</option>' +
       '</select>');
       html += '<div class="ed-meta"><span>节点</span><b>' + line.nodes.length + '</b></div>';
       html += '<div class="ed-meta"><span>AI 描述</span><b>' + aiCount + ' / ' + line.nodes.length + '</b></div>';
@@ -1008,7 +1052,8 @@ const QuestEditor = (function () {
       bindSelect(prefix('lineColor'), function (v) { line.color = v; renderCanvas(); renderLines(); });
       bindText(prefix('lineDesc'), function (v) { line.description = String(v).slice(0, 240); }, {});
       bindSelect(prefix('lineHidden'), function (v) {
-        line.hidden = v === '1';
+        line.hidden = v === 'hidden';
+        line.pending = v === 'pending';
         renderCanvas(); renderLines(); renderHiddenList(); updateStatus();
       });
       const addStart = $(prefix('addStart'));
@@ -1024,13 +1069,15 @@ const QuestEditor = (function () {
     html += field('标题', '<input id="' + prefix('nodeTitle') + '" type="text" maxlength="80" value="' + esc(node.title) + '">');
     html += field('描述', '<textarea id="' + prefix('nodeDesc') + '" maxlength="500">' + esc(node.desc) + '</textarea>');
     html += field('奖励 NB', '<input id="' + prefix('nodeReward') + '" type="number" min="0" step="10" value="' + node.reward + '">');
+    html += field('奖励 AI 描述', '<textarea id="' + prefix('nodeRewardAi') + '" maxlength="2000" placeholder="描述数值奖励之外的奖励：物品、解锁、对话、后续任务等，只给 AI / 开发看。">' + esc(node.rewardAi || '') + '</textarea>');
     html += field('前置任务', parentRows(line, node));
 
     const obj = objectiveOf(node);
     const objMeta = objectiveMeta(obj.type);
     html += field('投放状态', '<select id="' + prefix('nodeHidden') + '">' +
-      '<option value="0"' + (node.hidden ? '' : ' selected') + '>游戏内显示</option>' +
-      '<option value="1"' + (node.hidden ? ' selected' : '') + '>占位 · 不投放</option>' +
+      '<option value="live"' + (!node.hidden && !node.pending ? ' selected' : '') + '>游戏内显示</option>' +
+      '<option value="hidden"' + (node.hidden ? ' selected' : '') + '>占位 · 不投放</option>' +
+      '<option value="pending"' + (node.pending ? ' selected' : '') + '>待实现 · 不投放</option>' +
     '</select>');
 
     html += '<div class="tt-section-title">任务目标</div>';
@@ -1047,6 +1094,38 @@ const QuestEditor = (function () {
         html += field('敌人筛选', '<select id="' + prefix('objEnemy') + '">' +
           ENEMY_FILTERS.map(function (t) {
             return '<option value="' + t.id + '"' + (t.id === obj.enemy ? ' selected' : '') + '>' + esc(t.name) + '</option>';
+          }).join('') +
+        '</select>');
+        html += '<label class="qe-check"><input type="checkbox" id="' + prefix('objNeedExtract') + '"' +
+          (obj.requireExtract ? ' checked' : '') + '> 必须成功撤离后才完成</label>';
+      }
+      if (obj.type === 'extract') {
+        html += '<label class="qe-check"><input type="checkbox" id="' + prefix('objNoKills') + '"' +
+          (obj.noKills ? ' checked' : '') + '> 本局必须 0 击杀</label>';
+      }
+      if (obj.type === 'enter_map' || obj.type === 'extract' || obj.type === 'bring_item') {
+        const mapOpts = [
+          { v: '', t: '任意地图' },
+          { v: 'procedural', t: '混乱区（随机地图）' },
+          { v: 'custom', t: '自定义地图' }
+        ];
+        if (obj.mapFilter && !mapOpts.some(function (o) { return o.v === obj.mapFilter; })) {
+          mapOpts.push({ v: obj.mapFilter, t: '指定：' + obj.mapFilter });
+        }
+        html += field('地图筛选', '<select id="' + prefix('objMap') + '">' +
+          mapOpts.map(function (o) {
+            return '<option value="' + esc(o.v) + '"' + (o.v === obj.mapFilter ? ' selected' : '') + '>' + esc(o.t) + '</option>';
+          }).join('') +
+        '</select>');
+      }
+      if (obj.type === 'bring_item') {
+        html += field('物品名称', '<input id="' + prefix('objItem') + '" type="text" maxlength="64" value="' + esc(obj.itemName || '') + '">');
+      }
+      if (obj.type === 'mag_kills' || obj.type === 'chain_kills') {
+        html += field('武器系列', '<select id="' + prefix('objWeapon') + '">' +
+          '<option value=""' + (obj.weaponTag ? '' : ' selected') + '>任意系列</option>' +
+          WEAPON_TAGS.map(function (tag) {
+            return '<option value="' + esc(tag) + '"' + (obj.weaponTag === tag ? ' selected' : '') + '>' + esc(tag) + '</option>';
           }).join('') +
         '</select>');
       }
@@ -1076,17 +1155,17 @@ const QuestEditor = (function () {
     bindText(prefix('nodeTitle'), function (v) { node.title = String(v).slice(0, 80); renderCanvas(); renderAiTasks(); updateStatus(); }, {});
     bindText(prefix('nodeDesc'), function (v) { node.desc = String(v).slice(0, 500); renderCanvas(); }, {});
     bindText(prefix('nodeReward'), function (v) { node.reward = Math.max(0, int(v, 0)); renderCanvas(); }, {});
+    bindText(prefix('nodeRewardAi'), function (v) { node.rewardAi = String(v).slice(0, 2000); }, {});
     bindSelect(prefix('nodeHidden'), function (v) {
-      node.hidden = v === '1';
+      node.hidden = v === 'hidden';
+      node.pending = v === 'pending';
       renderCanvas(); renderHiddenList(); updateStatus();
     });
     bindSelect(prefix('objType'), function (v) {
-      node.objective = sanitizeObjective({
+      node.objective = sanitizeObjective(Object.assign({}, node.objective, {
         type: v,
-        count: node.objective && node.objective.count ? node.objective.count : (v === 'none' ? 0 : 1),
-        enemy: node.objective ? node.objective.enemy : 'any',
-        mode: node.objective ? node.objective.mode : 'add'
-      });
+        count: node.objective && node.objective.count ? node.objective.count : (v === 'none' ? 0 : 1)
+      }));
       renderInspector(); renderCanvas(); updateStatus();
     });
     const objCountInput = $(prefix('objCount'));
@@ -1096,12 +1175,9 @@ const QuestEditor = (function () {
         if (!rememberedCount) { remember(); rememberedCount = true; }
       });
       objCountInput.addEventListener('input', function () {
-        node.objective = sanitizeObjective({
-          type: node.objective.type,
-          count: int(objCountInput.value, 0),
-          enemy: node.objective.enemy,
-          mode: node.objective.mode
-        });
+        node.objective = sanitizeObjective(Object.assign({}, node.objective, {
+          count: int(objCountInput.value, 0)
+        }));
         markDirty();
       });
       objCountInput.addEventListener('blur', function () { rememberedCount = false; saveNow(); renderCanvas(); });
@@ -1116,6 +1192,38 @@ const QuestEditor = (function () {
     if (objMode) objMode.addEventListener('change', function () {
       remember();
       node.objective.mode = objMode.value === 'best' ? 'best' : 'add';
+      markDirty(); renderCanvas();
+    });
+    const objMap = $(prefix('objMap'));
+    if (objMap) objMap.addEventListener('change', function () {
+      remember();
+      node.objective.mapFilter = objMap.value;
+      markDirty(); renderCanvas();
+    });
+    const objItem = $(prefix('objItem'));
+    if (objItem) {
+      objItem.addEventListener('input', function () {
+        node.objective.itemName = String(objItem.value).slice(0, 64);
+        markDirty();
+      });
+      objItem.addEventListener('blur', function () { saveNow(); renderCanvas(); });
+    }
+    const objWeapon = $(prefix('objWeapon'));
+    if (objWeapon) objWeapon.addEventListener('change', function () {
+      remember();
+      node.objective.weaponTag = objWeapon.value;
+      markDirty(); renderCanvas();
+    });
+    const objNeedExtract = $(prefix('objNeedExtract'));
+    if (objNeedExtract) objNeedExtract.addEventListener('change', function () {
+      remember();
+      node.objective.requireExtract = !!objNeedExtract.checked;
+      markDirty(); renderCanvas();
+    });
+    const objNoKills = $(prefix('objNoKills'));
+    if (objNoKills) objNoKills.addEventListener('change', function () {
+      remember();
+      node.objective.noKills = !!objNoKills.checked;
       markDirty(); renderCanvas();
     });
     bindParentRows(line, node);
@@ -1236,17 +1344,19 @@ const QuestEditor = (function () {
     if (el.hiddenHint) el.hiddenHint.textContent = list.length ? (list.length + ' 个') : '0 个';
     el.hiddenList.innerHTML = '';
     if (!list.length) {
-      el.hiddenList.innerHTML = '<div class="qe-hidden-empty">没有占位任务。</div>';
+      el.hiddenList.innerHTML = '<div class="qe-hidden-empty">没有占位 / 待实现任务。</div>';
       return;
     }
     list.forEach(function (item) {
+      const status = nodeStatus(item.line, item.node);
       const card = document.createElement('button');
       card.type = 'button';
-      card.className = 'qe-hidden-card';
+      card.className = 'qe-hidden-card' + (status === 'pending' ? ' pending' : '');
       card.innerHTML =
         '<div class="qe-hidden-top"><b>' + esc(item.node.title) + '</b><em>' +
-          esc(item.line.name) + (item.line.hidden ? ' · 整条线' : '') + '</em></div>' +
-        '<div class="qe-hidden-meta">' + esc(item.node.id) + ' · +' + esc(item.node.reward) + ' NB</div>' +
+          esc(item.line.name) + (item.line.pending ? ' · 整条线待实现' : (item.line.hidden ? ' · 整条线占位' : '')) + '</em></div>' +
+        '<div class="qe-hidden-meta">' + (status === 'pending' ? '待实现' : '占位') + ' · ' +
+          esc(item.node.id) + ' · +' + esc(item.node.reward) + ' NB</div>' +
         '<div class="qe-hidden-desc">' + esc(item.node.desc || '（没有描述）') + '</div>';
       card.addEventListener('click', function () {
         if (lineId !== item.line.id) switchLine(item.line.id);
@@ -1447,6 +1557,7 @@ const QuestEditor = (function () {
       renderCanvas();
       renderInspector();
       renderAiTasks();
+      renderTools();
       renderSideTabs();
       updateStatus();
     }
@@ -1458,6 +1569,7 @@ const QuestEditor = (function () {
     renderCanvas();
     renderInspector();
     renderAiTasks();
+    renderTools();
     renderSideTabs();
     updateStatus();
   }
