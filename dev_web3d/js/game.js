@@ -6900,10 +6900,19 @@ const G = (function () {
     seed = (Math.random() * 1e9) | 0;
     const mapId = (!isTest && cfg.mapId) ? cfg.mapId : '';
     const customMap = (mapId && typeof MAPSTORE !== 'undefined') ? MAPSTORE.get(mapId) : null;
+    const isPlaytest = QS.get('playtest') === '1';
+    const fullSpawn = isPlaytest || QS.get('selftest') === '1' || QS.get('aistress') === '1';
     if (isTest) World.genTest(seed);
     else if (customMap) World.loadMap(customMap, seed);
     else if (QS.get('mapgen') === 'rooms') World.gen(seed);   /* 旧版“挖房间”地图，保留用于对比 */
     else World.genCity(seed);                                  /* 程序化街区：带房屋 / 内墙 / 门 / 街道 */
+
+    /* 自定义地图默认 50% 刷新箱子 / 露天物资 / 敌人刷点；
+       编辑器试玩 / 自测入口保持 100% 刷新。随机生成地图不受影响。 */
+    if (customMap && !fullSpawn) {
+      const spawnStats = World.applySpawnFilter(0.5);
+      console.info('[map] 自定义地图刷新率 50%', spawnStats.before, '->', spawnStats.after);
+    }
     R.buildStatic(function (geo) { World.buildStatic(geo); });
     if (typeof MINIMAP !== 'undefined') MINIMAP.build();
 

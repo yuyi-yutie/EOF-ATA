@@ -3818,10 +3818,35 @@ const World = (function () {
     return { x: spawn.x + 6, z: spawn.z + 6 };
   }
 
+  /* 自定义地图刷新率：每个箱子 / 露天物资 / 敌人刷点独立判定。
+     只在自定义地图加载完成后调用；rate=1 表示全部刷新（编辑器试玩）。 */
+  function applySpawnFilter(rate) {
+    const keepRate = Math.max(0, Math.min(1, isFinite(rate) ? +rate : 0.5));
+    const before = { chests: chests.length, loot: loot.length, enemySpawns: enemySpawns.length };
+    if (keepRate < 1) {
+      for (let i = chests.length - 1; i >= 0; i--) {
+        if (Math.random() >= keepRate) chests.splice(i, 1);
+      }
+      for (let i = loot.length - 1; i >= 0; i--) {
+        if (Math.random() >= keepRate) loot.splice(i, 1);
+      }
+      for (let i = enemySpawns.length - 1; i >= 0; i--) {
+        if (Math.random() >= keepRate) enemySpawns.splice(i, 1);
+      }
+      rebuildNavWalk();
+    }
+    return {
+      rate: keepRate,
+      before: before,
+      after: { chests: chests.length, loot: loot.length, enemySpawns: enemySpawns.length }
+    };
+  }
+
   const api = {
     gen: gen,
     genCity: genCity,
     genTest: genTest,
+    applySpawnFilter: applySpawnFilter,
     loadMap: loadMap,
     buildStatic: buildStatic,
     isFloor: isFloor,

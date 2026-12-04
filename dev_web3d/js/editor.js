@@ -3016,7 +3016,7 @@ const Editor = (function () {
       if (!go) return;
     }
     /* 试玩默认配发两把力学武器：轨道步枪 + 压制重机枪 */
-    let url = 'index.html?map=' + encodeURIComponent(map.id) + '&go=mission&weapons=3,5';
+    let url = 'index.html?map=' + encodeURIComponent(map.id) + '&go=mission&playtest=1&weapons=3,5';
     if (testSpawn) {
       url += '&spawn=' + encodeURIComponent(fmt1(testSpawn.x) + ',' + fmt1(testSpawn.z));
     }
