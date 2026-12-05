@@ -335,8 +335,7 @@
         { x: 22, z: 40, type: 'squad', count: 2, radius: 3 },
         { x: 52, z: 54, type: 'squad', count: 1, radius: 3 }
       ],
-      playerSpawns: [{ x: 8, z: 76 }],
-      extractions: [{ x: 80, z: 80 }]
+      playerSpawns: [{ x: 8, z: 76 }]
     };
   }
 
@@ -885,7 +884,7 @@
       eq('heal full', p.hp, p.maxHp);
       eq('heal cost', p.data, 200 - CFG.HEAL_COST);
 
-      /* ---------- 8. 拾取 + 站入撤离台（真实 update 循环） ---------- */
+      /* ---------- 8. 拾取 + 撤离信号 / 撤离圈（真实 update 循环） ---------- */
       Inventory.close();
       Inventory.addItem(ITEMS.roll('epic'));
       const node = World.loot.filter(function (l) {
@@ -915,12 +914,26 @@
       const storedCount = p.inv.length;
       const stashBefore = Store.stashCount();
       const bankBefore = Store.bank();
-      const runData = p.data;
       p.hp = p.maxHp;
-      G.debug.teleport(World.pad.x, World.pad.z);
+      /* 新撤离机制：找一块空旷室外，发送信号并等待撤离圈 */
+      let open = null;
+      for (let i = 0; i < 400 && !open; i++) {
+        const q = World.randomFloorPoint({ x: p.x, z: p.z }, 0);
+        if (G.debug.signalAt && G.debug.signalAt(q.x, q.z)) open = q;
+      }
+      check('found open signal point', !!open);
+      if (open) G.debug.teleport(open.x, open.z);
       G.debug.clearEnemies();
-      for (let i = 0; i < 170 && !G.ended; i++) G.debug.tick(0.05);
-      check('stand on pad extracts', G.ended);
+      p.data = Math.max(p.data, CFG.EXTRACT_SIGNAL_COST + 300);
+      const dataBeforeSignal = p.data;
+      check('send extraction signal', G.debug.sendSignal());
+      eq('signal data cost', p.data, dataBeforeSignal - CFG.EXTRACT_SIGNAL_COST);
+      check('signal incoming', G.state.exfil.phase === 'incoming');
+      G.debug.clearEnemies();
+      const runData = p.data;
+      G.state.exfil.t = 0.01;
+      for (let i = 0; i < 220 && !G.ended; i++) G.debug.tick(0.05);
+      check('signal extraction completes', G.ended);
       eq('stash after extract', Store.stashCount(), stashBefore + storedCount);
       eq('bank after extract', Store.bank(), bankBefore + runData);
       eq('stats extracts', Store.stats().extracts, 1);

@@ -7,7 +7,7 @@
    ============================================================ */
 
 const ASSETS = (function () {
-  const V = '20261203a32';
+  const V = '20261205a1';
   const DEVICE_IDS = ['armory', 'printer', 'storage', 'fabricator', 'comms', 'teleporter'];
   const chest = {
     ready: false,
@@ -50,6 +50,8 @@ const ASSETS = (function () {
   /* 掩体箱：单个 Blender 网格，按地图里的 w / d / h 做非等比缩放 */
   const barrier = { ready: false, body: null, center: [0, 0.375, 0], size: [2.4, 0.75, 0.9], error: null };
   const wallgap = { ready: false, body: null, center: [0, 1.2, 0], size: [4.0, 2.4, 2.0], error: null };
+  /* 撤离信号指示装置：悬停在撤离圈上方的低模浮空信标。 */
+  const extractbeacon = { ready: false, body: null, center: [0, 0, 0], size: [1.6, 1.4, 1.6], error: null };
   let loading = null;
 
   function parseMtl(text) {
@@ -272,6 +274,12 @@ const ASSETS = (function () {
       }).catch(function () { return null; }),
       get('assets/wallgap/wallgap.mtl?v=' + V).then(function (r) {
         return r.ok ? r.text() : '';
+      }).catch(function () { return ''; }),
+      get('assets/extractbeacon/extractbeacon.obj?v=' + V).then(function (r) {
+        return r.ok ? r.text() : null;
+      }).catch(function () { return null; }),
+      get('assets/extractbeacon/extractbeacon.mtl?v=' + V).then(function (r) {
+        return r.ok ? r.text() : '';
       }).catch(function () { return ''; })
     ]).then(function (res) {
       function assign(target, objText, mtlText, json) {
@@ -333,10 +341,10 @@ const ASSETS = (function () {
         }
         return target;
       }
-      function assignWallGap(target, objText, mtlText) {
+      function assignMerged(target, objText, mtlText) {
         if (!objText) return target;
         const groups = parseObj(objText, parseMtl(mtlText), true);
-        /* wallgap_body 名字里含 wall，会被 groupOf 归到 wall 组；这里合并所有组。 */
+        /* 多盒体 / 多材质导出的资产合并为一个网格，保留逐面材质颜色。 */
         const arr = [];
         for (const k in groups) {
           for (let i = 0; i < groups[k].length; i++) arr.push(groups[k][i]);
@@ -368,8 +376,12 @@ const ASSETS = (function () {
         return !!(devices.list[id] && devices.list[id].length);
       });
       assignBarrier(barrier, res[10], res[11]);
-      assignWallGap(wallgap, res[12], res[13]);
-      return { chest: chest, weaponcrate: weaponcrate, house: house, devices: devices, barrier: barrier, wallgap: wallgap };
+      assignMerged(wallgap, res[12], res[13]);
+      assignMerged(extractbeacon, res[14], res[15]);
+      return {
+        chest: chest, weaponcrate: weaponcrate, house: house, devices: devices,
+        barrier: barrier, wallgap: wallgap, extractbeacon: extractbeacon
+      };
     }).catch(function (err) {
       chest.error = String(err);
       weaponcrate.error = String(err);
@@ -383,7 +395,12 @@ const ASSETS = (function () {
       barrier.ready = false;
       wallgap.ready = false;
       wallgap.error = String(err);
-      return { chest: chest, weaponcrate: weaponcrate, house: house, devices: devices, barrier: barrier, wallgap: wallgap };
+      extractbeacon.ready = false;
+      extractbeacon.error = String(err);
+      return {
+        chest: chest, weaponcrate: weaponcrate, house: house, devices: devices,
+        barrier: barrier, wallgap: wallgap, extractbeacon: extractbeacon
+      };
     });
     return loading;
   }
@@ -400,6 +417,7 @@ const ASSETS = (function () {
     devices: devices,
     barrier: barrier,
     wallgap: wallgap,
+    extractbeacon: extractbeacon,
     load: load
   };
 })();

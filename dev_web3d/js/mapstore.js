@@ -54,14 +54,13 @@ const MAPSTORE = (function () {
       loot: [],
       enemies: [],
       playerSpawns: [],
-      extractions: [],
       notes: []
     });
   }
 
   /* 只扩大、不裁剪地图：left / right / top / bottom 为各方向新增格数。
      新增格用 fill（'1' 地板 / '0' 空地）填充；已有房屋、门、内墙、
-     物资、刷新点、出生点、撤离点全部随地图平移。 */
+     物资、刷新点、出生点全部随地图平移。 */
   function expand(map, opts) {
     opts = opts || {};
     const left = Math.max(0, (opts.left | 0) || 0);
@@ -104,7 +103,7 @@ const MAPSTORE = (function () {
     });
 
     const dx = left * CELL, dz = top * CELL;
-    [map.props, map.chests, map.loot, map.enemies, map.playerSpawns, map.extractions, map.notes]
+    [map.props, map.chests, map.loot, map.enemies, map.playerSpawns, map.notes]
       .forEach(function (list) {
         (list || []).forEach(function (p) { p.x += dx; p.z += dz; });
       });
@@ -129,7 +128,7 @@ const MAPSTORE = (function () {
     if (cols < 16 || rows < 16) return { error: 'min-size', cols: cols, rows: rows };
     const stats = {
       houseCells: 0, houses: 0, doors: 0, partitions: 0, openWalls: 0, wallGaps: 0,
-      props: 0, chests: 0, loot: 0, enemies: 0, spawns: 0, extractions: 0, notes: 0
+      props: 0, chests: 0, loot: 0, enemies: 0, spawns: 0, notes: 0
     };
     const dx = left * CELL, dz = top * CELL;
 
@@ -211,7 +210,6 @@ const MAPSTORE = (function () {
     const keptLoot = cropPoints(map.loot, 'loot');
     const keptEnemies = cropPoints(map.enemies, 'enemies');
     const keptSpawns = cropPoints(map.playerSpawns, 'spawns');
-    const keptExtractions = cropPoints(map.extractions, 'extractions');
     const keptNotes = cropPoints(map.notes, 'notes');
 
     if (opts.dryRun) return { cols: cols, rows: rows, removed: stats };
@@ -228,7 +226,6 @@ const MAPSTORE = (function () {
     keptLoot.forEach(function (p) { p.x -= dx; p.z -= dz; });
     keptEnemies.forEach(function (p) { p.x -= dx; p.z -= dz; });
     keptSpawns.forEach(function (p) { p.x -= dx; p.z -= dz; });
-    keptExtractions.forEach(function (p) { p.x -= dx; p.z -= dz; });
     keptNotes.forEach(function (p) { p.x -= dx; p.z -= dz; });
 
     map.cols = cols;
@@ -241,7 +238,6 @@ const MAPSTORE = (function () {
     map.loot = keptLoot;
     map.enemies = keptEnemies;
     map.playerSpawns = keptSpawns;
-    map.extractions = keptExtractions;
     map.notes = keptNotes;
     map.updatedAt = Date.now();
     return { cols: cols, rows: rows, removed: stats };
@@ -389,7 +385,6 @@ const MAPSTORE = (function () {
       loot: [],
       enemies: [],
       playerSpawns: [],
-      extractions: [],
       notes: []
     };
 
@@ -540,7 +535,7 @@ const MAPSTORE = (function () {
 
     (Array.isArray(src.enemies) ? src.enemies : []).forEach(function (p) {
       if (!p) return;
-      const o = putPoint(map.enemies, p, { type: 'zombie', count: 1, radius: 4, faction: '' });
+      const o = putPoint(map.enemies, p, { type: 'zombie', count: 1, radius: 4, faction: '', refreshChance: 0.5 });
       if (!o) return;
       let type = String(p.type || 'zombie');
       /* 拾荒者是一种类别，具体皮肤由游戏在生成时随机决定 */
@@ -549,20 +544,13 @@ const MAPSTORE = (function () {
       o.count = clamp(num(p.count, 1) | 0, 1, 40);
       o.radius = clamp(num(p.radius, 4), 0, 24);
       o.faction = p.faction === 'scav' || p.faction === 'undead' ? p.faction : '';
+      o.refreshChance = clamp(num(p.refreshChance, 0.5), 0, 1);
     });
 
     (Array.isArray(src.playerSpawns) ? src.playerSpawns : []).forEach(function (p) {
       if (!p) return;
       const o = putPoint(map.playerSpawns, p, { yaw: 0 });
       if (o) o.yaw = num(p.yaw, 0);
-    });
-
-    (Array.isArray(src.extractions) ? src.extractions : []).forEach(function (p) {
-      if (!p) return;
-      const o = putPoint(map.extractions, p, { r: CFG_EXTRACT_R(), hold: CFG_EXTRACT_HOLD() });
-      if (!o) return;
-      o.r = clamp(num(p.r, CFG_EXTRACT_R()), 1.5, 8);
-      o.hold = clamp(num(p.hold, CFG_EXTRACT_HOLD()), 1, 20);
     });
 
     (Array.isArray(src.notes) ? src.notes : []).forEach(function (p) {
@@ -605,13 +593,6 @@ const MAPSTORE = (function () {
     return changed;
   }
 
-  function CFG_EXTRACT_R() {
-    return (typeof CFG !== 'undefined' && CFG.EXTRACT_R) ? CFG.EXTRACT_R : 3.2;
-  }
-  function CFG_EXTRACT_HOLD() {
-    return (typeof CFG !== 'undefined' && CFG.EXTRACT_HOLD) ? CFG.EXTRACT_HOLD : 6.0;
-  }
-
   /* ---------- 校验 ---------- */
   function pointIssue(map, p, label) {
     if (!onFloor(map, p.x, p.z)) return { level: 'error', msg: label + ' 落在墙体 / 空地格上', ref: p };
@@ -627,7 +608,6 @@ const MAPSTORE = (function () {
     }
     if (!walkable) issues.push({ level: 'error', msg: '地图没有任何可通行地板' });
     if (!map.playerSpawns.length) issues.push({ level: 'error', msg: '缺少玩家出生点' });
-    if (!map.extractions.length) issues.push({ level: 'error', msg: '缺少撤离点' });
 
     const ownerSeen = {};
     map.houses.forEach(function (h) {
@@ -686,7 +666,7 @@ const MAPSTORE = (function () {
 
     const points = [
       [map.chests, '物资箱'], [map.loot, '露天物资点'],
-      [map.enemies, '敌人刷新点'], [map.playerSpawns, '玩家出生点'], [map.extractions, '撤离点']
+      [map.enemies, '敌人刷新点'], [map.playerSpawns, '玩家出生点']
     ];
     points.forEach(function (pair) {
       pair[0].forEach(function (p) {
@@ -699,7 +679,7 @@ const MAPSTORE = (function () {
       if (issue) issues.push(issue);
     });
 
-    /* 出生点 / 撤离点 / 刷怪点不要叠在同一个位置 */
+    /* 出生点 / 刷怪点不要叠在同一个位置 */
     map.enemies.forEach(function (e) {
       map.playerSpawns.forEach(function (s) {
         if (Math.hypot(e.x - s.x, e.z - s.z) < 3) {

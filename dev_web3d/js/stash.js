@@ -18,13 +18,28 @@ const Stash = (function () {
   let sGhost = null;
   let sDrop = null;
 
-  /* 手机横屏用更小的格子，保证 12×8 仓库 + 右侧详情能塞进屏幕 */
+  /* 仓库格子按可用宽度自适应；窄屏/装置面板下不再固定 52px 导致横向溢出。 */
   function layout() {
     const touch = !!window.__touchMode;
     const tiny = touch && window.innerWidth < 700;
     const compact = touch && (window.innerWidth < 1100 || window.innerHeight < 600);
-    const nextCell = tiny ? 27 : (compact ? 30 : 52);
-    const nextGap = tiny ? 2 : (compact ? 3 : 6);
+    let nextCell = tiny ? 27 : (compact ? 30 : 52);
+    let nextGap = tiny ? 2 : (compact ? 3 : 6);
+    /* 按终端面板实际宽度决定是否把详情栏换到下方；
+       不能只看浏览器宽度，因为仓库只占右侧装置面板。 */
+    const body = el.root ? el.root.querySelector('.stash-body') : null;
+    let bodyInner = 0;
+    if (body) {
+      const bs = getComputedStyle(body);
+      bodyInner = body.clientWidth - (parseFloat(bs.paddingLeft) || 0) - (parseFloat(bs.paddingRight) || 0);
+      body.classList.toggle('stash-stack', bodyInner > 0 && bodyInner < 1080);
+    }
+    const host = (el.grid && el.grid.parentElement) ? el.grid.parentElement.clientWidth : 0;
+    if (host > 40) {
+      /* 让 12 列 + 列间距刚好落在仓库左栏内，预留 2px 给边框 / 取整误差。 */
+      const byWidth = Math.floor((host - nextGap * (CFG.STASH_COLS - 1) - 2) / CFG.STASH_COLS);
+      nextCell = Math.max(20, Math.min(nextCell, byWidth));
+    }
     if (nextCell === CELL && nextGap === GAP) return false;
     CELL = nextCell;
     GAP = nextGap;
@@ -553,6 +568,7 @@ const Stash = (function () {
   function refresh() {
     if (!el.root) return;
     if (typeof ItemTip !== 'undefined') ItemTip.hide();
+    layout();
     applyGrid();
     const list = Store.stash();
     if (selected && list.indexOf(selected) < 0) selected = null;

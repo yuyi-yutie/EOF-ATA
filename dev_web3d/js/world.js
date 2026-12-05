@@ -11,8 +11,6 @@ const World = (function () {
   let rooms = [];
   let spawn = { x: 0, z: 0 };
   let spawnYaw = 0;
-  let pad = { x: 0, z: 0, r: CFG.EXTRACT_R, hold: CFG.EXTRACT_HOLD };
-  let pads = [];
   let respawn = null;
   let test = null;
   let props = [];
@@ -1566,7 +1564,7 @@ const World = (function () {
     respawn = null; test = null;
     chests = []; houses = []; houseCellIndex = null; pathWallEdges = null; navWalk = null; pathCornerBlocked = null;
     roadCells = null; laneMarks = []; cityStyle = false; plazaCells = null;
-    pads = []; enemySpawns = []; customMap = false;
+    enemySpawns = []; customMap = false;
     spawnYaw = 0; floorPoints = []; mapId = ''; mapName = '';
 
     /* 1. 房间 */
@@ -1614,14 +1612,10 @@ const World = (function () {
       while (cx !== b.cx) { carve(cx, cz); cx += cx < b.cx ? 1 : -1; }
     }
 
-    /* 4. 出生点 / 撤离台 */
+    /* 4. 出生点 */
     const r0 = rooms[0];
     const c0 = cellCenter(r0.cx, r0.cz);
     spawn = { x: c0.x, z: c0.z };
-    const rl = rooms[rooms.length - 1];
-    const cl = cellCenter(rl.cx, rl.cz);
-    pad = { x: cl.x, z: cl.z, r: CFG.EXTRACT_R, hold: CFG.EXTRACT_HOLD };
-    pads = [pad];
     for (let cz = 0; cz < H; cz++) {
       for (let cx = 0; cx < W; cx++) {
         if (floor[idx(cx, cz)]) floorPoints.push(cellCenter(cx, cz));
@@ -1638,7 +1632,6 @@ const World = (function () {
         if (!isFloor(cx, cz)) continue;
         const c = cellCenter(cx, cz);
         if (Math.hypot(c.x - spawn.x, c.z - spawn.z) < 4.5) continue;
-        if (Math.hypot(c.x - pad.x, c.z - pad.z) < pad.r + 2) continue;
         if (rnd() < 0.55) {
           props.push({
             x: c.x + (rnd() - 0.5) * 0.6, z: c.z + (rnd() - 0.5) * 0.6,
@@ -1669,7 +1662,6 @@ const World = (function () {
       if (!isFloor(cx, cz)) continue;
       const c = cellCenter(cx, cz);
       if (Math.hypot(c.x - spawn.x, c.z - spawn.z) < 5) continue;
-      if (Math.hypot(c.x - pad.x, c.z - pad.z) < pad.r + 2) continue;
       let tooClose = false;
       for (let k = 0; k < loot.length; k++) {
         if (Math.hypot(loot[k].x - c.x, loot[k].z - c.z) < 1.4) { tooClose = true; break; }
@@ -1700,7 +1692,6 @@ const World = (function () {
       if (!isFloor(cx, cz)) continue;
       const c = cellCenter(cx, cz);
       if (Math.hypot(c.x - spawn.x, c.z - spawn.z) < 5.5) continue;
-      if (Math.hypot(c.x - pad.x, c.z - pad.z) < pad.r + 2.5) continue;
       let tooClose = false;
       for (let k = 0; k < props.length; k++) {
         if (Math.hypot(props[k].x - c.x, props[k].z - c.z) < 1.8) { tooClose = true; break; }
@@ -1731,7 +1722,6 @@ const World = (function () {
       if (!isFloor(cx, cz)) continue;
       const c = cellCenter(cx, cz);
       if (Math.hypot(c.x - spawn.x, c.z - spawn.z) < 6.0) continue;
-      if (Math.hypot(c.x - pad.x, c.z - pad.z) < pad.r + 3.0) continue;
       let tooClose = false;
       for (let k = 0; k < props.length; k++) {
         if (Math.hypot(props[k].x - c.x, props[k].z - c.z) < 2.0) { tooClose = true; break; }
@@ -1790,7 +1780,7 @@ const World = (function () {
       floor: floorRows,
       roads: [], lanes: [], plazas: [],
       houses: [], props: [], chests: [], loot: [], enemies: [],
-      playerSpawns: [], extractions: []
+      playerSpawns: []
     };
 
     const roadSet = {};
@@ -2447,24 +2437,7 @@ const World = (function () {
       return n;
     }
 
-    /* ---------- 7. 撤离点 ---------- */
-    let extractCell = null, extractD = -1;
-    for (let i = 0; i < streetCells.length; i++) {
-      const c = streetCells[i];
-      if (c.cx < 3 || c.cz < 3 || c.cx > MW - 4 || c.cz > MH - 4) continue;
-      if (!open3x3(c.cx, c.cz)) continue;
-      const p = worldOf(c);
-      const d = dist2(p, spawnW);
-      if (d > extractD) { extractD = d; extractCell = c; }
-    }
-    if (!extractCell && streetCells.length) extractCell = streetCells[streetCells.length - 1];
-    const extractW = extractCell ? worldOf(extractCell) : { x: MW * CELL * 0.5, z: MH * CELL * 0.5 };
-    map.extractions.push({
-      x: extractW.x, z: extractW.z,
-      r: CFG.EXTRACT_R, hold: CFG.EXTRACT_HOLD
-    });
-
-    /* ---------- 8. 物资 / 箱子 / 障碍 ---------- */
+    /* ---------- 7. 物资 / 箱子 / 障碍 ---------- */
     const doorGuard = {};
     (function buildDoorGuard() {
       const dv = { front: [0, 1], right: [1, 0], back: [0, -1], left: [-1, 0] };
@@ -2491,7 +2464,6 @@ const World = (function () {
     const interior = houseCells;
     function tooCloseToPoints(x, z, minD) {
       if (dist2({ x: x, z: z }, spawnW) < 5 * 5) return true;
-      if (dist2({ x: x, z: z }, extractW) < (CFG.EXTRACT_R + 2) * (CFG.EXTRACT_R + 2)) return true;
       for (let i = 0; i < map.loot.length; i++) {
         if (dist2({ x: x, z: z }, map.loot[i]) < minD * minD) return true;
       }
@@ -2592,7 +2564,8 @@ const World = (function () {
         map.enemies.push({
           x: p.x, z: p.z, type: type,
           count: countMin + Math.floor(rnd() * (countMax - countMin + 1)),
-          radius: radius, faction: faction || ''
+          radius: radius, faction: faction || '',
+          refreshChance: 0.5
         });
         return true;
       }
@@ -2641,7 +2614,8 @@ const World = (function () {
     if (squadPt) {
       map.enemies.push({
         x: squadPt.x, z: squadPt.z, type: 'squad',
-        count: 1, radius: CFG.SQUAD.spawnRadius, faction: ''
+        count: 1, radius: CFG.SQUAD.spawnRadius, faction: '',
+        refreshChance: 0.5
       });
     }
 
@@ -2662,7 +2636,7 @@ const World = (function () {
      - 东侧走廊：两墙之间放光学测试靶
      - 西侧扇形：声学测试靶
      - 北侧圆圈：热学测试靶
-     - 南侧蓝色刷新点 + 东侧琥珀撤离点
+     - 南侧蓝色刷新点
      - 全图随机物资；无限体力
   */
   function genTest(seed) {
@@ -2672,7 +2646,7 @@ const World = (function () {
     rooms = [{ x: 1, z: 1, w: W - 2, h: H - 2, cx: W >> 1, cz: H >> 1 }];
     props = []; wallGaps = []; loot = []; respawn = null; test = null; chests = []; houses = []; houseCellIndex = null; pathWallEdges = null; navWalk = null; pathCornerBlocked = null;
     roadCells = null; laneMarks = []; cityStyle = false; plazaCells = null;
-    pads = []; enemySpawns = []; customMap = false;
+    enemySpawns = []; customMap = false;
     spawnYaw = 0; floorPoints = []; mapId = ''; mapName = '';
 
     for (let z = 1; z < H - 1; z++) {
@@ -2685,9 +2659,7 @@ const World = (function () {
     }
 
     spawn = cellCenter(11, 20);
-    pad = { x: cellCenter(20, 20).x, z: cellCenter(20, 20).z, r: CFG.EXTRACT_R, hold: CFG.EXTRACT_HOLD };
-    pads = [pad];
-    respawn = { x: 7, z: 42.5, r: CFG.EXTRACT_R };
+    respawn = { x: 7, z: 42.5, r: CFG.RESPAWN_R };
     for (let cz = 0; cz < H; cz++) {
       for (let cx = 0; cx < W; cx++) {
         if (floor[idx(cx, cz)]) floorPoints.push(cellCenter(cx, cz));
@@ -2776,7 +2748,6 @@ const World = (function () {
       const c = cellCenter(cx, cz);
       if (inAnyHouse(c.x, c.z, 0.9)) continue;
       if (Math.hypot(c.x - spawn.x, c.z - spawn.z) < 3) continue;
-      if (Math.hypot(c.x - pad.x, c.z - pad.z) < pad.r + 1) continue;
       if (Math.hypot(c.x - respawn.x, c.z - respawn.z) < respawn.r + 1) continue;
       if (Math.hypot(c.x - loadoutPad.x, c.z - loadoutPad.z) < loadoutPad.r + 1.2) continue;
       let tooClose = false;
@@ -2797,7 +2768,7 @@ const World = (function () {
       });
     }
 
-    test = { respawn: respawn, spawns: spawns, extractHold: 2.0, loadout: loadoutPad };
+    test = { respawn: respawn, spawns: spawns, loadout: loadoutPad };
     rebuildPathWallEdges();
     rebuildNavWalk();
     return api;
@@ -2807,7 +2778,7 @@ const World = (function () {
      地图数据由 js/mapstore.js 规范化：
      - floor：每行字符串，'1' 可通行 / '0' 墙体
      - houses：格子轮廓 + 外门 + 内墙
-     - 其余为世界坐标（米）的箱子 / 物资点 / 刷怪点 / 出生点 / 撤离点
+     - 其余为世界坐标（米）的箱子 / 物资点 / 刷怪点 / 出生点
   */
   function loadMap(map, seed) {
     rngState = (seed || 1234567) >>> 0 || 1;
@@ -2816,7 +2787,7 @@ const World = (function () {
     floor = new Uint8Array(W * H);
     rooms = []; props = []; wallGaps = []; loot = []; chests = []; houses = []; houseCellIndex = null; pathWallEdges = null; navWalk = null; pathCornerBlocked = null;
     roadCells = null; laneMarks = []; cityStyle = false; plazaCells = null;
-    pads = []; enemySpawns = []; respawn = null; test = null;
+    enemySpawns = []; respawn = null; test = null;
     customMap = true;
     spawnYaw = 0;
     floorPoints = [];
@@ -2964,30 +2935,6 @@ const World = (function () {
       spawnYaw = 0;
     }
 
-    (map.extractions || []).forEach(function (p) {
-      if (!p) return;
-      pads.push({
-        x: +p.x, z: +p.z,
-        r: clampNum(p.r, 1.5, 8, CFG.EXTRACT_R),
-        hold: clampNum(p.hold, 1, 20, CFG.EXTRACT_HOLD)
-      });
-    });
-    if (!pads.length) {
-      /* 校验会拦住没有撤离点的地图；这里给一个兜底，避免直接试玩时报错 */
-      let far = null, fd = -1;
-      for (let i = 0; i < floorPoints.length; i++) {
-        const d = Math.hypot(floorPoints[i].x - spawn.x, floorPoints[i].z - spawn.z);
-        if (d > fd) { fd = d; far = floorPoints[i]; }
-      }
-      pad = {
-        x: far ? far.x : spawn.x, z: far ? far.z : spawn.z,
-        r: CFG.EXTRACT_R, hold: CFG.EXTRACT_HOLD
-      };
-      pads = [pad];
-    } else {
-      pad = pads[0];
-    }
-
     (map.enemies || []).forEach(function (p) {
       if (!p) return;
       enemySpawns.push({
@@ -2995,7 +2942,8 @@ const World = (function () {
         type: String(p.type || 'zombie'),
         count: clampNum(p.count, 1, 40, 1) | 0,
         radius: clampNum(p.radius, 0, 24, 4),
-        faction: (p.faction === 'scav' || p.faction === 'undead') ? p.faction : ''
+        faction: (p.faction === 'scav' || p.faction === 'undead') ? p.faction : '',
+        refreshChance: clampNum(p.refreshChance, 0, 1, 0.5)
       });
     });
     rebuildPathWallEdges();
@@ -3195,12 +3143,7 @@ const World = (function () {
       }
     }
 
-    /* 撤离台 / 测试场刷新点：自定义地图可以有多个撤离点，全部都要出模型 */
-    const padC = [0.94, 0.69, 0.30];
-    const renderPads = (pads && pads.length) ? pads : [pad];
-    for (let pi = 0; pi < renderPads.length; pi++) {
-      drawPad(geo, renderPads[pi], padC, false);
-    }
+    /* 测试场刷新点 */
     if (respawn) drawPad(geo, respawn, [0.43, 0.85, 0.94], true);
     if (test && test.loadout) drawLoadoutPad(geo, test.loadout);
 
@@ -3861,6 +3804,7 @@ const World = (function () {
     moveLineBlocked: moveLineBlocked,
     bulletBlocked: bulletBlocked,
     nearWall: nearWall,
+    nearestObstacle: nearestObstacle,
     moveCircle: moveCircle,
     rayWall: rayWall,
     rayWallHit: rayWallHit,
@@ -3889,8 +3833,6 @@ const World = (function () {
     get rooms() { return rooms; },
     get spawn() { return spawn; },
     get spawnYaw() { return spawnYaw; },
-    get pad() { return pad; },
-    get pads() { return pads; },
     get respawn() { return respawn; },
     get test() { return test; },
     get props() { return props; },

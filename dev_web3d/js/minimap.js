@@ -2,8 +2,8 @@
 
 /* ============================================================
    小地图：本地雷达（北向上）
-   - 以玩家为中心，显示固定半径内的地板 / 墙体 / 物资 / 敌人 / 撤离点
-   - 撤离点、刷新点超出范围时贴在圆环边缘做方向指示
+   - 以玩家为中心，显示固定半径内的地板 / 墙体 / 物资 / 敌人 / 撤离信号
+   - 撤离信号、刷新点超出范围时贴在圆环边缘做方向指示
    - 静态地图一次性烘焙成贴图，每帧只做一次缩放绘制
    ============================================================ */
 
@@ -24,7 +24,7 @@ const MINIMAP = (function () {
     player: '#ffe6b0',
     playerEdge: 'rgba(6,9,11,.85)',
     enemy: '#e2604f',
-    pad: '#f0b04c',
+    signal: '#f0b04c',
     respawn: '#6fd8ef',
     loadout: '#b7f3ff'
   };
@@ -241,11 +241,11 @@ const MINIMAP = (function () {
       }
     }
 
-    /* 撤离点 / 刷新点：范围内画菱形，范围外贴边指方向 */
+    /* 撤离信号 / 刷新点：范围内画菱形，范围外贴边指方向 */
     const marks = [];
-    const pads = (World.pads && World.pads.length) ? World.pads : (World.pad ? [World.pad] : []);
-    for (let pi = 0; pi < pads.length; pi++) {
-      marks.push({ x: pads[pi].x, z: pads[pi].z, c: COL.pad });
+    const exfil = (typeof G !== 'undefined' && G.state && G.state.exfil) ? G.state.exfil : null;
+    if (exfil && exfil.sent && exfil.phase !== 'idle') {
+      marks.push({ x: exfil.x, z: exfil.z, c: COL.signal });
     }
     if (World.respawn) marks.push({ x: World.respawn.x, z: World.respawn.z, c: COL.respawn });
     if (World.test && World.test.loadout) {

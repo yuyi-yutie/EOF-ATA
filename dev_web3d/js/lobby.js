@@ -44,6 +44,7 @@ const Lobby = (function () {
   let chipDrag = null, chipGhost = null, chipDragMovedAt = 0;
   let deviceKind = '';
   let deviceCloseTimer = 0;
+  let deviceEnterTimer = 0;
 
   const DEVICES = {
     armory: { title: '军械库', kicker: '// ARMORY', tab: 'armory' },
@@ -246,14 +247,13 @@ const Lobby = (function () {
     const houses = map && map.houses ? map.houses.length : 0;
     const enemies = map && map.enemies ? map.enemies.length : 0;
     const loot = map ? ((map.chests ? map.chests.length : 0) + (map.loot ? map.loot.length : 0)) : 0;
-    const extracts = map && map.extractions ? map.extractions.length : 0;
     const rows = [
       ['类型', map ? '自定义地图' : '随机街区'],
       ['尺寸', map ? (map.cols + ' × ' + map.rows + ' 格') : '44 × 44 格'],
       ['房屋', map ? houses + ' 栋' : '自动生成'],
       ['敌人刷新', map ? enemies + ' 组' : '动态'],
       ['物资点', map ? loot + ' 处' : '动态'],
-      ['撤离点', map ? extracts + ' 个' : '1 个']
+      ['撤离方式', '信号撤离']
     ];
     el.teleBriefFacts.innerHTML = rows.map(function (r) {
       return '<span>' + r[0] + '</span><b>' + UI.esc(r[1]) + '</b>';
@@ -429,20 +429,6 @@ const Lobby = (function () {
     g.fillStyle = scan;
     g.fillRect(0, 0, w, h);
 
-    /* 撤离点 */
-    const exSrc = (map && map.extractions && map.extractions[0]) || nearestWalk(cols - 6, rows * 0.5);
-    const ep = center(exSrc.x, exSrc.z);
-    g.strokeStyle = 'rgba(111, 216, 239, .9)';
-    g.lineWidth = 1.4;
-    g.beginPath(); g.arc(ep.x, ep.y, Math.max(5, s * 0.85), 0, Math.PI * 2); g.stroke();
-    g.globalAlpha = 0.38;
-    g.beginPath(); g.arc(ep.x, ep.y, Math.max(9, s * 1.55), 0, Math.PI * 2); g.stroke();
-    g.globalAlpha = 1;
-    g.beginPath();
-    g.moveTo(ep.x - Math.max(8, s * 1.3), ep.y); g.lineTo(ep.x + Math.max(8, s * 1.3), ep.y);
-    g.moveTo(ep.x, ep.y - Math.max(8, s * 1.3)); g.lineTo(ep.x, ep.y + Math.max(8, s * 1.3));
-    g.stroke();
-
     /* 物资点 */
     const loot = [];
     if (map && map.chests && map.chests.length) {
@@ -490,7 +476,6 @@ const Lobby = (function () {
       g.fillText('LEGEND', lx, ly);
       const legend = [
         ['#f0b04c', 'IN  入场点'],
-        ['#6fd8ef', 'EX  撤离点'],
         ['#f0b04c', 'LT  物资点'],
         ['#7ea8b8', 'FL  可行走']
       ];
@@ -522,8 +507,6 @@ const Lobby = (function () {
     g.textAlign = 'left';
     g.fillStyle = 'rgba(240, 176, 76, .75)';
     g.fillText('IN', sp.x + 7, sp.y + 3);
-    g.fillStyle = 'rgba(111, 216, 239, .85)';
-    g.fillText('EXFIL', ep.x + 9, ep.y + 3);
 
     box.innerHTML = '';
     box.appendChild(cv);
@@ -637,11 +620,17 @@ const Lobby = (function () {
     if (!def) return;
     clearTimeout(deviceCloseTimer);
     deviceCloseTimer = 0;
+    clearTimeout(deviceEnterTimer);
+    deviceEnterTimer = 0;
     /* 每次重新打开联络台：清空上一轮聊天，不再恢复记录 */
     if (kind === 'comms' && typeof Comms !== 'undefined' && Comms.resetChats) Comms.resetChats();
     deviceKind = kind;
     el.root.classList.remove('hidden', 'device-closing');
-    el.root.classList.add('device-mode');
+    el.root.classList.add('device-mode', 'device-entering');
+    deviceEnterTimer = setTimeout(function () {
+      deviceEnterTimer = 0;
+      el.root.classList.remove('device-entering');
+    }, 300);
     el.root.classList.remove('device-teleporter', 'device-printer', 'device-tech');
     el.root.classList.toggle('device-comms', kind === 'comms');
     el.root.classList.toggle('device-tech', kind === 'armory' || kind === 'printer');
@@ -702,10 +691,12 @@ const Lobby = (function () {
     deviceKind = '';
     if (!el.root) return;
     clearTimeout(deviceCloseTimer);
+    clearTimeout(deviceEnterTimer);
+    deviceEnterTimer = 0;
     const finish = function () {
       deviceCloseTimer = 0;
       el.root.classList.add('hidden');
-      el.root.classList.remove('device-mode', 'device-teleporter', 'device-printer', 'device-tech', 'device-comms', 'pane-mode', 'device-closing');
+      el.root.classList.remove('device-mode', 'device-teleporter', 'device-printer', 'device-tech', 'device-comms', 'pane-mode', 'device-closing', 'device-entering');
       if (el.deviceBar) el.deviceBar.classList.add('hidden');
       if (el.deviceSubtabs) el.deviceSubtabs.innerHTML = '';
     };

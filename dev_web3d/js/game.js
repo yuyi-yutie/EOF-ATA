@@ -98,6 +98,17 @@ const G = (function () {
     charKey: 'scout'
   };
 
+  /* 撤离信号：本局只能发送一次。incoming = 等待撤离圈投射，active = 圈已出现。 */
+  let exfil = {
+    sent: false, phase: 'idle',
+    x: 0, z: 0, t: 0,
+    r: CFG.EXTRACT_ZONE_R, hold: CFG.EXTRACT_ZONE_HOLD,
+    deviceT: 0, zoneT: 0
+  };
+  let signalKeyDown = false;
+  let signalHold = 0;
+  let runtimeSpawns = [];
+
   let enemies = [];
   let nextAiId = 1;
   let enemyAlive = [];    // 每帧复用：只含存活单位，避免目标 / 推挤扫描尸体
@@ -536,6 +547,10 @@ const G = (function () {
           return;
         }
         if (e.code === 'Escape') { e.preventDefault(); openHallPause(); }
+        else if (e.code === 'Tab') {
+          e.preventDefault();
+          if (!e.repeat) beginHallDevice('storage');
+        }
         else if (e.code === 'KeyF' && !e.repeat) { e.preventDefault(); interactHall(); }
         else if (e.code === 'KeyL') {
           e.preventDefault();
@@ -625,6 +640,7 @@ const G = (function () {
       if (e.code === 'Tab') {
         e.preventDefault();
         cancelGadgetAim();
+        releaseSignalHold();
         if (Inventory.isOpen()) {
           Inventory.close();
           armMouseLock();
@@ -648,7 +664,13 @@ const G = (function () {
         if (Inventory.isOpen()) Inventory.rotate();
         else startReload();
       }
-      if (e.code === 'KeyF') { if (!Inventory.isOpen()) tryLoot(); }
+      if (e.code === 'KeyF') {
+        if (!Inventory.isOpen() && !e.repeat) {
+          const acted = tryLoot();
+          if (!acted) startSignalHold();
+        }
+        return;
+      }
       if (e.code === 'Digit1') switchSlot(0);
       if (e.code === 'Digit2') switchSlot(1);
       if (e.code === 'Digit3') switchSlot(2);
@@ -663,6 +685,7 @@ const G = (function () {
     window.addEventListener('keyup', function (e) {
       keys[e.code] = false;
       if (mode !== 'mission') return;
+      if (e.code === 'KeyF') releaseSignalHold();
       if (e.code === 'KeyQ' && player.gadgetAim === 0) { e.preventDefault(); useGadget(0); }
       else if (e.code === 'KeyE' && player.gadgetAim === 1) { e.preventDefault(); useGadget(1); }
     });
@@ -801,6 +824,7 @@ const G = (function () {
     paused = !!v;
     if (paused) {
       cancelGadgetAim();
+      releaseSignalHold();
       closeTrainingLoadout();
       setMouseLock(false);
     }
@@ -2364,10 +2388,10 @@ const G = (function () {
   }
 
   function tryLoot() {
-    if (mode !== 'mission' || ended || paused) return;
+    if (mode !== 'mission' || ended || paused) return false;
     if (nearTrainingPad()) {
       openTrainingLoadout();
-      return;
+      return true;
     }
     const chest = nearestChest();
     const door = World.nearestDoor(player.x, player.z);
@@ -2377,27 +2401,27 @@ const G = (function () {
       if (dd <= cd) {
         if (door.open && World.doorOccupied(door, player.x, player.z, 0.50)) {
           HUD.toast('先离开门口再关门', 'warn');
-          return;
+          return true;
         }
         const opened = World.toggleDoor(door, player.x, player.z);
         HUD.toast(opened ? '安全屋门已打开' : '安全屋门已关闭', 'good');
-        return;
+        return true;
       }
     }
     if (chest) {
       if (chest.corpse) {
         chest.autoSearch = false;
         Inventory.openChest(chest);
-        return;
+        return true;
       }
       if (!chest.pried) {
         HUD.toast(chest.prying ? '正在撬开物资箱 · 请稍候' : '靠近物资箱会自动撬开', 'warn');
-        return;
+        return true;
       }
       chest.autoSearch = false;
       chest.openDelay = 0;
       Inventory.openChest(chest);
-      return;
+      return true;
     }
     let best = null, bd = CFG.INTERACT_R + 0.4;
     for (const l of World.loot) {
@@ -2405,16 +2429,17 @@ const G = (function () {
       const d = Math.hypot(l.x - player.x, l.z - player.z);
       if (d < bd) { bd = d; best = l; }
     }
-    if (!best) return;
+    if (!best) return false;
     if (!Inventory.addItem(best.item)) {
       HUD.toast('背包已满 · 需要先分解或丢弃', 'warn');
-      return;
+      return true;
     }
     best.taken = true;
     looted++;
     player.looted++;
     HUD.loot(looted);
     HUD.toast('拾取 ' + best.item.name + ' · ' + best.item.value + ' NB', 'good');
+    return true;
   }
 
   /* ---------- 敌人 AI ---------- */
@@ -4258,11 +4283,8 @@ const G = (function () {
       }
     }
 
-    const nearPad = nearestPad(player.x, player.z);
-    const dp = Math.hypot(player.x - nearPad.x, player.z - nearPad.z);
-    if (dp < nearPad.r) HUD.objective('撤离台 · 保持站位', true);
-    else if (dp < nearPad.r + 5) HUD.objective('撤离台 · 已到达', true);
-    else HUD.objective('撤离点 · ' + Math.round(dp) + ' m', false);
+    const exObjective = extractionObjective();
+    if (exObjective) HUD.objective(exObjective.text, exObjective.on);
 
     let best = null, bd = CFG.INTERACT_R + 0.6;
     for (const l of World.loot) {
@@ -4276,9 +4298,38 @@ const G = (function () {
         ITEMS.tier(it.tierId).name + ' · ' + it.name + '</b>');
       return;
     }
-    if (dp < nearPad.r) HUD.prompt('保持站位 · 撤离同步中');
-    else if (dp < nearPad.r + 5) HUD.prompt('撤离台就在附近');
-    else HUD.prompt(null);
+    const exPrompt = extractionPromptText();
+    HUD.prompt(exPrompt || null);
+  }
+
+  /* 撤离信号的目标栏文本；返回 null 时保持其它目标不变 */
+  function extractionObjective() {
+    if (exfil.sent && exfil.phase === 'incoming') {
+      return { text: '撤离信号 · ' + Math.ceil(exfil.t) + 's 后投射', on: false };
+    }
+    if (exfil.sent && exfil.phase === 'active') {
+      if (exfil.zoneT < CFG.EXTRACT_ZONE_GROW) return { text: '撤离圈 · 展开中', on: true };
+      const d = Math.hypot(player.x - exfil.x, player.z - exfil.z);
+      if (d <= exfil.r) return { text: '撤离圈 · 保持站位', on: true };
+      return { text: '撤离圈 · ' + Math.round(d) + ' m', on: false };
+    }
+    return { text: '撤离信号 · 空旷室外长按 F', on: false };
+  }
+
+  function extractionPromptText() {
+    if (exfil.sent && exfil.phase === 'incoming') {
+      return '撤离信号已发送 · 撤离圈 ' + Math.ceil(exfil.t) + 's 后投射';
+    }
+    if (exfil.sent && exfil.phase === 'active') {
+      if (exfil.zoneT < CFG.EXTRACT_ZONE_GROW) return '撤离圈正在展开';
+      const d = Math.hypot(player.x - exfil.x, player.z - exfil.z);
+      if (d <= exfil.r) return '保持站位 · 撤离同步中';
+      return '进入撤离圈 · ' + Math.round(d) + ' m';
+    }
+    if (signalKeyDown) return '保持长按 F · 发送撤离信号';
+    const reason = signalBlockReason();
+    if (reason) return reason.indexOf('数据不足') === 0 ? reason : null;
+    return (TOUCH_MODE ? '' : '长按 F ') + '发送撤离信号 · ' + CFG.EXTRACT_SIGNAL_COST + ' NB';
   }
 
   /* ---------- 更新 ---------- */
@@ -4886,23 +4937,8 @@ const G = (function () {
     for (const r of rings) r.t -= dt;
     rings = rings.filter(function (r) { return r.t > 0; });
 
-    /* 撤离：支持多个撤离台，站进任意一个都会独立计量 */
-    const activePad = nearestPad(player.x, player.z);
-    const exHold = (testMap && World.test && World.test.extractHold)
-      ? World.test.extractHold
-      : (activePad.hold || CFG.EXTRACT_HOLD);
-    const dp = Math.hypot(player.x - activePad.x, player.z - activePad.z);
-    if (dp < activePad.r && !player.dead) {
-      player.extractT += dt;
-      HUD.extract(player.extractT / exHold);
-      if (player.extractT >= exHold) {
-        player.extracted = true;
-        finishRun(true, 'extract');
-      }
-    } else if (player.extractT > 0) {
-      player.extractT = Math.max(0, player.extractT - dt * 2);
-      HUD.extract(player.extractT / exHold);
-    }
+    /* 撤离信号：长按发送 → 延迟投射撤离圈 → 圈内停留 */
+    updateExtraction(dt);
 
     /* 测试场刷新点：站定 1 秒刷新所有测试敌人 */
     if (testMap && World.test && World.test.respawn) {
@@ -5463,6 +5499,70 @@ const G = (function () {
     }
   }
 
+  /* 撤离信号：浮空指示装置 + 延迟出现的圆形撤离范围（由小到大） */
+  function drawExtractionZone(geo) {
+    if (!exfil.sent || exfil.phase === 'idle') return;
+
+    const dropK = clamp(exfil.deviceT / Math.max(0.05, CFG.EXTRACT_BEACON_DROP), 0, 1);
+    const dropEase = 1 - Math.pow(1 - dropK, 3);
+    const hoverY = CFG.EXTRACT_BEACON_Y + Math.sin(time * 2.2) * 0.06;
+    const deviceY = hoverY + (1 - dropEase) * 2.6;
+    const deviceYaw = time * 0.32;
+    const active = exfil.phase === 'active';
+    const beamColor = active ? [0.45, 0.90, 1.0] : [1.0, 0.62, 0.20];
+
+    /* 从装置底部垂到地面的定位光束 */
+    geo.box({
+      x: exfil.x, y: deviceY * 0.5, z: exfil.z,
+      sx: 0.065, sy: deviceY, sz: 0.065,
+      color: beamColor, outline: 0, emis: true
+    });
+
+    /* Blender 低模信标；资产未加载时用简单方块兜底 */
+    const beacon = (typeof ASSETS !== 'undefined') ? ASSETS.extractbeacon : null;
+    const beaconScale = 0.70;
+    if (beacon && beacon.ready && beacon.body && beacon.body.length) {
+      geo.mesh(beacon.body, { x: exfil.x, y: deviceY, z: exfil.z, yaw: deviceYaw, scale: beaconScale });
+    } else {
+      geo.box({
+        x: exfil.x, y: deviceY, z: exfil.z,
+        sx: 0.62 * beaconScale, sy: 0.26 * beaconScale, sz: 0.62 * beaconScale, yaw: deviceYaw,
+        color: [0.12, 0.15, 0.17], outline: 0.02
+      });
+      geo.box({
+        x: exfil.x, y: deviceY + 0.16 * beaconScale, z: exfil.z,
+        sx: 0.34 * beaconScale, sy: 0.07 * beaconScale, sz: 0.34 * beaconScale, yaw: deviceYaw,
+        color: [1.0, 0.62, 0.20], outline: 0, emis: true
+      });
+      geo.box({
+        x: exfil.x, y: deviceY - 0.20 * beaconScale, z: exfil.z,
+        sx: 0.20 * beaconScale, sy: 0.10 * beaconScale, sz: 0.20 * beaconScale, yaw: deviceYaw,
+        color: [0.45, 0.90, 1.0], outline: 0, emis: true
+      });
+    }
+
+    if (!active) {
+      const pulse = 0.5 + 0.5 * Math.sin(time * 5.5);
+      geo.arc(exfil.x, exfil.z, 0.28, 1.0 + pulse * 0.25, 0, Math.PI * 2, 0.05,
+        beamColor, 24);
+      return;
+    }
+
+    /* 撤离圈展开：半径从 0 缓动到 4m，展开完成前不开始计时 */
+    const growK = clamp(exfil.zoneT / Math.max(0.05, CFG.EXTRACT_ZONE_GROW), 0, 1);
+    const growEase = 1 - Math.pow(1 - growK, 3);
+    const r = exfil.r * growEase;
+    if (r > 0.06) {
+      const glow = 0.72 + 0.28 * Math.sin(time * 3.5);
+      geo.arc(exfil.x, exfil.z, Math.max(0.05, r - 0.22), r, 0, Math.PI * 2, 0.055,
+        [0.45 * glow, 0.85 * glow, 1.0 * glow], Math.max(8, Math.round(16 + 48 * growEase)));
+      if (r > 0.9) {
+        geo.arc(exfil.x, exfil.z, r * 0.54, r * 0.57, 0, Math.PI * 2, 0.05,
+          [0.35 * glow, 0.72 * glow, 0.9 * glow], Math.max(8, Math.round(10 + 30 * growEase)));
+      }
+    }
+  }
+
   function render() {
     R.setVision({
       x: player.x, z: player.z, yaw: player.headWorldYaw,
@@ -5613,6 +5713,7 @@ const G = (function () {
     drawLoot(scene);
     drawChests(scene);
     drawGadgetEffects(geo);
+    drawExtractionZone(scene);
     World.drawHouseScene(scene, player.x, player.z);
 
     for (const p of projectiles) {
@@ -6841,18 +6942,154 @@ const G = (function () {
     }
   }
 
-  /* 多撤离点：返回离指定位置最近的撤离台 */
-  function nearestPad(x, z) {
-    const list = (World.pads && World.pads.length) ? World.pads : [World.pad];
-    let best = list[0] || { x: x, z: z, r: CFG.EXTRACT_R, hold: CFG.EXTRACT_HOLD };
-    let bd = Infinity;
-    for (let i = 0; i < list.length; i++) {
-      const p = list[i];
-      if (!p) continue;
-      const d = Math.hypot(x - p.x, z - p.z);
-      if (d < bd) { bd = d; best = p; }
+  /* ---------- 撤离信号 ---------- */
+  /* 空旷室外：不在房屋内，且周围 2.5m 没有墙体 / 障碍物 */
+  function signalPlacementOk(x, z) {
+    if (World.houseAt && World.houseAt(x, z, 0.05)) return false;
+    if (World.nearWall && World.nearWall(x, z, CFG.EXTRACT_OPEN_R)) return false;
+    if (World.nearestObstacle && World.nearestObstacle(x, z, CFG.EXTRACT_OPEN_R)) return false;
+    return true;
+  }
+
+  function signalBlockReason() {
+    if (exfil.sent) return '本局撤离信号已发送';
+    if (player.dead) return '已阵亡';
+    if (!signalPlacementOk(player.x, player.z)) return '需要在空旷的室外发送撤离信号';
+    if (!player.infiniteData && player.data < CFG.EXTRACT_SIGNAL_COST) {
+      return '数据不足 · 发送撤离信号需要 ' + CFG.EXTRACT_SIGNAL_COST + ' NB';
     }
-    return best;
+    return '';
+  }
+
+  function startSignalHold() {
+    const reason = signalBlockReason();
+    if (reason) {
+      HUD.toast(reason, 'warn');
+      return false;
+    }
+    signalKeyDown = true;
+    signalHold = 0;
+    return true;
+  }
+
+  function releaseSignalHold() {
+    signalKeyDown = false;
+    if (exfil.phase === 'idle') {
+      signalHold = 0;
+      HUD.extract(0);
+    }
+  }
+
+  function sendExtractionSignal() {
+    const reason = signalBlockReason();
+    if (reason) {
+      signalKeyDown = false;
+      signalHold = 0;
+      HUD.extract(0);
+      HUD.toast(reason, 'warn');
+      return false;
+    }
+    if (!player.infiniteData) {
+      player.data = Math.max(0, player.data - CFG.EXTRACT_SIGNAL_COST);
+      HUD.data(player.data);
+    }
+    exfil.sent = true;
+    exfil.phase = 'incoming';
+    exfil.x = player.x;
+    exfil.z = player.z;
+    exfil.t = CFG.EXTRACT_SIGNAL_DELAY;
+    exfil.r = CFG.EXTRACT_ZONE_R;
+    exfil.hold = CFG.EXTRACT_ZONE_HOLD;
+    exfil.deviceT = 0;
+    exfil.zoneT = 0;
+    player.extractT = 0;
+    signalKeyDown = false;
+    signalHold = 0;
+    HUD.extract(0);
+    HUD.toast('撤离信号已发送 · ' + Math.round(CFG.EXTRACT_SIGNAL_DELAY) + ' 秒后投射撤离圈', 'good');
+    refreshEnemySpawns(exfil.x, exfil.z);
+    return true;
+  }
+
+  function updateExtraction(dt) {
+    if (exfil.sent) exfil.deviceT += dt;
+
+    /* 长按 F 发送信号 */
+    if (signalKeyDown) {
+      const reason = signalBlockReason();
+      if (reason) {
+        signalKeyDown = false;
+        signalHold = 0;
+        HUD.extract(0);
+        HUD.toast(reason, 'warn');
+      } else {
+        signalHold += dt;
+        HUD.extract(signalHold / CFG.EXTRACT_SIGNAL_HOLD, '// 发送撤离信号');
+        if (signalHold >= CFG.EXTRACT_SIGNAL_HOLD) sendExtractionSignal();
+      }
+    } else if (signalHold > 0) {
+      signalHold = 0;
+      if (exfil.phase === 'idle') HUD.extract(0);
+    }
+
+    /* 信号延迟：结束后投射撤离圈 */
+    if (exfil.phase === 'incoming') {
+      exfil.t = Math.max(0, exfil.t - dt);
+      if (exfil.t <= 0) {
+        exfil.phase = 'active';
+        HUD.extract(0);
+        HUD.toast('撤离圈已投射 · 进入圈内保持 ' + Math.round(exfil.hold) + ' 秒', 'good');
+      }
+    }
+
+    if (exfil.phase === 'incoming') {
+      HUD.extract(1 - exfil.t / Math.max(0.1, CFG.EXTRACT_SIGNAL_DELAY),
+        '// 撤离信号 · ' + Math.ceil(exfil.t) + 's');
+      return;
+    }
+
+    if (exfil.phase !== 'active') return;
+    if (player.dead) {
+      HUD.extract(0);
+      return;
+    }
+
+    exfil.zoneT += dt;
+    if (exfil.zoneT < CFG.EXTRACT_ZONE_GROW) {
+      HUD.extract(exfil.zoneT / CFG.EXTRACT_ZONE_GROW, '// 撤离圈展开中');
+      return;
+    }
+
+    const d = Math.hypot(player.x - exfil.x, player.z - exfil.z);
+    if (d <= exfil.r) {
+      player.extractT += dt;
+      HUD.extract(player.extractT / exfil.hold, '// 撤离同步中');
+      if (player.extractT >= exfil.hold) {
+        player.extracted = true;
+        finishRun(true, 'extract');
+      }
+    } else if (player.extractT > 0) {
+      player.extractT = Math.max(0, player.extractT - dt * 2);
+      HUD.extract(0);
+    }
+  }
+
+  /* 信号发送时让全图刷点按自身概率再判定一次；撤离圈 10m 内不参与 */
+  function refreshEnemySpawns(sx, sz) {
+    const list = runtimeSpawns || [];
+    let spawned = 0;
+    const safeR = CFG.EXTRACT_SPAWN_SAFE_R;
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i];
+      if (!s) continue;
+      if (Math.hypot(s.x - sx, s.z - sz) <= safeR) continue;
+      const chance = isFinite(s.refreshChance) ? s.refreshChance : 0.5;
+      if (Math.random() >= chance) continue;
+      spawned += spawnFromPoint(s);
+    }
+    HUD.toast(spawned > 0
+      ? '撤离信号触发刷新 · ' + spawned + ' 个敌人'
+      : '撤离信号触发刷新 · 本轮无刷点响应', spawned > 0 ? 'warn' : 'good');
   }
 
   /* ---------- 出击 / 结算 / 回大厅 ---------- */
@@ -6908,8 +7145,11 @@ const G = (function () {
     else World.genCity(seed);                                  /* 程序化街区：带房屋 / 内墙 / 门 / 街道 */
 
     /* 自定义地图默认 50% 刷新箱子 / 露天物资 / 敌人刷点；
-       编辑器试玩 / 自测入口保持 100% 刷新。随机生成地图不受影响。 */
+       编辑器试玩 / 自测入口保持 100% 刷新。随机生成地图不受影响。
+       撤离信号刷新要使用完整刷点表，因此先备份过滤前的刷点。 */
+    let rawEnemySpawns = null;
     if (customMap && !fullSpawn) {
+      rawEnemySpawns = (World.enemySpawns || []).slice();
       const spawnStats = World.applySpawnFilter(0.5);
       console.info('[map] 自定义地图刷新率 50%', spawnStats.before, '->', spawnStats.after);
     }
@@ -7100,12 +7340,23 @@ const G = (function () {
     CAM.focus = [player.x, CFG.CAM.HEIGHT_OFF, player.z];
     CAM.eye = [player.x, player.maxShield + 12, player.z + 12];
 
+    exfil = {
+      sent: false, phase: 'idle',
+      x: player.x, z: player.z, t: 0,
+      r: CFG.EXTRACT_ZONE_R, hold: CFG.EXTRACT_ZONE_HOLD,
+      deviceT: 0, zoneT: 0
+    };
+    signalKeyDown = false;
+    signalHold = 0;
+    runtimeSpawns = [];
+
     enemies = [];
     squads = [];
     if (isTest) {
       spawnTestEnemies();
     } else if (World.customMap) {
       spawnMapEnemies();
+      if (rawEnemySpawns && rawEnemySpawns.length) runtimeSpawns = rawEnemySpawns;
     } else {
       const types = ['zombie', 'zombie', 'zombie', 'gaunt', 'spitter'];
       for (let i = 0; i < CFG.ENEMY_COUNT; i++) {
@@ -7150,6 +7401,15 @@ const G = (function () {
         break;
       }
       if (squadPoint) spawnSquad(squadPoint.x, squadPoint.z, CFG.SQUAD.spawnRadius);
+
+      /* 旧版随机地图没有设计刷点：用初始敌人位置作为运行时刷点。
+         队伍成员不单独建点，避免刷新出单个小队队员。 */
+      runtimeSpawns = enemies.filter(function (e) { return !e.squadRef; }).map(function (e) {
+        return {
+          x: e.x, z: e.z, type: e.type, count: 1, radius: 0,
+          faction: e.faction || '', refreshChance: 0.5
+        };
+      });
     }
 
     mode = 'mission';
@@ -7168,15 +7428,13 @@ const G = (function () {
     HUD.hideEnd();
     HUD.data(player.data);
     HUD.prompt(null);
-    const pad0 = nearestPad(player.x, player.z);
-    const d0 = Math.hypot(player.x - pad0.x, player.z - pad0.z);
-    HUD.objective('撤离点 · ' + Math.round(d0) + ' m', false);
+    HUD.objective('撤离信号 · 空旷室外长按 F', false);
     if (typeof Quests !== 'undefined') HUD.task(Quests.trackerText());
     if (isTest) {
       HUD.objective('测试场 · 靠近配装台按 F 选择装备', false);
       HUD.toast('训练场 · 初始空手 · 配装台按 F 切换武器 / 道具', 'good');
     } else {
-      HUD.toast('进入设施 · 搜刮物资并寻找撤离台', 'good');
+      HUD.toast('进入设施 · 搜刮物资，在空旷室外长按 F 发送撤离信号', 'good');
     }
     if (questItemSpawned) HUD.toast('任务物品已刷新：' + questItemSpawned, 'good');
     setPause(false);
@@ -7323,44 +7581,49 @@ const G = (function () {
     }, ms || 300);
   }
 
-  /* 自定义地图刷怪：按设计点生成，半径内随机散开，避免重叠在墙里 */
+  const SCAV_SKINS = ['scav', 'raider', 'veteran'];
+
+  /* 按单个刷点生成敌人；返回实际生成的单位数（清剿小队按 4 人计）。 */
+  function spawnFromPoint(s) {
+    if (!s) return 0;
+    const count = Math.max(1, Math.min(40, s.count | 0));
+    const radius = Math.max(0, s.radius || 0);
+    if (s.type === 'squad') {
+      for (let k = 0; k < count; k++) spawnSquad(s.x, s.z, radius || CFG.SQUAD.spawnRadius);
+      return count * CFG.SQUAD.members.length;
+    }
+    let spawned = 0;
+    for (let k = 0; k < count; k++) {
+      let px = s.x, pz = s.z;
+      for (let t = 0; t < 16; t++) {
+        const a = Math.random() * Math.PI * 2;
+        const d = radius * Math.sqrt(Math.random());
+        const tx = s.x + Math.cos(a) * d;
+        const tz = s.z + Math.sin(a) * d;
+        if (!World.blocked(tx, tz, 0.5)) { px = tx; pz = tz; break; }
+      }
+      let e;
+      if (s.type === 'scav' || s.type === 'raider' || s.type === 'veteran') {
+        /* 地图编辑器里只保留「拾荒者」一个类别；每次生成随机挑一个皮肤 */
+        const skin = SCAV_SKINS[Math.floor(Math.random() * SCAV_SKINS.length)];
+        e = makeGunner(skin, px, pz);
+        if (s.faction === 'undead') e.faction = 'undead';
+      } else {
+        e = makeUndead(s.type, px, pz);
+        if (s.faction) e.faction = s.faction;
+      }
+      enemies.push(e);
+      spawned++;
+    }
+    return spawned;
+  }
+
+  /* 地图刷怪：按设计点生成，半径内随机散开，避免重叠在墙里 */
   function spawnMapEnemies() {
     enemies = [];
     squads = [];
-    const list = World.enemySpawns || [];
-    const gunners = { scav: 1, raider: 1, veteran: 1 };
-    const scavSkins = ['scav', 'raider', 'veteran'];
-    for (let i = 0; i < list.length; i++) {
-      const s = list[i];
-      if (!s) continue;
-      const count = Math.max(1, Math.min(40, s.count | 0));
-      const radius = Math.max(0, s.radius || 0);
-      if (s.type === 'squad') {
-        for (let k = 0; k < count; k++) spawnSquad(s.x, s.z, radius || CFG.SQUAD.spawnRadius);
-        continue;
-      }
-      for (let k = 0; k < count; k++) {
-        let px = s.x, pz = s.z;
-        for (let t = 0; t < 16; t++) {
-          const a = Math.random() * Math.PI * 2;
-          const d = radius * Math.sqrt(Math.random());
-          const tx = s.x + Math.cos(a) * d;
-          const tz = s.z + Math.sin(a) * d;
-          if (!World.blocked(tx, tz, 0.5)) { px = tx; pz = tz; break; }
-        }
-        let e;
-        if (gunners[s.type]) {
-          /* 地图编辑器里只保留「拾荒者」一个类别；每次生成随机挑一个皮肤 */
-          const skin = scavSkins[Math.floor(Math.random() * scavSkins.length)];
-          e = makeGunner(skin, px, pz);
-          if (s.faction === 'undead') e.faction = 'undead';
-        } else {
-          e = makeUndead(s.type, px, pz);
-          if (s.faction) e.faction = s.faction;
-        }
-        enemies.push(e);
-      }
-    }
+    runtimeSpawns = (World.enemySpawns || []).slice();
+    for (let i = 0; i < runtimeSpawns.length; i++) spawnFromPoint(runtimeSpawns[i]);
   }
 
   /* 测试场固定靶：不移动、不攻击，血量较高，站在刷新点可整体重置 */
@@ -7712,11 +7975,15 @@ const G = (function () {
       screenGround: function (x, y) { return screenToGround(x, y, 0); },
       clampGrenade: function (x, z) {
         return clampGrenadeTarget(x, z, GADGET_BY_ID.grenade.range);
-      }
+      },
+      sendSignal: sendExtractionSignal,
+      signalReason: signalBlockReason,
+      signalAt: function (x, z) { return signalPlacementOk(x, z); }
     },
     state: {
       player: player,
       cam: CAM,
+      get exfil() { return exfil; },
       get enemies() { return enemies; },
       get bullets() { return bullets; },
       get beams() { return beams; },

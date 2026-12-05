@@ -871,7 +871,7 @@ const Store = (function () {
     for (const k in def) out[k] = def[k];
     const chip = shieldChipMods(def.id);
     if (def.id === 'exoskeleton') {
-      out.max = 180 + Math.max(0, Math.round(bodyVal('exoMax'))) + Math.max(0, Math.round(chip.shield || 0));
+      out.max = (def.max || 360) + Math.max(0, Math.round(bodyVal('exoMax'))) + Math.max(0, Math.round(chip.shield || 0));
       out.reduction = Math.max(0, Math.min(0.75, 0.30 + bodyVal('exoDr') + (chip.shieldDr || 0)));
       out.penetration = 0.30;
       out.slots = 1 + Math.max(0, Math.round(bodyVal('exoSlot')));

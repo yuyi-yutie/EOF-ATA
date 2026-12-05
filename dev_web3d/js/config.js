@@ -87,7 +87,7 @@ const CFG = {
     walk: 3.4,
     run: 5.6,
     hp: 100,
-    shield: 60,
+    shield: 120,
     shieldDelay: 4.5,
     shieldRate: 12,
     stam: 100,
@@ -118,12 +118,12 @@ const CFG = {
       name: '外骨骼',
       short: 'EXO',
       color: '#d7b36a',
-      max: 180,
+      max: 360,
       regen: false,
       reduction: 0.30,
       penetration: 0.30,
       desc: '高耐久外骨骼护盾，自带 30% 免伤；30% 伤害穿透到躯体，局内不恢复。',
-      stats: '180 耐久 · 30% 免伤 · 30% 穿透 · 不恢复'
+      stats: '360 耐久 · 30% 免伤 · 30% 穿透 · 不恢复'
     }
   ],
 
@@ -191,8 +191,20 @@ const CFG = {
   /* 开局在玩家周围环形刷新的数量 */
   NEAR_SPAWN: 5,
 
-  EXTRACT_R: 3.2,
-  EXTRACT_HOLD: 6.0,
+  /* 撤离信号：局内消耗数据，在空旷室外长按 F 发送。
+     信号发出后延迟一段时间在信号点投射圆形撤离范围，
+     圈内停留足够时间即可撤离；同时按概率刷新全图敌人刷点。 */
+  EXTRACT_SIGNAL_COST: 200,      // 发送信号消耗的数据（NB）
+  EXTRACT_SIGNAL_HOLD: 1.0,      // 长按 F 的持续时间
+  EXTRACT_SIGNAL_DELAY: 20.0,    // 信号发出到撤离圈投射的延迟
+  EXTRACT_ZONE_R: 4.0,           // 撤离圈半径
+  EXTRACT_ZONE_HOLD: 5.0,        // 圈内停留时间
+  EXTRACT_ZONE_GROW: 0.9,        // 撤离圈由小到大的展开时间
+  EXTRACT_BEACON_Y: 3.25,        // 浮空指示装置的悬停高度
+  EXTRACT_BEACON_DROP: 0.7,      // 指示装置从空中降下的时间
+  EXTRACT_OPEN_R: 2.5,           // 室外空旷判定：周围无墙体 / 障碍的半径
+  EXTRACT_SPAWN_SAFE_R: 10.0,    // 撤离信号点附近不参与刷新的刷点半径
+  RESPAWN_R: 3.2,                // 训练场测试刷新点半径
   INTERACT_R: 2.2,
 
   /* 模块化安全屋：Blender 组件按 2m 模块拼装。

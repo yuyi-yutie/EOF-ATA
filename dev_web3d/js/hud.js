@@ -12,6 +12,10 @@ const HUD = (function () {
   let dmgPool = [], dmgCursor = 0;
   let edgePool = [], edgePortraits = {};
   let starPool = [];
+  /* 文本缓存：HUD 每帧调用，避免反复写相同 DOM 触发无意义重排。 */
+  let promptHtmlCache = null;
+  let objectiveCache = '', objectiveNear = false;
+  let camTextCache = '', dataTextCache = '', timerTextCache = '';
 
   function $(id) { return document.getElementById(id); }
 
@@ -30,7 +34,7 @@ const HUD = (function () {
       slots: $('slots'),
       gadgets: $('gadgets'),
       prompt: $('prompt'),
-      exWrap: $('extractWrap'), exFill: $('exFill'),
+      exWrap: $('extractWrap'), exFill: $('exFill'), exLabel: $('exLabel'),
       respawnWrap: $('respawnWrap'), respawnFill: $('respawnFill'),
       dmgLayer: $('dmgLayer'),
       edgeLayer: $('edgeLayer'),
@@ -296,7 +300,11 @@ const HUD = (function () {
   function data(n) {
     if (!el.data) return;
     const p = (typeof G !== 'undefined' && G.state && G.state.player) ? G.state.player : null;
-    el.data.textContent = (p && p.infiniteData) ? '∞' : UI.fmt(n);
+    const text = (p && p.infiniteData) ? '∞' : UI.fmt(n);
+    if (text !== dataTextCache) {
+      dataTextCache = text;
+      el.data.textContent = text;
+    }
   }
 
   function mag(i) {
@@ -354,8 +362,10 @@ const HUD = (function () {
       node.classList.toggle('on', s === p.slot);
       const m = node.querySelector('[data-mag]');
       const sp = node.querySelector('[data-spare]');
-      if (m) m.textContent = p.mags[s] !== undefined ? p.mags[s] : 0;
-      if (sp) sp.textContent = p.spares[s] !== undefined ? p.spares[s] : 0;
+      const magText = String(p.mags[s] !== undefined ? p.mags[s] : 0);
+      const spareText = String(p.spares[s] !== undefined ? p.spares[s] : 0);
+      if (m && m.textContent !== magText) m.textContent = magText;
+      if (sp && sp.textContent !== spareText) sp.textContent = spareText;
       const ms = node.querySelector('[data-ms-slot]');
       if (ms && typeof Progression !== 'undefined') {
         const info = Progression.weaponInfo(p.carried[s].weaponId);
@@ -421,19 +431,22 @@ const HUD = (function () {
       const cd = (p.gadgetCd && p.gadgetCd[slot]) || 0;
       const poor = p.data < g.cost;
       const aiming = p.gadgetAim === slot;
-      node.className = 'gadget-slot' +
+      const nextClass = 'gadget-slot' +
         (aiming ? ' aim' : '') +
         (cd > 0 ? ' cooling' : '') +
         (poor ? ' no-data' : '') +
         (cd <= 0 && !poor ? ' ready' : '');
+      if (node.className !== nextClass) node.className = nextClass;
       const st = node.querySelector('.g-state');
-      if (st) {
-        st.textContent = cd > 0 ? '冷却 ' + cd.toFixed(1) + 's'
-          : (poor ? '数据不足' : (aiming ? '瞄准中' : '就绪'));
-      }
+      const stateText = cd > 0 ? '冷却 ' + cd.toFixed(1) + 's'
+        : (poor ? '数据不足' : (aiming ? '瞄准中' : '就绪'));
+      if (st && st.textContent !== stateText) st.textContent = stateText;
       const bar = node.querySelector('.g-cdbar');
       const cdMax = (p.gadgetCdMax && p.gadgetCdMax[slot]) || g.cooldown;
-      if (bar) bar.style.width = cd > 0 ? (cd / Math.max(0.1, cdMax) * 100).toFixed(1) + '%' : '0%';
+      if (bar) {
+        const barWidth = cd > 0 ? (cd / Math.max(0.1, cdMax) * 100).toFixed(1) + '%' : '0%';
+        if (bar.style.width !== barWidth) bar.style.width = barWidth;
+      }
     }
   }
 
@@ -448,6 +461,7 @@ const HUD = (function () {
     el.dmg.classList.remove('hit');
     el.exWrap.classList.remove('on');
     el.exFill.style.width = '0%';
+    if (el.exLabel) el.exLabel.textContent = '// 撤离同步中';
     if (el.respawnWrap) el.respawnWrap.classList.remove('on');
     if (el.respawnFill) el.respawnFill.style.width = '0%';
     for (let i = 0; i < dmgPool.length; i++) {
@@ -459,8 +473,14 @@ const HUD = (function () {
       edgePool[i].type = '';
     }
     el.reload.classList.add('hidden');
+    promptHtmlCache = null;
+    objectiveCache = '';
+    objectiveNear = false;
+    camTextCache = '';
+    dataTextCache = '';
+    timerTextCache = '';
     prompt(null);
-    objective('撤离点', false);
+    objective('撤离信号', false);
     task('');
     el.hpNum.textContent = Math.ceil(p.maxHp);
     el.shdNum.textContent = Math.ceil(p.maxShield);
@@ -472,14 +492,15 @@ const HUD = (function () {
   function kills(n) { el.kills.textContent = n; }
   function loot(n) { el.loot.textContent = n; }
 
-  function extract(p) {
+  function extract(p, label) {
+    if (label && el.exLabel) el.exLabel.textContent = label;
     if (p <= 0.001) {
       el.exWrap.classList.remove('on');
       el.exFill.style.width = '0%';
       return;
     }
     el.exWrap.classList.add('on');
-    el.exFill.style.width = (p * 100) + '%';
+    el.exFill.style.width = (Math.min(1, p) * 100) + '%';
   }
 
   function respawn(p) {
@@ -503,19 +524,33 @@ const HUD = (function () {
 
   function prompt(html) {
     if (!el.prompt) return;
+    html = html || '';
+    if (html === promptHtmlCache) return;
+    promptHtmlCache = html;
     if (!html) {
       el.prompt.classList.add('hidden');
       el.prompt.innerHTML = '';
       return;
     }
+    const wasHidden = el.prompt.classList.contains('hidden');
     el.prompt.classList.remove('hidden');
     el.prompt.innerHTML = html;
+    /* 只在从隐藏变为显示时重播入场动画，文本切换不闪烁。 */
+    if (wasHidden) {
+      el.prompt.style.animation = 'none';
+      void el.prompt.offsetWidth;
+      el.prompt.style.animation = '';
+    }
   }
 
   function objective(text, near) {
     if (!el.objective) return;
-    el.objective.classList.toggle('on', !!near);
-    el.objText.textContent = text;
+    near = !!near;
+    if (text === objectiveCache && near === objectiveNear) return;
+    objectiveCache = text;
+    objectiveNear = near;
+    el.objective.classList.toggle('on', near);
+    if (el.objText.textContent !== text) el.objText.textContent = text;
   }
 
   /* 局内任务追踪：显示已接取任务与进度；空字符串隐藏 */
@@ -630,8 +665,16 @@ const HUD = (function () {
     updateDamageNumbers(dt);
     updateEdgeMarkers();
     updateStarMarkers();
-    el.camInfo.textContent = Math.round(G.state.cam.pitch) + '° · ' + fps + 'fps';
-    el.data.textContent = p.infiniteData ? '∞' : UI.fmt(p.data);
+    const camText = Math.round(G.state.cam.pitch) + '° · ' + fps + 'fps';
+    if (camText !== camTextCache) {
+      camTextCache = camText;
+      el.camInfo.textContent = camText;
+    }
+    const dataText = p.infiniteData ? '∞' : UI.fmt(p.data);
+    if (dataText !== dataTextCache) {
+      dataTextCache = dataText;
+      el.data.textContent = dataText;
+    }
     updateSlots(p);
     updateGadgets(p);
 
@@ -642,7 +685,11 @@ const HUD = (function () {
       }
     }
     const t = Math.floor(G.state.time);
-    if (el.timer) el.timer.textContent = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+    const timerText = String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+    if (el.timer && timerText !== timerTextCache) {
+      timerTextCache = timerText;
+      el.timer.textContent = timerText;
+    }
     if (p.reload > 0) {
       el.reload.classList.remove('hidden');
       const dur = p.reloadDur || (WEAPONS[p.weapon].reload * p.reloadMul);

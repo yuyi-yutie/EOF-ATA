@@ -2,7 +2,7 @@
 
 /* ============================================================
    战术地图（M）
-   - 全屏俯视地图：地板 / 房屋墙 / 门 / 撤离点 / 玩家朝向
+   - 全屏俯视地图：地板 / 房屋墙 / 门 / 撤离信号区 / 玩家朝向
    - 点击地图标星；星标数量有限，可单独删除或清空
    - 星标数据由 HUD 读取：3D 视野内显示星形，视野外在屏幕边缘
      显示「星形 + 方向三角」
@@ -396,28 +396,37 @@ const MapScreen = (function () {
       }
     }
 
-    /* 撤离点 */
-    const pads = (World.pads && World.pads.length) ? World.pads : (World.pad ? [World.pad] : []);
-    for (let pi = 0; pi < pads.length; pi++) {
-      const pd = pads[pi];
-      const p = worldToMap(pd.x, pd.z);
-      const pr = Math.max(5, (pd.r / CFG.CELL) * s);
-      g.beginPath();
-      g.arc(p.x, p.y, pr, 0, TAU);
-      g.fillStyle = 'rgba(240, 176, 76, .12)';
-      g.fill();
-      g.strokeStyle = 'rgba(240, 176, 76, .9)';
-      g.lineWidth = 1.5;
-      g.stroke();
-      g.beginPath();
-      g.arc(p.x, p.y, pr + 4, 0, TAU);
-      g.strokeStyle = 'rgba(240, 176, 76, .26)';
-      g.lineWidth = 1;
-      g.stroke();
-      g.fillStyle = 'rgba(255, 222, 150, .92)';
+    /* 撤离信号：等待投射时标信号点，投射后显示圆形撤离区 */
+    const exfil = (typeof G !== 'undefined' && G.state && G.state.exfil) ? G.state.exfil : null;
+    if (exfil && exfil.sent && exfil.phase !== 'idle') {
+      const p = worldToMap(exfil.x, exfil.z);
+      if (exfil.phase === 'active') {
+        const pr = Math.max(5, (exfil.r / CFG.CELL) * s);
+        g.beginPath();
+        g.arc(p.x, p.y, pr, 0, TAU);
+        g.fillStyle = 'rgba(111, 216, 239, .13)';
+        g.fill();
+        g.strokeStyle = 'rgba(111, 216, 239, .92)';
+        g.lineWidth = 1.6;
+        g.stroke();
+        g.beginPath();
+        g.arc(p.x, p.y, pr + 4, 0, TAU);
+        g.strokeStyle = 'rgba(111, 216, 239, .28)';
+        g.lineWidth = 1;
+        g.stroke();
+      } else {
+        g.beginPath();
+        g.arc(p.x, p.y, 7, 0, TAU);
+        g.fillStyle = 'rgba(240, 176, 76, .20)';
+        g.fill();
+        g.strokeStyle = 'rgba(240, 176, 76, .95)';
+        g.lineWidth = 1.6;
+        g.stroke();
+      }
+      g.fillStyle = 'rgba(200, 240, 255, .94)';
       g.font = '9px ui-monospace, Consolas, monospace';
       g.textAlign = 'center';
-      g.fillText('EXIT', p.x, p.y + 3);
+      g.fillText(exfil.phase === 'active' ? 'EXFIL' : 'SIGNAL', p.x, p.y + 3);
     }
 
     /* 出生点 */

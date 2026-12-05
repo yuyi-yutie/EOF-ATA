@@ -794,7 +794,7 @@ html.touch-ui .dmgnum.big { font-size: 15px; }
 .stash-row .elems b { color: #cfd6dd; font-size: 8px; font-weight: 500; }
 
 /* 仓库 */
-.stash-body { flex: 1 1 auto; min-height: 0; display: flex; gap: 18px; padding: 16px 20px; justify-content: center; }
+.stash-body { flex: 1 1 auto; min-height: 0; display: flex; gap: 18px; padding: 16px 20px; justify-content: center; overflow-x: hidden; }
 .stash-grid {
   position: relative; flex: 0 0 auto; align-self: flex-start;
   display: grid; grid-template-columns: repeat(12, 52px); grid-template-rows: repeat(8, 52px); gap: 6px;
@@ -811,7 +811,7 @@ html.touch-ui .dmgnum.big { font-size: 15px; }
 .stash-item .val { position: absolute; right: 3px; bottom: 2px; font: 8px/1 var(--mono); color: #6d7883; }
 .stash-item .sz { position: absolute; left: 3px; top: 2px; font: 7px/1 var(--mono); color: #4e5a65; }
 .stash-item.sel { border-color: var(--amber); box-shadow: 0 0 0 1px rgba(240, 176, 76, .45) inset; }
-.stash-side { flex: 1 1 auto; min-width: 280px; max-width: 430px; display: flex; flex-direction: column; gap: 8px; }
+.stash-side { flex: 0 1 430px; min-width: 250px; max-width: 430px; display: flex; flex-direction: column; gap: 8px; }
 .side-actions { display: flex; gap: 8px; }
 
 /* 手机仓库列表（桌面隐藏，横屏手机替代 12×8 小格子） */
@@ -2274,9 +2274,21 @@ html.touch-ui .inv-item .item-prog { height: 3px; }
   html.touch-ui .stash-loadout { width: 100%; }
 }
 @media (max-width: 1250px) {
-  .stash-body { flex-wrap: wrap; justify-content: flex-start; overflow: auto; }
+  .stash-body { flex-wrap: wrap; justify-content: flex-start; overflow-y: auto; overflow-x: hidden; }
   .stash-left { width: 100%; }
   .stash-side { flex: 1 1 100%; max-width: none; width: 100%; }
+}
+
+/* 装置面板实际宽度不足时：详情栏换到仓库网格下方，保住 12 列可读尺寸 */
+.stash-body.stash-stack {
+  flex-wrap: wrap; justify-content: flex-start;
+  overflow-y: auto; overflow-x: hidden;
+}
+.stash-body.stash-stack .stash-left {
+  flex: 1 1 100%; width: 100%; max-width: none;
+}
+.stash-body.stash-stack .stash-side {
+  flex: 1 1 100%; width: 100%; max-width: none; min-width: 0;
 }
 @media (max-width: 760px) {
   html:not(.touch-ui) .lr-modtext { display: none; }
@@ -2466,7 +2478,7 @@ html.touch-ui .inv-item .item-prog { height: 3px; }
 #gotoStash { width: 100%; }
 
 /* ---------- 仓库内嵌配装 ---------- */
-.stash-left { flex: 0 0 auto; width: 700px; max-width: 100%; display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
+.stash-left { flex: 0 1 700px; width: auto; max-width: 700px; display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
 .stash-loadout { flex: 0 0 auto; width: 100%; overflow: hidden; }
 .stash-carry { margin-top: 8px; }
 .stash-carry-label { flex: 1 1 auto; font-size: 10px; color: var(--dim); font-family: var(--mono); }
@@ -2946,10 +2958,13 @@ body.menu-open #gl { cursor: default; }
 #lobby.device-mode .tab-pane {
   background: linear-gradient(180deg, rgba(10, 13, 16, .86), rgba(6, 8, 10, .9));
   backdrop-filter: blur(9px);
-  animation: devicePaneIn .38s cubic-bezier(.2, .8, .2, 1) both;
 }
-#lobby.device-mode:not(.pane-mode) .lobby-main {
-  animation: deviceHomeIn .4s cubic-bezier(.2, .8, .2, 1) both;
+/* 只有第一次进入装置时让外层面板滑入；同类页面切换只滑入内部内容 */
+#lobby.device-mode.device-entering .tab-pane.on {
+  animation: devicePaneIn .26s cubic-bezier(.2, .8, .2, 1) both;
+}
+#lobby.device-mode.device-entering:not(.pane-mode) .lobby-main {
+  animation: deviceHomeIn .28s cubic-bezier(.2, .8, .2, 1) both;
 }
 #lobby.device-mode .panel-sec,
 #lobby.device-mode .calc,
@@ -3687,8 +3702,10 @@ body.menu-open #gl { cursor: default; }
 /* ================= 全局 UI 缓动 ================= */
 :root {
   --ui-ease: cubic-bezier(.2, .8, .2, 1);
-  --ui-fast: .16s;
-  --ui-mid: .22s;
+  --ui-ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ui-fast: .12s;
+  --ui-mid: .18s;
+  --ui-press: .055s;
 }
 
 /* 控件 / 卡片 / 列表行的颜色、边框、阴影、位移统一快速缓动 */
@@ -3751,9 +3768,13 @@ input, select, textarea, .char-card, .load-list > *, .contract-card, .comms-task
   animation: uiPopIn calc(var(--ui-mid) + .04s) var(--ui-ease);
 }
 
-/* 大厅内页切换（装置终端已有自己的 devicePaneIn） */
-#lobby:not(.device-mode) .tab-pane.on {
+/* 同类界面切换：外层面板保持不动，只让内部内容滑入 */
+.tab-pane.on > *:not(.pane-head) {
   animation: uiFadeIn var(--ui-mid) var(--ui-ease);
+}
+/* 第一次进入装置时由外层面板负责入场，内部内容不再重复滑入 */
+#lobby.device-mode.device-entering .tab-pane.on > *:not(.pane-head) {
+  animation: none;
 }
 
 /* 任务详情、联络台提示等局部内容替换 */
@@ -3768,6 +3789,199 @@ input, select, textarea, .char-card, .load-list > *, .contract-card, .comms-task
 /* 聊天气泡正式出现时也有一次快速缓动 */
 .chat-dialogue.fresh {
   animation: chatBubbleIn .3s var(--ui-ease);
+}
+
+/* ================= 全局滚动条：一根金色粗线 ================= */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #f0b04c transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: #f0b04c;
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+  box-shadow: 0 0 8px rgba(240, 176, 76, .55);
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #ffd166;
+}
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* 覆盖旧版 4px 深灰滚动条 */
+.lobby-left, .lobby-right, .mapscreen-stars, .inv-grid-wrap, .inv-side, .armory-col {
+  scrollbar-width: thin;
+  scrollbar-color: #f0b04c transparent;
+}
+.lobby-left::-webkit-scrollbar, .lobby-right::-webkit-scrollbar,
+.mapscreen-stars::-webkit-scrollbar, .inv-grid-wrap::-webkit-scrollbar,
+.inv-side::-webkit-scrollbar, .armory-col::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.lobby-left::-webkit-scrollbar-thumb, .lobby-right::-webkit-scrollbar-thumb,
+.mapscreen-stars::-webkit-scrollbar-thumb, .inv-grid-wrap::-webkit-scrollbar-thumb,
+.inv-side::-webkit-scrollbar-thumb, .armory-col::-webkit-scrollbar-thumb {
+  background: #f0b04c;
+  border-radius: 999px;
+  box-shadow: 0 0 8px rgba(240, 176, 76, .55);
+}
+
+/* 拖拽滚动时的自定义金色进度条：跟随滚动位置并在回弹时同步伸缩 */
+.scroll-drag-bar {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  background: #f0b04c;
+  border-radius: 999px;
+  box-shadow: 0 0 9px rgba(240, 176, 76, .75);
+  opacity: 1;
+}
+.scroll-drag-bar.hidden { display: none; }
+.scroll-drag-native-off {
+  scrollbar-color: transparent transparent !important;
+}
+.scroll-drag-native-off::-webkit-scrollbar-thumb {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* 拖拽滚动时的抓取样式与橡皮筋回弹 */
+.scroll-overscroll > * {
+  translate: var(--so-x, 0px) var(--so-y, 0px);
+}
+.scroll-overscroll.scroll-returning > * {
+  transition: translate .22s var(--ui-ease-out);
+}
+body.scroll-dragging {
+  cursor: grabbing !important;
+  user-select: none;
+}
+body.scroll-dragging * {
+  cursor: grabbing !important;
+}
+
+/* ================= 整体手感：统一悬停 / 按下 / 触发反馈 ================= */
+
+@keyframes uiTap {
+  from { transform: scale(.965); }
+  to { transform: scale(1); }
+}
+@keyframes hudSlotSelect {
+  from { transform: scale(.972); filter: brightness(1.12); }
+  to { transform: scale(1); filter: brightness(1); }
+}
+@keyframes hudPromptIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes hitmarkPop {
+  0% { transform: scale(.62); opacity: .2; }
+  55% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* 局内 HUD：武器槽 / 道具槽的悬停、按下和切换反馈 */
+.slot, .gadget-slot {
+  transition:
+    opacity var(--ui-fast) var(--ui-ease),
+    border-color var(--ui-fast) var(--ui-ease),
+    background-color var(--ui-fast) var(--ui-ease),
+    box-shadow var(--ui-fast) var(--ui-ease),
+    transform var(--ui-fast) var(--ui-ease),
+    filter var(--ui-fast) var(--ui-ease);
+}
+.slot.on { animation: hudSlotSelect .16s var(--ui-ease-out); }
+.gadget-slot.aim { animation: hudSlotSelect .16s var(--ui-ease-out); }
+.ex-wrap { transition-duration: .14s; }
+.toast { transition-duration: .12s; }
+.prompt:not(.hidden) { animation: hudPromptIn .14s var(--ui-ease-out); }
+#hitmark.on { animation: hitmarkPop .12s var(--ui-ease-out); }
+
+/* 补全原先没有 transform / box-shadow 过渡的控件 */
+.lr-btn, .lr-all, .ac-btn, .action-btn, .sr-btn, .gadget-config, .gadget-pick,
+.train-card, .armory-card, .shield-card, .char-card, .cp-item,
+.map-star-row .msr-del, .cell, .lchip {
+  transition:
+    color var(--ui-fast) var(--ui-ease),
+    background-color var(--ui-fast) var(--ui-ease),
+    border-color var(--ui-fast) var(--ui-ease),
+    box-shadow var(--ui-fast) var(--ui-ease),
+    opacity var(--ui-fast) var(--ui-ease),
+    transform var(--ui-fast) var(--ui-ease),
+    filter var(--ui-fast) var(--ui-ease);
+}
+
+/* 鼠标设备：按钮、标签页、列表行与卡片统一轻微抬起 */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover, .btn-mini:hover, .chip:hover, .tab:hover, .device-subtab:hover,
+  .x-btn:hover, .hall-exit:hover, .pd-option:hover, .chat-reply:hover,
+  .comms-enter-chat:hover, .comms-archive-link:hover, .comms-archive-back:hover,
+  .action-btn:hover, .lr-btn:hover, .lr-all:hover, .ac-btn:hover, .gadget-pick:hover,
+  .gadget-config:hover, .sr-btn:hover, .map-star-row .msr-del:hover {
+    transform: translateY(-1px);
+  }
+
+  .char-card:hover {
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
+  }
+
+  .contract-card:hover, .comms-task-card:hover, .map-row:hover, .hist-row:hover,
+  .load-row:hover, .cp-item:hover, .shield-card:hover, .armory-card:hover,
+  .train-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 7px 18px rgba(0, 0, 0, .22);
+  }
+
+  .slot:hover, .gadget-slot:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, .24);
+  }
+
+  /* 物品格不位移，避免拖拽时晃动，只做快速高亮 */
+  .inv-item:hover, .stash-item:hover, .cell:hover, .lchip:hover,
+  .weapon-card:hover {
+    box-shadow: inset 0 0 18px rgba(240, 176, 76, .07), 0 0 0 1px rgba(240, 176, 76, .18);
+  }
+}
+
+/* 统一按下反馈：按下立即生效，不做长过渡 */
+.btn:active, .btn-mini:active, .chip:active, .tab:active, .device-subtab:active,
+.x-btn:active, .hall-exit:active, .pd-option:active, .chat-reply:active,
+.comms-enter-chat:active, .comms-archive-link:active, .comms-archive-back:active,
+.action-btn:active, .lr-btn:active, .lr-all:active, .ac-btn:active, .gadget-pick:active,
+.sr-btn:active, .map-star-row .msr-del:active, .contract-card:active,
+.comms-task-card:active, .map-row:active, .hist-row:active, .load-row:active,
+.cp-item:active, .shield-card:active, .armory-card:active, .train-card:active,
+.slot:active, .gadget-slot:active {
+  transform: scale(.975);
+  transition-duration: var(--ui-press);
+}
+
+/* 标签页 / 角色卡 / 配装槽切换时的快速高亮 */
+.tab.on, .device-subtab.on, .char-card.on, .lr-btn.on, .gadget-pick.on {
+  animation: uiTap .14s var(--ui-ease-out);
+}
+
+/* 输入控件只做颜色和边框过渡，避免输入时刻出现位移 */
+input:focus-visible, select:focus-visible, textarea:focus-visible,
+button:focus-visible {
+  outline: 1px solid var(--amber);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -30,8 +30,8 @@
     if (standalone) document.documentElement.classList.add('standalone');
   })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=20261202a2" />
-<link rel="stylesheet" href="css/tech.css?v=20261201a17" />
+<link rel="stylesheet" href="css/app.css?v=20261205a12" />
+<link rel="stylesheet" href="css/tech.css?v=20261205a12" />
 </head>
 <body>
 <div id="app">
@@ -48,7 +48,7 @@
     <div class="star-layer" id="starLayer"></div>
     <div class="speech-layer hidden" id="speechLayer"></div>
     <div class="hud-tl">
-      <div class="vbar shd"><i id="shdFill"></i><span class="lab" id="shdLabel">VGD</span><span class="num" id="shdNum">60</span></div>
+      <div class="vbar shd"><i id="shdFill"></i><span class="lab" id="shdLabel">VGD</span><span class="num" id="shdNum">120</span></div>
       <div class="vbar hp"><i id="hpFill"></i><span class="lab">VIT</span><span class="num" id="hpNum">100</span></div>
       <div class="vbar sta"><i id="staFill"></i></div>
     </div>
@@ -66,7 +66,7 @@
     </div>
 
     <div class="hud-tc">
-      <div class="objective" id="objective"><i></i><span id="objText">撤离点</span></div>
+      <div class="objective" id="objective"><i></i><span id="objText">撤离信号</span></div>
       <div class="objective task-track hidden" id="taskTrack"><i></i><span id="taskText"></span></div>
     </div>
 
@@ -83,7 +83,7 @@
     </div>
 
     <div class="ex-wrap" id="extractWrap">
-      <div class="ex-label">// 撤离同步中</div>
+      <div class="ex-label" id="exLabel">// 撤离同步中</div>
       <div class="ex-bar"><i id="exFill"></i></div>
     </div>
 
@@ -117,7 +117,7 @@
 
     <div class="hint">
       <b>WASD</b> 移动 · <b>SHIFT</b> 奔跑 · <b>左键</b> 射击 · <b>R</b> 换弹 · <b>1/2</b> 换枪
-      · <b>Q/E</b> 长按道具瞄准 · <b>L</b> 锁定鼠标 · <b>F</b> 搜索/拾取 · <b>TAB</b> 背包 · <b>M</b> 地图 · <b>P</b> 暂停
+      · <b>Q/E</b> 长按道具瞄准 · <b>L</b> 锁定鼠标 · <b>F</b> 搜索/拾取 · <b>长按F</b> 室外撤离信号 · <b>TAB</b> 背包 · <b>M</b> 地图 · <b>P</b> 暂停
     </div>
   </div>
 
@@ -524,7 +524,7 @@
             <div class="mapscreen-legend">
               <span><i class="lg lg-player"></i>玩家</span>
               <span><i class="lg lg-house"></i>房屋 / 墙</span>
-              <span><i class="lg lg-exit"></i>撤离点</span>
+              <span><i class="lg lg-exit"></i>撤离信号</span>
               <span><i class="lg lg-star">★</i>星标</span>
               <span><i class="lg lg-road"></i>街道</span>
               <span><i class="lg lg-plaza"></i>广场 / 人行道</span>
@@ -620,7 +620,7 @@
     <div class="hall-top">
       <span class="hall-title">EOFATA <em>// 大厅</em></span>
       <div class="hall-right">
-        <span class="hall-hint"><b>WASD</b> 移动 · <b>F</b> 互动 · <b>L</b> 锁定鼠标 · <b>ESC</b> 设置</span>
+        <span class="hall-hint"><b>WASD</b> 移动 · <b>F</b> 互动 · <b>L</b> 锁定鼠标 · <b>TAB</b> 背包 · <b>ESC</b> 设置</span>
         <button type="button" class="hall-exit" id="hallExit">返回开始菜单</button>
       </div>
     </div>
@@ -685,7 +685,7 @@
 
 <script>
   window.__errs = [];
-  window.__build = '20261204a1';
+  window.__build = '20261205a12';
   console.info('EOFATA build ' + window.__build);
   document.title = 'EOFATA 3D — End of Future : ATA · ' + window.__build;
   window.addEventListener('error', function (e) {
@@ -698,7 +698,7 @@
   (function () {
     var files = [
       'config', 'items', 'techcatalog', 'techdesign_builtin', 'mastery', 'grid', 'store', 'mapstore', 'animdata', 'charmodels', 'weaponmodels', 'models', 'weaponview', 'weapondrag',
-      'world', 'hangar', 'hall', 'gl', 'asset', 'ui', 'mobile', 'minimap', 'hud', 'mapscreen',
+      'world', 'hangar', 'hall', 'gl', 'asset', 'ui', 'scrollfx', 'mobile', 'minimap', 'hud', 'mapscreen',
       'itemtip', 'inventory', 'stash', 'techtree', 'shop', 'chipshop', 'contracts', 'questdesign_builtin', 'quests', 'dialoguedesign_builtin', 'dialoguegraph', 'comms',
       'startmenu', 'armory', 'lobby', 'dialogue', 'speech', 'aidebug', 'touch', 'game', 'selftest'
     ];
