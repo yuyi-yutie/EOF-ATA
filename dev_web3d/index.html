@@ -30,8 +30,8 @@
     if (standalone) document.documentElement.classList.add('standalone');
   })();
 </script>
-<link rel="stylesheet" href="css/app.css?v=20261205a12" />
-<link rel="stylesheet" href="css/tech.css?v=20261205a12" />
+<link rel="stylesheet" href="css/app.css?v=20261205a18" />
+<link rel="stylesheet" href="css/tech.css?v=20261205a18" />
 </head>
 <body>
 <div id="app">
@@ -147,6 +147,22 @@
       <span id="deviceLabelKicker">// ARMORY</span>
       <b id="deviceLabelName">军械库</b>
     </div>
+
+    <div class="device-split hidden" id="deviceSplit">
+      <section class="device-side" data-side="left">
+        <div class="device-side-bar" id="deviceSideBarL"></div>
+        <div class="device-side-body" id="deviceSideBodyL"></div>
+      </section>
+      <section class="device-side" data-side="right">
+        <div class="device-side-bar" id="deviceSideBarR"></div>
+        <div class="device-side-body" id="deviceSideBodyR"></div>
+      </section>
+    </div>
+
+    <button type="button" class="device-link-cta hidden" id="deviceLinkCta">
+      <span>// LINK</span>
+      <b id="deviceLinkCtaText">打开联动终端</b>
+    </button>
 
     <div class="lobby-main">
       <div class="lobby-left">
@@ -685,7 +701,7 @@
 
 <script>
   window.__errs = [];
-  window.__build = '20261205a15';
+  window.__build = '20261205a20';
   console.info('EOFATA build ' + window.__build);
   document.title = 'EOFATA 3D — End of Future : ATA · ' + window.__build;
   window.addEventListener('error', function (e) {

@@ -45,6 +45,13 @@ const Lobby = (function () {
   let deviceKind = '';
   let deviceCloseTimer = 0;
   let deviceEnterTimer = 0;
+  let deviceSwitchTimer = 0;
+  let deviceSwitchInTimer = 0;
+  let splitCloseTimer = 0;
+  let splitRestoreTimer = 0;
+  let switchIncoming = false;
+  let splitPrimary = '';
+  let splitPartner = '';
 
   const DEVICES = {
     armory: { title: '军械库', kicker: '// ARMORY', tab: 'armory' },
@@ -53,6 +60,16 @@ const Lobby = (function () {
     fabricator: { title: '制造台', kicker: '// FABRICATOR', tab: 'craft' },
     comms: { title: '联络台', kicker: '// COMMS', tab: 'commsTasks' },
     teleporter: { title: '传送台', kicker: '// TELEPORTER', tab: 'home', cls: 'device-teleporter' }
+  };
+
+  /* 双向联动：split=true 左右并排；split=false 整块终端滑出切换。 */
+  const LINKS = {
+    fabricator: { kind: 'storage', split: true },
+    storage: { kind: 'fabricator', split: true },
+    armory: { kind: 'printer', split: true },
+    printer: { kind: 'armory', split: true },
+    comms: { kind: 'teleporter', split: false },
+    teleporter: { kind: 'comms', split: false }
   };
 
   function init() {
@@ -89,6 +106,14 @@ const Lobby = (function () {
     el.deviceSubtabs = UI.$('deviceSubtabs');
     el.deviceClose = UI.$('deviceClose');
     el.deviceBank = UI.$('deviceBank');
+    el.main = UI.$('lobby').querySelector('.lobby-main');
+    el.linkCta = UI.$('deviceLinkCta');
+    el.linkCtaText = UI.$('deviceLinkCtaText');
+    el.split = UI.$('deviceSplit');
+    el.splitBarL = UI.$('deviceSideBarL');
+    el.splitBodyL = UI.$('deviceSideBodyL');
+    el.splitBarR = UI.$('deviceSideBarR');
+    el.splitBodyR = UI.$('deviceSideBodyR');
     el.shields = UI.$('lobbyShields');
     el.shieldHint = UI.$('lobbyShieldHint');
     el.shieldChips = UI.$('lobbyShieldChips');
@@ -194,6 +219,9 @@ const Lobby = (function () {
       el.deviceClose.addEventListener('click', function () {
         if (typeof G !== 'undefined' && G.closeDevicePanel) G.closeDevicePanel();
       });
+    }
+    if (el.linkCta) {
+      el.linkCta.addEventListener('click', function () { onLinkCta(); });
     }
     window.addEventListener('keydown', function (e) {
       if (el.root.classList.contains('hidden')) return;
@@ -532,6 +560,10 @@ const Lobby = (function () {
   function setTab(name) {
     if (name === 'loadout') name = 'home';
     tab = name;
+    if (splitPrimary) {
+      refreshSplitPanels();
+      return;
+    }
     el.root.classList.toggle('pane-mode', name !== 'home');
     const books = el.tabs.children;
     for (let i = 0; i < books.length; i++) {
@@ -611,7 +643,190 @@ const Lobby = (function () {
     if (tab === 'shop') Shop.refresh();
     if (tab === 'contracts') Contracts.refresh();
     if (tab === 'armory' && typeof Armory !== 'undefined') Armory.refresh();
+    if (splitPrimary) refreshSplitPanels();
     refresh();
+  }
+
+  /* ---------------- 装置终端 / 双向联动 ---------------- */
+  function paneOfKind(kind) {
+    const def = DEVICES[kind];
+    if (!def || def.tab === 'home') return null;
+    return UI.$('pane' + def.tab.charAt(0).toUpperCase() + def.tab.slice(1));
+  }
+
+  function restoreSplitPanes() {
+    if (!el.main) return;
+    [el.splitBodyL, el.splitBodyR].forEach(function (body) {
+      if (!body) return;
+      const panes = Array.prototype.slice.call(body.children).filter(function (n) {
+        return n.classList && n.classList.contains('tab-pane');
+      });
+      panes.forEach(function (p) { el.main.appendChild(p); });
+    });
+  }
+
+  function resetSplit() {
+    if (splitPrimary) restoreSplitPanes();
+    splitPrimary = '';
+    splitPartner = '';
+    if (el.root) el.root.classList.remove('device-split-mode', 'device-split-closing', 'device-restoring');
+    if (el.split) el.split.classList.add('hidden');
+    if (el.splitBarL) el.splitBarL.innerHTML = '';
+    if (el.splitBarR) el.splitBarR.innerHTML = '';
+  }
+
+  function hideLinkCta() {
+    if (el.linkCta) el.linkCta.classList.add('hidden');
+  }
+
+  function showLinkCta() {
+    const link = LINKS[deviceKind];
+    if (!link || !el.linkCta) { hideLinkCta(); return; }
+    const def = DEVICES[link.kind];
+    if (el.linkCtaText) {
+      el.linkCtaText.textContent = (link.split ? '联动打开 · ' : '前往 · ') + (def ? def.title : link.kind);
+    }
+    el.linkCta.classList.remove('hidden');
+  }
+
+  function onLinkCta() {
+    const link = LINKS[deviceKind];
+    if (!link) return;
+    if (link.split) openSplit(link.kind);
+    else switchLinkedTerminal(link.kind);
+  }
+
+  function switchLinkedTerminal(kind) {
+    if (deviceSwitchTimer) return;
+    hideLinkCta();
+    el.root.classList.add('device-switching-out');
+    deviceSwitchTimer = setTimeout(function () {
+      deviceSwitchTimer = 0;
+      el.root.classList.remove('device-switching-out');
+      switchIncoming = true;
+      let switched = false;
+      if (typeof G !== 'undefined' && G.switchHallDevice) switched = G.switchHallDevice(kind);
+      if (!switched) openDevice(kind);
+    }, 230);
+  }
+
+  function sideBarHtml(kind, side) {
+    const def = DEVICES[kind];
+    if (!def) return '';
+    const subtabs = kind === 'armory' ? '<div class="device-side-subtabs" data-side-subtabs></div>' : '';
+    return '' +
+      '<div class="device-side-name"><span>' + UI.esc(def.kicker) + '</span><b>' + UI.esc(def.title) + '</b></div>' +
+      subtabs +
+      '<div class="device-side-money"><span>数据</span><b>' + UI.fmt(Store.bank()) + '</b><em>NB</em></div>' +
+      '<button type="button" class="device-close" data-side-close="' + side + '">' +
+        (side === 'left' ? '收起联动' : 'ESC 返回大厅') +
+      '</button>';
+  }
+
+  function renderSideBar(side, kind) {
+    const bar = side === 'left' ? el.splitBarL : el.splitBarR;
+    if (!bar) return;
+    bar.innerHTML = sideBarHtml(kind, side);
+    const close = bar.querySelector('[data-side-close]');
+    if (close) {
+      close.addEventListener('click', function () {
+        if (side === 'left') closeSplit();
+        else if (typeof G !== 'undefined' && G.closeDevicePanel) G.closeDevicePanel();
+      });
+    }
+    const box = bar.querySelector('[data-side-subtabs]');
+    if (box && kind === 'armory' && typeof Progression !== 'undefined') {
+      const views = [['overview', '熟练度']];
+      Progression.WEAPON_CLASS_DEFS.forEach(function (c) { views.push([c.id, c.name]); });
+      views.forEach(function (pair) {
+        const b = UI.el('button', 'device-subtab armory-tab', pair[1]);
+        b.type = 'button';
+        b.dataset.armoryTab = pair[0];
+        b.addEventListener('click', function () {
+          if (typeof Armory !== 'undefined') Armory.setView(pair[0]);
+          refreshSideBars();
+        });
+        box.appendChild(b);
+      });
+    }
+  }
+
+  function refreshSideBars() {
+    if (!splitPrimary) return;
+    [[el.splitBarL, splitPartner], [el.splitBarR, splitPrimary]].forEach(function (pair) {
+      const bar = pair[0], kind = pair[1];
+      if (!bar) return;
+      const money = bar.querySelector('.device-side-money b');
+      if (money) money.textContent = UI.fmt(Store.bank());
+      if (kind === 'armory' && typeof Armory !== 'undefined') {
+        const cur = Armory.view();
+        bar.querySelectorAll('[data-armory-tab]').forEach(function (b) {
+          b.classList.toggle('on', b.dataset.armoryTab === cur);
+        });
+      }
+    });
+  }
+
+  function refreshSplitPanels() {
+    if (!splitPrimary) return;
+    const seen = {};
+    [splitPrimary, splitPartner].forEach(function (kind) {
+      if (!kind || seen[kind]) return;
+      seen[kind] = 1;
+      if (kind === 'storage' && typeof Stash !== 'undefined') Stash.refresh();
+      else if (kind === 'fabricator' && typeof ChipShop !== 'undefined') ChipShop.refresh();
+      else if (kind === 'armory' && typeof Armory !== 'undefined') Armory.refresh();
+      else if (kind === 'printer' && typeof Shop !== 'undefined') Shop.refresh();
+    });
+    refreshSideBars();
+  }
+
+  function openSplit(partnerKind) {
+    if (!deviceKind || splitPrimary || splitCloseTimer) return;
+    const link = LINKS[deviceKind];
+    if (!link || !link.split || link.kind !== partnerKind) return;
+    const primaryPane = paneOfKind(deviceKind);
+    const partnerPane = paneOfKind(partnerKind);
+    if (!primaryPane || !partnerPane) return;
+
+    clearTimeout(splitRestoreTimer);
+    splitRestoreTimer = 0;
+    el.root.classList.remove('device-restoring');
+    splitPrimary = deviceKind;
+    splitPartner = partnerKind;
+    el.splitBodyR.appendChild(primaryPane);
+    el.splitBodyL.appendChild(partnerPane);
+    const panes = el.root.querySelectorAll('.tab-pane');
+    for (let i = 0; i < panes.length; i++) {
+      panes[i].classList.toggle('on', panes[i] === primaryPane || panes[i] === partnerPane);
+    }
+    tab = DEVICES[splitPrimary].tab;
+    renderSideBar('left', splitPartner);
+    renderSideBar('right', splitPrimary);
+    el.root.classList.add('device-split-mode');
+    el.split.classList.remove('hidden');
+    hideLinkCta();
+    refreshSplitPanels();
+  }
+
+  function closeSplit() {
+    if (!splitPrimary || splitCloseTimer) return;
+    const primary = splitPrimary;
+    el.root.classList.add('device-split-closing');
+    splitCloseTimer = setTimeout(function () {
+      splitCloseTimer = 0;
+      el.root.classList.remove('device-split-closing');
+      resetSplit();
+      if (!deviceKind) return;
+      setTab(DEVICES[deviceKind].tab);
+      showLinkCta();
+      el.root.classList.add('device-restoring');
+      splitRestoreTimer = setTimeout(function () {
+        splitRestoreTimer = 0;
+        el.root.classList.remove('device-restoring');
+      }, 360);
+    }, 190);
+    return primary;
   }
 
   /* ---------------- 装置终端 ---------------- */
@@ -622,15 +837,38 @@ const Lobby = (function () {
     deviceCloseTimer = 0;
     clearTimeout(deviceEnterTimer);
     deviceEnterTimer = 0;
+    clearTimeout(deviceSwitchTimer);
+    deviceSwitchTimer = 0;
+    clearTimeout(deviceSwitchInTimer);
+    deviceSwitchInTimer = 0;
+    clearTimeout(splitCloseTimer);
+    splitCloseTimer = 0;
+    clearTimeout(splitRestoreTimer);
+    splitRestoreTimer = 0;
+    resetSplit();
+    el.root.classList.remove('device-switching-out', 'device-switched-in');
+    hideLinkCta();
+    const incoming = switchIncoming;
+    switchIncoming = false;
     /* 每次重新打开联络台：清空上一轮聊天，不再恢复记录 */
     if (kind === 'comms' && typeof Comms !== 'undefined' && Comms.resetChats) Comms.resetChats();
     deviceKind = kind;
     el.root.classList.remove('hidden', 'device-closing');
-    el.root.classList.add('device-mode', 'device-entering');
-    deviceEnterTimer = setTimeout(function () {
-      deviceEnterTimer = 0;
-      el.root.classList.remove('device-entering');
-    }, 300);
+    el.root.classList.add('device-mode');
+    if (incoming) {
+      /* 联络台 ↔ 传送台：旧终端向左滑出，新终端从右侧滑入 */
+      el.root.classList.add('device-switched-in');
+      deviceSwitchInTimer = setTimeout(function () {
+        deviceSwitchInTimer = 0;
+        el.root.classList.remove('device-switched-in');
+      }, 380);
+    } else {
+      el.root.classList.add('device-entering');
+      deviceEnterTimer = setTimeout(function () {
+        deviceEnterTimer = 0;
+        el.root.classList.remove('device-entering');
+      }, 300);
+    }
     el.root.classList.remove('device-teleporter', 'device-printer', 'device-tech');
     el.root.classList.toggle('device-comms', kind === 'comms');
     el.root.classList.toggle('device-tech', kind === 'armory' || kind === 'printer');
@@ -684,6 +922,7 @@ const Lobby = (function () {
     if (kind === 'comms' && typeof Comms !== 'undefined') Comms.refresh();
     if (kind === 'armory' && typeof Armory !== 'undefined') Armory.refresh();
     refreshDeviceSubtabs();
+    showLinkCta();
   }
 
   function closeDevice(instant) {
@@ -692,11 +931,22 @@ const Lobby = (function () {
     if (!el.root) return;
     clearTimeout(deviceCloseTimer);
     clearTimeout(deviceEnterTimer);
+    clearTimeout(deviceSwitchTimer);
+    clearTimeout(deviceSwitchInTimer);
+    clearTimeout(splitCloseTimer);
+    clearTimeout(splitRestoreTimer);
     deviceEnterTimer = 0;
+    deviceSwitchTimer = 0;
+    deviceSwitchInTimer = 0;
+    splitCloseTimer = 0;
+    splitRestoreTimer = 0;
+    switchIncoming = false;
+    resetSplit();
+    hideLinkCta();
     const finish = function () {
       deviceCloseTimer = 0;
       el.root.classList.add('hidden');
-      el.root.classList.remove('device-mode', 'device-teleporter', 'device-printer', 'device-tech', 'device-comms', 'pane-mode', 'device-closing', 'device-entering');
+      el.root.classList.remove('device-mode', 'device-teleporter', 'device-printer', 'device-tech', 'device-comms', 'pane-mode', 'device-closing', 'device-entering', 'device-switching-out', 'device-switched-in', 'device-split-mode', 'device-split-closing', 'device-restoring');
       if (el.deviceBar) el.deviceBar.classList.add('hidden');
       if (el.deviceSubtabs) el.deviceSubtabs.innerHTML = '';
     };
@@ -706,6 +956,7 @@ const Lobby = (function () {
   }
 
   function refreshDeviceSubtabs() {
+    if (splitPrimary) refreshSideBars();
     if (!el.deviceSubtabs) return;
     if (deviceKind === 'comms') {
       const buttons = el.deviceSubtabs.querySelectorAll('[data-device-tab]');

@@ -59,6 +59,12 @@ const G = (function () {
   const HALL_ATA_SPAN = 7.4;
   const HALL_ATA_PPM = HALL_ATA_TEX / HALL_ATA_SPAN;
 
+  /* 大厅步行 / 奔跑速度：比任务内略快，方便往返各设施 */
+  const HALL_WALK_SPEED = 5.2;
+  const HALL_SPRINT_SPEED = 8.2;
+  const HALL_WALK_ANIM = 1.62;
+  const HALL_SPRINT_ANIM = 2.2;
+
   const CAM = {
     pitch: CFG.CAM.PITCH,
     dist: CFG.CAM.DIST,
@@ -6040,9 +6046,14 @@ const G = (function () {
   }
 
   /* 右侧终端占用的屏幕宽度（与 CSS --device-w 保持一致） */
-  function devicePanelWidth() {
+  function devicePanelWidth(id) {
     const vw = Math.max(320, window.innerWidth);
+    const tech = id === 'armory' || id === 'printer';
     if (vw <= 720) return vw * 0.92;
+    if (tech) {
+      if (vw <= 1280) return Math.min(vw * 0.78, 940);
+      return Math.min(vw * 0.70, 1240);
+    }
     if (vw <= 1100) return Math.min(vw * 0.70, 880);
     return Math.min(vw * 0.62, 980);
   }
@@ -6054,7 +6065,7 @@ const G = (function () {
     const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw);
     const vw = Math.max(320, window.innerWidth);
     const sideGap = 22;
-    const leftFrac = clamp((vw - devicePanelWidth() - sideGap) / vw, 0.18, 0.5);
+    const leftFrac = clamp((vw - devicePanelWidth(d.id) - sideGap) / vw, 0.18, 0.5);
     const aspect = Math.max(0.6, vw / Math.max(1, window.innerHeight));
     const tanHalf = Math.tan(CAM.fov * Math.PI / 360);
     const deviceWidth = d.width || 3.05;
@@ -6125,6 +6136,41 @@ const G = (function () {
     if (wasNear) hallMuteDialogueId = id;
     hallFlashId = id;
     hallFlashT = 0.65;
+  }
+
+  /* 从当前已打开的装置终端滑动切换到另一个装置（联络台 ↔ 传送台）。 */
+  function switchHallDevice(id) {
+    if (mode !== 'hall' || hallPaused) return false;
+    if (!hallDeviceT || hallDeviceT.phase !== 'open') return false;
+    let d = null;
+    for (let i = 0; i < Hall.devices.length; i++) {
+      if (Hall.devices[i].id === id) { d = Hall.devices[i]; break; }
+    }
+    if (!d) return false;
+    const pose = hallDevicePose(d);
+    const from = viewAngles(CAM.eye, CAM.focus);
+    hallDeviceT = {
+      id: id,
+      phase: 'switch',
+      t: 0,
+      dur: 0.58,
+      fromEye: CAM.eye.slice(),
+      eye: pose.eye,
+      focus: pose.focus,
+      fromYaw: from.yaw,
+      fromPitch: from.pitch,
+      fromDist: from.dist,
+      toYaw: viewAngles(pose.eye, pose.focus).yaw,
+      toPitch: viewAngles(pose.eye, pose.focus).pitch,
+      toDist: viewAngles(pose.eye, pose.focus).dist,
+      fromShift: CAM.shiftX || 0,
+      toShift: pose.shift || 0
+    };
+    hideDeviceLabel();
+    if (typeof Lobby !== 'undefined') Lobby.openDevice(id);
+    hallFlashId = id;
+    hallFlashT = 0.65;
+    return true;
   }
 
   function interactHall() {
@@ -6663,7 +6709,7 @@ const G = (function () {
       const targetYaw = Math.atan2(ix, iz);
       player.moveYaw = angLerp(player.moveYaw, targetYaw, 1 - Math.exp(-18 * dt));
       player.yaw = angLerp(player.yaw, targetYaw, 1 - Math.exp(-16 * dt));
-      const speed = sprint ? 5.0 : 3.2;
+      const speed = sprint ? HALL_SPRINT_SPEED : HALL_WALK_SPEED;
       const mv = Hall.moveCircle(player.x, player.z, ix * speed * dt, iz * speed * dt, CFG.PLAYER.r);
       player.x = mv.x;
       player.z = mv.z;
@@ -6673,7 +6719,7 @@ const G = (function () {
     player.aimYaw = player.yaw;
     player.headWorldYaw = player.yaw;
     player.headYaw = 0;
-    player.animT += dt * (sprint ? 1.35 : 1);
+    player.animT += dt * (sprint ? HALL_SPRINT_ANIM : HALL_WALK_ANIM);
     player.swayT += dt;
     player.moveBlend += ((player.moving ? 1 : 0) - player.moveBlend) * (1 - Math.exp(-8 * dt));
     player.sprintBlend += ((sprint ? 1 : 0) - player.sprintBlend) * (1 - Math.exp(-10 * dt));
@@ -6745,6 +6791,9 @@ const G = (function () {
           HUD.setCursorVisible(false);
           hideHallUi();
           if (typeof Lobby !== 'undefined') Lobby.openDevice(t.id);
+          showDeviceLabel(t.id);
+        } else if (t.phase === 'switch') {
+          t.phase = 'open';
           showDeviceLabel(t.id);
         } else if (t.phase === 'exit') {
           hallDeviceT = null;
@@ -7930,6 +7979,7 @@ const G = (function () {
     finishRun: finishRun,
     toLobby: toLobby,
     closeDevicePanel: closeDevicePanel,
+    switchHallDevice: switchHallDevice,
     toStartMenu: toStartMenu,
     switchSlot: switchSlot,
     installChip: installChip,

@@ -3190,6 +3190,161 @@ body.menu-open #gl { cursor: default; }
   gap: 8px;
   padding: 0;
 }
+
+/* ================= 装置双向联动 ================= */
+#lobby.device-split-mode .device-bar,
+#lobby.device-split-mode .lobby-main,
+#lobby.device-split-mode .device-link-cta {
+  display: none !important;
+}
+.device-link-cta {
+  position: absolute; z-index: 6; top: 50%;
+  left: calc((100% - var(--device-w)) * 0.5 - 11px);
+  transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; gap: 5px;
+  min-width: 190px; padding: 15px 22px;
+  color: #f1eadb; text-align: left; cursor: pointer;
+  background: linear-gradient(135deg, rgba(240,176,76,.09), rgba(8,11,14,.9));
+  border: 1px solid rgba(240,176,76,.48);
+  border-left: 3px solid var(--amber);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  box-shadow: 0 14px 38px rgba(0,0,0,.42);
+}
+.device-link-cta:hover {
+  color: #fff7e8;
+  border-color: var(--amber);
+  background: linear-gradient(135deg, rgba(240,176,76,.16), rgba(8,11,14,.94));
+}
+.device-link-cta > span {
+  font: 8px var(--mono); letter-spacing: .18em; color: var(--amber-dim);
+}
+.device-link-cta > b { font-size: 15px; font-weight: 500; letter-spacing: .06em; }
+.device-link-cta:not(.hidden) { animation: uiFadeOnly .24s var(--ui-ease) both; }
+@media (max-width: 1100px) {
+  .device-link-cta {
+    min-width: 148px; padding: 12px 16px; gap: 4px;
+    transform: translate(-50%, -50%) scale(.85);
+  }
+  .device-link-cta > b { font-size: 13px; }
+}
+
+.device-split {
+  position: absolute; left: 22px; right: 22px; top: 16px; bottom: 16px;
+  z-index: 8; display: flex; gap: 12px; min-height: 0;
+}
+.device-side {
+  flex: 1 1 50%; min-width: 0; min-height: 0;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.device-side-bar {
+  flex: 0 0 auto; min-height: 46px; padding: 6px 12px;
+  display: flex; align-items: center; gap: 9px;
+  background: linear-gradient(180deg, rgba(14,18,22,.88), rgba(9,12,15,.8));
+  border: 1px solid var(--line2);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+  box-shadow: 0 16px 44px rgba(0,0,0,.32);
+}
+.device-side-name { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.device-side-name span { font: 8px var(--mono); letter-spacing: .16em; color: var(--amber-dim); }
+.device-side-name b { font-size: 15px; font-weight: 500; color: #f0eade; white-space: nowrap; }
+.device-side-money {
+  display: flex; align-items: baseline; gap: 4px; margin-left: auto;
+  font: 8px var(--mono); color: var(--dim); letter-spacing: .08em;
+}
+.device-side-money b { font-size: 15px; color: var(--amber); }
+.device-side-money em { font-style: normal; font-size: 8px; color: var(--amber-dim); }
+.device-side-subtabs { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.device-side-subtabs::-webkit-scrollbar { display: none; }
+.device-side-bar .device-close { margin-left: 8px; }
+.device-side-body { position: relative; flex: 1 1 auto; min-height: 0; }
+.device-side-body > .tab-pane { inset: 0; }
+.device-side-body .tab-pane .pane-head { display: none; }
+
+/* 联动分屏：两侧从各自方向滑入；收起时向两侧退场 */
+@keyframes deviceSplitInL {
+  from { opacity: 0; transform: translateX(-42px) scale(.992); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes deviceSplitInR {
+  from { opacity: 0; transform: translateX(42px) scale(.992); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes deviceSplitOutL {
+  to { opacity: 0; transform: translateX(-42px) scale(.992); }
+}
+@keyframes deviceSplitOutR {
+  to { opacity: 0; transform: translateX(42px) scale(.992); }
+}
+.device-split:not(.hidden) .device-side[data-side="left"] {
+  animation: deviceSplitInL .32s var(--ui-ease-out) both;
+}
+.device-split:not(.hidden) .device-side[data-side="right"] {
+  animation: deviceSplitInR .34s var(--ui-ease-out) both;
+}
+#lobby.device-split-closing .device-side[data-side="left"] {
+  animation: deviceSplitOutL .18s var(--ui-ease) both;
+}
+#lobby.device-split-closing .device-side[data-side="right"] {
+  animation: deviceSplitOutR .18s var(--ui-ease) both;
+}
+
+/* 收起联动后，单终端从右侧回到全宽 */
+@keyframes deviceRestoreBar {
+  from { opacity: 0; transform: translateX(34px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes deviceRestorePanel {
+  from { opacity: .35; transform: translateX(28px) scale(.996); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+#lobby.device-restoring .device-bar { animation: deviceRestoreBar .3s var(--ui-ease-out) both; }
+#lobby.device-restoring .lobby-main { animation: deviceRestorePanel .34s var(--ui-ease-out) both; }
+
+/* 半屏下的内部布局：自动缩放 / 单列 / 内部滚动 */
+.device-split .stash-body { padding: 10px 12px; }
+.device-split .shop-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  align-items: start;
+  gap: 12px;
+  padding: 10px 12px;
+}
+.device-split .shop-col { min-width: 0; }
+.device-split .armory-overview-body { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 10px 12px; }
+.device-split .tech-rules { display: none; }
+.device-split .mastery-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.device-split .printer-strip { flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
+.device-split .printer-strip .ps-branches {
+  flex-basis: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.device-split .printer-strip .ps-rules { max-width: none; flex: 1 1 auto; }
+
+/* 联络台 ↔ 传送台：旧终端向左滑出，新终端从右侧滑入 */
+@keyframes deviceSwitchOut {
+  from { opacity: 1; transform: translateX(0) scale(1); }
+  to { opacity: 0; transform: translateX(-46px) scale(.994); }
+}
+@keyframes deviceSwitchBarIn {
+  from { opacity: 0; transform: translateX(38px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes deviceSwitchPanelIn {
+  from { opacity: 0; transform: translateX(54px) scale(.994); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+#lobby.device-switching-out .device-bar,
+#lobby.device-switching-out .lobby-main,
+#lobby.device-switching-out .device-link-cta {
+  animation: deviceSwitchOut .23s cubic-bezier(.4, 0, 1, 1) both;
+  pointer-events: none;
+}
+#lobby.device-mode.device-switched-in .device-bar {
+  animation: deviceSwitchBarIn .32s var(--ui-ease-out) both;
+}
+#lobby.device-mode.device-switched-in .lobby-main {
+  animation: deviceSwitchPanelIn .36s var(--ui-ease-out) both;
+}
 .device-label {
   position: absolute; z-index: 5; pointer-events: none;
   transform: translate(-50%, -100%);
