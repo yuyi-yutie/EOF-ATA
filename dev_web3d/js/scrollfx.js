@@ -100,17 +100,19 @@
       const progress = Math.max(0, Math.min(1, el.scrollTop / maxScroll));
       let h = thumbBase;
       let y = trackTop + (trackH - thumbBase) * progress;
+      /* 只改变上下长度：过度拖拽时滚动条缩短，且保持原位不上下移动。 */
       if (overY > 0) {
-        h += overY * 0.9;
-        y += overY * 0.58;
+        h = Math.max(18, thumbBase - Math.min(thumbBase * 0.5, overY * 0.8));
+        y = trackTop;
       } else if (overY < 0) {
-        h += -overY * 0.9;
-        y += overY * 0.58;
+        h = Math.max(18, thumbBase - Math.min(thumbBase * 0.5, -overY * 0.8));
+        /* 底部过度拖拽：滚动条下沿贴住轨道底边，只向上缩短。 */
+        y = trackTop + trackH - h;
       }
       barV.style.transition = motion;
-      barV.style.left = (rect.right - 7) + 'px';
+      barV.style.left = (rect.right - 8) + 'px';
       barV.style.top = y.toFixed(1) + 'px';
-      barV.style.width = (5 + Math.min(5, Math.abs(overY) * 0.05)).toFixed(1) + 'px';
+      barV.style.width = '6px';
       barV.style.height = Math.max(12, h).toFixed(1) + 'px';
     }
 
@@ -123,16 +125,16 @@
       let w = thumbBase;
       let x = trackLeft + (trackW - thumbBase) * progress;
       if (overX > 0) {
-        w += overX * 0.9;
-        x += overX * 0.58;
+        w = Math.max(18, thumbBase - Math.min(thumbBase * 0.5, overX * 0.8));
+        x = trackLeft;
       } else if (overX < 0) {
-        w += -overX * 0.9;
-        x += overX * 0.58;
+        w = Math.max(18, thumbBase - Math.min(thumbBase * 0.5, -overX * 0.8));
+        x = trackLeft + trackW - w;
       }
       barH.style.transition = motion;
       barH.style.left = x.toFixed(1) + 'px';
-      barH.style.top = (rect.bottom - 7) + 'px';
-      barH.style.height = (5 + Math.min(5, Math.abs(overX) * 0.05)).toFixed(1) + 'px';
+      barH.style.top = (rect.bottom - 8) + 'px';
+      barH.style.height = '6px';
       barH.style.width = Math.max(12, w).toFixed(1) + 'px';
     }
   }
